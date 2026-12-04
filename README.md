@@ -1,6 +1,6 @@
-# Novela Studio · byLia (v1.0.0)
+# Novela Studio · byLia (v1.0.1)
 
-Dashboard penulisan novela **tanpa AI** untuk GitHub Pages. Prinsipnya: **AI menulis, dashboard mengatur.** Gemini (Gem "Penulis byLia") menulis kalimat; dashboard menyusun paket prompt yang ketat, memeriksa setiap jawaban baris demi baris, menjaga Story Bible, lalu memproduksi buku siap jual.
+Dashboard penulisan novela **tanpa AI** untuk GitHub Pages. Prinsipnya: **AI menulis, dashboard mengatur.** Gemini (skill **/penulis-bylia**) menulis kalimat; dashboard menyusun paket prompt yang ketat, memeriksa setiap jawaban baris demi baris, menjaga Story Bible, lalu memproduksi buku siap jual.
 
 ## Isi folder
 
@@ -12,7 +12,7 @@ Dashboard penulisan novela **tanpa AI** untuk GitHub Pages. Prinsipnya: **AI men
 | `js/export.js` | EPUB, DOCX, PDF A5, TXT per bab, sampul, kartu promo, mockup |
 | `js/store.js` · `js/app.js` | Penyimpanan di browser (IndexedDB) dan antarmuka |
 | `js/vendor/jszip.min.js` | Pustaka ZIP (MIT), disertakan agar tidak bergantung CDN |
-| `gem/INSTRUKSI_GEM_PENULIS_BYLIA.md` | Instruksi untuk Gem Gemini |
+| `skill/penulis-bylia/SKILL.md` | Skill Gemini "penulis-bylia" |
 | `SPESIFIKASI.md` | Spesifikasi v1.0 yang dibekukan |
 | `CHANGELOG.md` | Riwayat rilis |
 | `tests/` | Uji otomatis (tidak wajib diunggah) |
@@ -22,7 +22,8 @@ Dashboard penulisan novela **tanpa AI** untuk GitHub Pages. Prinsipnya: **AI men
 1. Unggah folder ini ke repo sebagai folder `novela/` (misalnya di repo yang sama dengan Kos Tanggal Tua), atau ke repo baru.
 2. Pastikan GitHub Pages aktif untuk repo tersebut.
 3. Buka `https://<akun>.github.io/<repo>/novela/`.
-4. Buat Gem **Penulis byLia** di Gemini dengan isi `gem/INSTRUKSI_GEM_PENULIS_BYLIA.md`.
+4. Pasang skill di Gemini: gemini.google.com → Settings/Customize → **Skills** → unggah `skill/penulis-bylia/SKILL.md` (atau Create manually dan salin nama, deskripsi, dan isi instruksinya).
+5. Saat bekerja: buka chat, ketik `/penulis-bylia`, lalu tempel paket prompt dari dashboard. Kritikus selalu di chat baru.
 
 Catatan privasi: data proyek tersimpan **di browser perangkat Anda**, bukan di GitHub. Isi repo publik hanya kode dan paket aturan. Gunakan menu **Proyek → Cadangan** secara rutin, dan pulihkan cadangan itu jika berpindah perangkat atau browser.
 

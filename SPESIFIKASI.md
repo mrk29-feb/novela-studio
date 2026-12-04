@@ -5,7 +5,7 @@ Status: **dibekukan 4 Desember 2026**, disetujui pemilik. Perubahan hanya lewat 
 ## 1. Tujuan dan prinsip
 
 - Memproduksi novela digital berkualitas tinggi, menjual, dan bersih, untuk dijual per bab di platform non-eksklusif dan sebagai edisi lengkap (lynk, Gumroad, Google Play Books, dll.).
-- **AI menulis, dashboard mengatur.** Dashboard statis (GitHub Pages) **100% tanpa AI/API**. Semua kalimat cerita ditulis Gemini (Gem "Penulis byLia") lewat salin-tempel; dashboard menyusun prompt, memvalidasi, menyimpan ingatan cerita, dan memproduksi berkas.
+- **AI menulis, dashboard mengatur.** Dashboard statis (GitHub Pages) **100% tanpa AI/API**. Semua kalimat cerita ditulis Gemini (skill "/penulis-bylia") lewat salin-tempel; dashboard menyusun prompt, memvalidasi, menyimpan ingatan cerita, dan memproduksi berkas.
 - **Tanpa revisi manual.** Penulis tidak mengetik ulang naskah. Perannya: menetapkan premis pasar, menyetujui/menolak, membaca gerbang (bab pertama dan terakhir), dan memberi pengecualian beralasan bila macet.
 - **Ketat dan terlacak.** Setiap draf, penilaian, pengecualian, dan ekspor tercatat di log proyek.
 

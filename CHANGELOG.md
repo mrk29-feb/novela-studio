@@ -2,6 +2,11 @@
 
 Aturan rilis: perbaikan dikumpulkan dari panel **Catatan Perbaikan** lalu dirilis sekaligus. Proyek yang sedang berjalan tetap memakai versi paket dan prompt saat proyek dibuat.
 
+## v1.0.1 — 2026-12-04
+- Gem diganti **skill Gemini** `/penulis-bylia` (`skill/penulis-bylia/SKILL.md`), mengikuti peralihan Gems → skills di Gemini.
+- Setiap paket prompt kini juga memuat aturan escape tanda kutip di JSON, sehingga tetap aman walau skill lupa dipanggil.
+- Teks antarmuka disesuaikan (panggil `/penulis-bylia`, kritikus di chat baru).
+
 ## v1.0.0 — 2026-12-04 (rilis pertama, spesifikasi beku)
 - Arsitektur "AI menulis, dashboard mengatur"; dashboard 100% tanpa AI/API.
 - Tahap: Konsep (+ kritikus) → Kerangka → Bab 1…N (+ kritikus) → Blurb → Sampul → Epilog bonus → Ekspor → Rilis.
