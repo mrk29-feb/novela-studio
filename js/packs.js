@@ -405,7 +405,7 @@
   // KONFIGURASI UMUM
   // ------------------------------------------------------------------------
   const KONFIG = {
-    versi_aplikasi: '1.1.0',
+    versi_aplikasi: '1.1.1',
     versi_prompt: 'P1.1',
     bawaan_proyek: { target_bab: 12, kata_per_bab: 2000, tingkat_dramatisasi: 3, bahasa: 'id', bobot_sekunder: 0.3 },
     batas_percobaan: 2, // maksimal perbaikan per tahap sebelum MACET

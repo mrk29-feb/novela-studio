@@ -1,5 +1,11 @@
 # Changelog — Novela Studio byLia
 
+## v1.1.1 — 2026-12-05
+- Nomor halaman PDF kini dimulai dari Bab 1 (= halaman 1); sampul, halaman judul, hak cipta, persembahan, dan daftar isi tidak dinomori. Daftar isi mengikuti nomor yang sama.
+- Sampul belakang: tanpa tautan toko dan label genre; huruf "b" pada monogram kini terlihat di latar gelap.
+- Halaman "Tentang byLia" tanpa tautan toko.
+- Kata berhubung di halaman belakang tidak lagi terpisah spasi saat rata kiri-kanan.
+
 ## v1.1.0 — 2026-12-05
 Berdasarkan uji coba edisi perdana *Menghitung Pulang di Kotabaru* (10 bab, 25 draf). Dengan aturan baru, draf yang ditolak pada data uji coba turun dari 13 menjadi 4.
 

@@ -33,7 +33,7 @@
     const belakang = [];
     if (b.catatan_penulis && !opsi.rentang) belakang.push({ id: 'catatan', label: 'Catatan Penulis', isi: b.catatan_penulis });
     if (opsi.rentang) belakang.push({ id: 'lanjut', label: 'Lanjutkan Membaca', isi: `Cerita ini berlanjut di edisi lengkap "${judul}".\n\n${opsi.tautan_lengkap || dna.tautan_toko || ''}` });
-    belakang.push({ id: 'tentang', label: `Tentang ${dna.pen_name}`, isi: `${dna.bio}${dna.tautan_toko ? '\n\nToko: ' + dna.tautan_toko : ''}` });
+    belakang.push({ id: 'tentang', label: `Tentang ${dna.pen_name}`, isi: dna.bio });
     if (opsi.karya_lain && opsi.karya_lain.length) belakang.push({ id: 'karya', label: `Karya Lain ${dna.pen_name}`, isi: opsi.karya_lain.map((x) => '• ' + x).join('\n') });
     const persembahan = String(p.persembahan || '').trim();
     return { judul, pen: dna.pen_name, bahasa: p.snap.bahasa.id, deskripsi: b.blurb_panjang || k.logline, kata_kunci: b.kata_kunci || [], hakcipta, persembahan, bagian, belakang, id: p.id };
@@ -163,8 +163,8 @@ ${gaya('Kecil', 'Teks Kecil', '<w:spacing w:after="160"/><w:ind w:firstLine="0"/
 
   // Kata berhubung (masing-masing) dijaga utuh agar perataan kiri-kanan tidak menyisipkan spasi setelah tanda hubung
   const segmenPDF = (t) => { const seg = String(t).split(/(\S*\p{L}-\p{L}\S*\s?)/u).filter(Boolean).map((x) => (/\p{L}-\p{L}/u.test(x) ? { text: x, noWrap: true } : x)); return seg.length === 1 && typeof seg[0] === 'string' ? seg[0] : seg; };
-  E.definisiPDF = async (p, opsi) => {
-    opsi = Object.assign({ sampul_belakang: true }, opsi || {});
+  E.definisiPDF = async (p, opsi, posisi) => {
+    opsi = Object.assign({ sampul_belakang: true }, opsi || {}); posisi = posisi || null;
     const B = E.susunBuku(p, opsi); const pal = NV.genreEfektif(p).sampul.palet;
     const W = 419.53, H = 595.28;
     const depan = await E.sampulDataURL(p, 1600, 2560);
@@ -180,12 +180,16 @@ ${gaya('Kecil', 'Teks Kecil', '<w:spacing w:after="160"/><w:ind w:firstLine="0"/
     isi.push({ stack: B.hakcipta.map((x) => ({ text: x, fontSize: 7.5, lineHeight: 1.25, margin: [0, 0, 0, 6], color: '#333' })), margin: [0, 250, 0, 0], pageBreak: 'before' }); halamanDepan++;
     // 4. persembahan (opsional)
     if (B.persembahan) { isi.push({ stack: paragrafDari(B.persembahan).map((x) => ({ text: x, italics: true, alignment: 'center', margin: [0, 0, 0, 6] })), margin: [24, 190, 24, 0], pageBreak: 'before' }); halamanDepan++; }
-    // 5. daftar isi
-    isi.push({ toc: { title: { text: 'Daftar Isi', font: 'DMSerif', fontSize: 18, alignment: 'center', margin: [0, 30, 0, 18] }, textMargin: [0, 2, 0, 2], numberStyle: { fontSize: 10 }, textStyle: { fontSize: 10 } }, pageBreak: 'before' }); halamanDepan++;
+    // 5. daftar isi (manual, nomor dari lintasan pertama; halaman depan tidak dinomori)
+    const entriDaftar = [...B.bagian.map((bg) => ({ id: bg.id, teks: `${bg.label} · ${bg.judul}` })), ...B.belakang.map((bg) => ({ id: 'bel_' + bg.id, teks: bg.label }))];
+    const geser = posisi && posisi[B.bagian[0] ? B.bagian[0].id : ''] ? posisi[B.bagian[0].id] - 1 : 0;
+    isi.push({ text: 'Daftar Isi', font: 'DMSerif', fontSize: 18, alignment: 'center', margin: [0, 30, 0, 18], pageBreak: 'before' });
+    isi.push({ table: { widths: ['*', 'auto'], body: entriDaftar.map((e) => [{ text: e.teks, fontSize: 10, margin: [0, 2, 0, 2] }, { text: posisi && posisi[e.id] ? String(posisi[e.id] - geser) : '000', fontSize: 10, alignment: 'right', margin: [0, 2, 0, 2] }]) }, layout: 'noBorders' });
+    halamanDepan++;
     // 6. bab
     B.bagian.forEach((bg) => {
-      isi.push({ text: bg.label.toUpperCase(), fontSize: 8.5, characterSpacing: 2.5, color: '#777', alignment: 'center', margin: [0, 60, 0, 6], pageBreak: 'before' });
-      isi.push({ text: `${bg.label} · ${bg.judul}`, fontSize: 1, color: '#ffffff', tocItem: true, margin: [0, 0, 0, 0] });
+      isi.push({ text: '', pageBreak: 'before' });
+      isi.push({ id: bg.id, text: bg.label.toUpperCase(), fontSize: 8.5, characterSpacing: 2.5, color: '#777', alignment: 'center', margin: [0, 46, 0, 6] });
       isi.push({ text: bg.judul, font: 'DMSerif', fontSize: 19, alignment: 'center', margin: [0, 0, 0, 8] });
       isi.push({ image: orn, width: 48, alignment: 'center', margin: [0, 0, 0, 22] });
       let awal = true;
@@ -196,28 +200,34 @@ ${gaya('Kecil', 'Teks Kecil', '<w:spacing w:after="160"/><w:ind w:firstLine="0"/
     });
     // 7. bagian belakang
     B.belakang.forEach((bg) => {
-      isi.push({ text: bg.label, font: 'DMSerif', fontSize: 17, alignment: 'center', margin: [0, 60, 0, 16], pageBreak: 'before', tocItem: true });
+      isi.push({ text: '', pageBreak: 'before' });
+      isi.push({ id: 'bel_' + bg.id, text: bg.label, font: 'DMSerif', fontSize: 17, alignment: 'center', margin: [0, 46, 0, 16] });
       if (bg.id === 'tentang') isi.push({ image: mono, width: 40, alignment: 'center', margin: [0, 0, 0, 14] });
-      paragrafDari(bg.isi).forEach((x) => isi.push({ text: x, alignment: bg.id === 'karya' ? 'left' : 'justify', margin: [0, 0, 0, 6] }));
+      paragrafDari(bg.isi).forEach((x) => isi.push({ text: segmenPDF(x), alignment: bg.id === 'karya' ? 'left' : 'justify', margin: [0, 0, 0, 6] }));
     });
     // 8. sampul belakang
     const adaBelakang = !!opsi.sampul_belakang && !opsi.rentang;
     if (adaBelakang) { const bel = (await E.sampulBelakang(p, 1600, 2560)).toDataURL('image/jpeg', 0.9); isi.push({ image: bel, width: W, height: H, absolutePosition: { x: 0, y: 0 }, pageBreak: 'before' }); }
-    const polos = (c, n) => c <= halamanDepan || (adaBelakang && c === n);
+    const awalIsi = geser || halamanDepan; // halaman sebelum Bab 1 tidak dinomori
+    const polos = (c, n) => c <= awalIsi || (adaBelakang && c === n);
     return {
       pageSize: 'A5', pageMargins: [46, 58, 46, 58],
       info: { title: B.judul, author: B.pen, subject: B.deskripsi, keywords: B.kata_kunci.join(', '), creator: 'Novela Studio byLia' },
       defaultStyle: { font: 'Lora', fontSize: 10.5, lineHeight: 1.32, color: '#1a1a1a' },
       header: (c, n) => (polos(c, n) ? null : { text: c % 2 ? B.judul : B.pen, alignment: 'center', fontSize: 7.5, italics: true, color: '#888', margin: [46, 26, 46, 0] }),
-      footer: (c, n) => (polos(c, n) ? null : { text: String(c), alignment: 'center', fontSize: 8.5, color: '#555', margin: [0, 22, 0, 0] }),
+      footer: (c, n) => (polos(c, n) ? null : { text: String(c - awalIsi), alignment: 'center', fontSize: 8.5, color: '#555', margin: [0, 22, 0, 0] }),
+      pageBreakBefore: (node) => { if (E._posisi && node.id && node.startPosition) E._posisi[node.id] = node.startPosition.pageNumber; return false; },
       background: (c, ukuran) => (c === 1 ? { canvas: [{ type: 'rect', x: 0, y: 0, w: ukuran.width, h: ukuran.height, color: pal[2] }] } : null),
       content: isi
     };
   };
 
+  const keBlob = (pm, dd) => new Promise((res, rej) => { try { pm.createPdf(dd).getBlob((b) => res(b)); } catch (e) { rej(e); } });
   E.pdf = async (p, opsi) => {
-    const pm = await E.muatPdfMake(); const dd = await E.definisiPDF(p, opsi);
-    return new Promise((res, rej) => { try { pm.createPdf(dd).getBlob((b) => res(b)); } catch (e) { rej(e); } });
+    const pm = await E.muatPdfMake();
+    // Lintasan 1: catat di halaman berapa setiap bab jatuh. Lintasan 2: daftar isi & nomor halaman final.
+    E._posisi = {}; await keBlob(pm, await E.definisiPDF(p, opsi, null)); const posisi = E._posisi; E._posisi = null;
+    return keBlob(pm, await E.definisiPDF(p, opsi, posisi));
   };
 
   // ----------------------------------------------------------------------
@@ -285,12 +295,13 @@ ${gaya('Kecil', 'Teks Kecil', '<w:spacing w:after="160"/><w:ind w:firstLine="0"/
   E.sampulDataURL = async (p, w, h) => { if (p.sampul && p.sampul.gambar_final && w === 1600 && h === 2560) return p.sampul.gambar_final; return (await E.gambarSampul(p, w, h)).toDataURL('image/jpeg', 0.9); };
 
   // ---------- identitas visual byLia: monogram & ornamen (digambar, tanpa aset luar) ----------
-  E.monogram = async (p, ukuran) => {
+  E.monogram = async (p, ukuran, o) => {
+    o = o || {};
     const ge = NV.genreEfektif(p).sampul; const pal = ge.palet; await muatFont(['DM Serif Display']);
     const S = ukuran || 240; const c = document.createElement('canvas'); c.width = S; c.height = S; const ctx = c.getContext('2d');
     ctx.strokeStyle = pal[1]; ctx.lineWidth = S * 0.035; ctx.beginPath(); ctx.arc(S / 2, S / 2, S * 0.44, 0, Math.PI * 2); ctx.stroke();
     ctx.lineWidth = S * 0.012; ctx.beginPath(); ctx.arc(S / 2, S / 2, S * 0.38, 0, Math.PI * 2); ctx.stroke();
-    ctx.fillStyle = pal[2]; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = o.terang ? pal[0] : pal[2]; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
     ctx.font = `${Math.round(S * 0.42)}px "DM Serif Display", Georgia, serif`; ctx.fillText('b', S * 0.42, S * 0.64);
     ctx.fillStyle = pal[1]; ctx.font = `${Math.round(S * 0.36)}px "DM Serif Display", Georgia, serif`; ctx.fillText('L', S * 0.6, S * 0.66);
     return c;
@@ -360,10 +371,10 @@ ${gaya('Kecil', 'Teks Kecil', '<w:spacing w:after="160"/><w:ind w:firstLine="0"/
     // bawah: sampul mini + identitas
     const sw = w * 0.2, sh = sw * 1.6, sx = tepi, sy = h * 0.93 - sh - h * 0.03;
     const sp = await E.gambarSampul(p, 640, 1024); ctx.shadowColor = 'rgba(0,0,0,.4)'; ctx.shadowBlur = 24; ctx.drawImage(sp, sx, sy, sw, sh); ctx.shadowBlur = 0;
-    const mono = await E.monogram(p, Math.round(w * 0.12)); const kx = sx + sw + w * 0.06; let ky = sy + sh * 0.12;
+    const mono = await E.monogram(p, Math.round(w * 0.12), { terang: true }); const kx = sx + sw + w * 0.06; let ky = sy + sh * 0.3;
     ctx.drawImage(mono, kx, ky); ky += mono.height + h * 0.015;
     ctx.fillStyle = pal[0]; ctx.textBaseline = 'top';
-    [[`600 ${Math.round(w * 0.036)}px "${ge.sampul.font_sub}"`, dna.pen_name], [`${Math.round(w * 0.026)}px "${ge.sampul.font_sub}"`, dna.handle], [`${Math.round(w * 0.024)}px "${ge.sampul.font_sub}"`, dna.tautan_toko], [`italic ${Math.round(w * 0.024)}px "${ge.sampul.font_sub}"`, ge.label]].forEach(([fn, t]) => { if (!t) return; ctx.font = fn + ', Georgia, serif'; ctx.fillText(t, kx, ky); ky += parseInt(fn.match(/(\d+)px/)[1], 10) * 1.45; });
+    [[`600 ${Math.round(w * 0.036)}px "${ge.sampul.font_sub}"`, dna.pen_name], [`${Math.round(w * 0.026)}px "${ge.sampul.font_sub}"`, dna.handle]].forEach(([fn, t]) => { if (!t) return; ctx.font = fn + ', Georgia, serif'; ctx.fillText(t, kx, ky); ky += parseInt(fn.match(/(\d+)px/)[1], 10) * 1.45; });
     return c;
   };
 
