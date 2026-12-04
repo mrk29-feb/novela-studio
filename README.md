@@ -1,4 +1,4 @@
-# Novela Studio · byLia (v1.0.1)
+# Novela Studio · byLia (v1.1.0)
 
 Dashboard penulisan novela **tanpa AI** untuk GitHub Pages. Prinsipnya: **AI menulis, dashboard mengatur.** Gemini (skill **/penulis-bylia**) menulis kalimat; dashboard menyusun paket prompt yang ketat, memeriksa setiap jawaban baris demi baris, menjaga Story Bible, lalu memproduksi buku siap jual.
 
@@ -9,9 +9,10 @@ Dashboard penulisan novela **tanpa AI** untuk GitHub Pages. Prinsipnya: **AI men
 | `index.html` | Halaman dashboard |
 | `js/packs.js` | **Data**: DNA byLia, batas konten, 3 paket genre, paket bahasa Indonesia |
 | `js/core.js` | Mesin: parser jawaban AI, validator, penyusun prompt, Story Bible, mesin status |
-| `js/export.js` | EPUB, DOCX, PDF A5, TXT per bab, sampul, kartu promo, mockup |
+| `js/export.js` | PDF A5 (pdfmake), EPUB, DOCX, TXT per bab, sampul depan & belakang, monogram, ornamen, paket promosi, mockup |
 | `js/store.js` · `js/app.js` | Penyimpanan di browser (IndexedDB) dan antarmuka |
-| `js/vendor/jszip.min.js` | Pustaka ZIP (MIT), disertakan agar tidak bergantung CDN |
+| `js/vendor/jszip.min.js`, `js/vendor/pdfmake.min.js` | Pustaka ZIP dan PDF (MIT), disertakan agar tidak bergantung CDN; pdfmake hanya dimuat saat ekspor PDF |
+| `fonts/` | Lora & DM Serif Display (SIL OFL) untuk PDF |
 | `skill/penulis-bylia/SKILL.md` | Skill Gemini "penulis-bylia" |
 | `SPESIFIKASI.md` | Spesifikasi v1.0 yang dibekukan |
 | `CHANGELOG.md` | Riwayat rilis |
@@ -34,13 +35,14 @@ Catatan privasi: data proyek tersimpan **di browser perangkat Anda**, bukan di G
 3. **Kerangka** → mesin (beat, kurva intensitas, setup–bayaran, simpul uang) → kunci.
 4. **Bab 1…N** berurutan: prompt → jawaban → mesin → kritikus → kunci. Bab 1 dan bab terakhir wajib Anda baca (gerbang penulis).
 5. Ditolak? Salin **prompt perbaikan** otomatis. Batasnya 2 perbaikan. Setelah itu status menjadi **macet**: pilih ulangi dari awal, atau kecualikan dengan alasan (hanya untuk masalah gaya).
-6. **Kelengkapan**: blurb & metadata, sampul (ilustrasi Gemini + teks dashboard), kartu promosi, epilog bonus.
-7. **Ekspor**: EPUB, PDF A5, DOCX, TXT per bab, sampel, paket lengkap.
-8. **Rilis & Statistik**: jadwal bersambung (bab gratis/berbayar) dan retensi pembaca per bab.
+6. **Kelengkapan**: blurb & metadata, sampul depan (ilustrasi Gemini + teks dashboard) dan belakang, persembahan, kartu promosi, epilog bonus.
+7. **Promosi**: carousel IG, story, teaser per bab, caption IG/Threads/TikTok.
+8. **Ekspor**: PDF A5 bernomor halaman, EPUB, DOCX, TXT per bab, sampel, paket lengkap.
+9. **Rilis & Statistik**: jadwal bersambung (bab gratis/berbayar) dan retensi pembaca per bab.
 
 ## Menjalankan uji (opsional)
 
 ```
-node tests/test_core.js          # 44 uji mesin
+node tests/test_core.js          # 55 uji mesin
 node tests/make_fixtures.js && python3 tests/browser_smoke.py   # uji alur penuh di browser (butuh Playwright)
 ```

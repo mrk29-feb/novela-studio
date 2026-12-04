@@ -14,7 +14,7 @@
   // DNA PENULIS — byLia
   // ------------------------------------------------------------------------
   const DNA = {
-    versi: '1.0',
+    versi: '1.1',
     pen_name: 'byLia',
     handle: '@littlefindsbylia',
     tautan_toko: 'https://lynk.id/kap29',
@@ -58,21 +58,27 @@
       boleh: ['utang dan kesulitan keuangan', 'warisan dan sengketa keluarga', 'konflik dengan mertua atau ipar', 'kehilangan pekerjaan', 'penyakit dan kematian (tanpa detail grafis)', 'kecurangan bisnis dan penipuan', 'pertengkaran verbal yang wajar'],
       disebut_tidak_digambarkan: ['perselingkuhan (hanya sebagai fakta yang diketahui/terungkap, tanpa adegan apa pun)', 'pertengkaran keras (dilaporkan, tidak diperagakan detail)', 'judi online sebagai masalah (tanpa memperagakan cara berjudi)'],
       dilarang: ['segala hal bersifat seksual atau sensual, eksplisit maupun tersirat', 'sentuhan romantis selain bergandengan tangan', 'kekerasan fisik yang digambarkan, termasuk KDRT', 'kekerasan grafis atau darah', 'bunuh diri dan menyakiti diri', 'narkoba dan minuman keras', 'kata kasar dan umpatan', 'SARA dan ejekan fisik'],
-      // Pola regex (huruf kecil). Satu temuan = GAGAL, tidak bisa dikecualikan.
+      // Pola regex (huruf kecil). MUTLAK: satu temuan = GAGAL, tidak bisa dikecualikan.
       leksikon: [
         // seksual / sensual (eksplisit & tersirat)
         'seks', 'seksual', 'seksi', 'sensual', 'erotis', 'birahi', 'bergairah', 'gairah(?:nya)?', 'hasrat (?:liar|terpendam|membara)', 'telanjang', 'tanpa busana', 'setengah telanjang', 'bercinta', 'bercumbu', 'mencumbu', 'cumbu(?:an)?',
-        'ciuman(?!\\s+(?:di\\s+)?(?:tangan|kening|dahi))', 'berciuman', 'mencium bibir', 'menciumi', 'bibir(?:nya)? (?:menyentuh|bertemu|melumat)', 'melumat', 'mendesah', 'desahan', 'lekuk tubuh', 'tubuh (?:molek|indah(?:nya)?|mungil(?:nya)?)', 'paha(?:nya)?(?!\\s+ayam)', 'pinggul(?:nya)?',
-        'malam pertama', 'menghabiskan malam (?:bersama|berdua)', 'tidur bersama', 'satu ranjang', 'di atas ranjang', 'kamar hotel berdua', 'menginap berdua', 'membuka (?:kancing|baju|pakaian)(?:nya)?', 'melepas (?:baju|pakaian)(?:nya)?', 'pelukan hangat (?:sang )?kekasih',
+        'ciuman(?!\\s+(?:di\\s+)?(?:tangan|kening|dahi))', 'berciuman', 'mencium bibir', 'menciumi', 'bibir(?:nya)? (?:menyentuh|bertemu|melumat)', 'melumat', 'mendesah', 'desahan', 'lekuk tubuh', 'tubuh (?:molek|indah(?:nya)?|mungil(?:nya)?)',
+        'malam pertama', 'menghabiskan malam (?:bersama|berdua)', 'tidur bersama', 'satu ranjang', 'di atas ranjang', 'kamar hotel berdua', 'menginap berdua', 'membuka (?:baju|pakaian)(?:nya)?', 'melepas (?:baju|pakaian)(?:nya)?', 'pelukan hangat (?:sang )?kekasih',
         'memeluk (?:erat )?tubuh(?:nya)?', 'mengecup(?!\\s+(?:kening|dahi|tangan|pipi|ubun))', 'kecupan(?!\\s+(?:di\\s+)?(?:kening|dahi))', 'menggoda (?:dengan|sambil) (?:tatapan|senyum) nakal', 'nakal(?:nya)? menggoda', 'genit',
-        // kekerasan fisik / grafis
-        'menampar', 'ditampar', 'tamparan', 'memukul(?!\\s+meja)', 'dipukul(?:i)?', 'memukuli', 'menendang', 'ditendang', 'tendangan', 'mencekik', 'dicekik', 'menjambak', 'dijambak', 'ditusuk', 'tusukan', 'menyayat', 'darah (?:mengucur|muncrat|menggenang|segar)', 'bersimbah darah', 'berlumuran darah', 'mayat', 'jenazah membusuk', 'menganiaya', 'dianiaya', 'penganiayaan', 'babak belur', 'lebam',
+        // kekerasan grafis
+        'darah (?:mengucur|muncrat|menggenang|segar)', 'bersimbah darah', 'berlumuran darah', 'jenazah membusuk', 'menganiaya', 'dianiaya', 'penganiayaan', 'babak belur', 'memukuli',
         // menyakiti diri
         'bunuh diri', 'gantung diri', 'mengakhiri hidup(?:nya)?', 'menyakiti diri', 'urat nadi',
         // zat
-        'narkoba', 'sabu', 'ganja', 'mabuk', 'miras', 'minuman keras', 'alkohol', 'bir', 'wine', 'anggur merah', 'vodka', 'teler',
+        'narkoba', 'sabu', 'ganja', 'miras', 'minuman keras', 'bir', 'wine', 'anggur merah', 'vodka', 'teler',
         // kata kasar
         'bangsat', 'bajingan', 'keparat', 'brengsek', 'sialan', 'goblok', 'tolol', 'bego', 'anjing(?:\\s+(?:kamu|lo|lu))', 'setan kau', 'jancuk', 'kampret'
+      ],
+      // AMBIGU: bisa kiasan atau benda ("hujan memukul kaca", "cicilan mencekik"). Temuan = KONFIRMASI;
+      // penulis menekan "Ini kiasan" untuk frasa itu (dicatat). Tetap diawasi kritikus (batas_konten = 10).
+      leksikon_ambigu: [
+        'menampar', 'ditampar', 'tamparan', 'memukul(?!\\s+meja)', 'dipukul', 'pukulan keras', 'menendang', 'ditendang', 'tendangan', 'mencekik', 'dicekik', 'menjambak', 'dijambak', 'ditusuk', 'tusukan', 'menyayat',
+        'lebam', 'mayat', 'membuka kancing(?:nya)?', 'paha(?:nya)?(?!\\s+ayam)', 'pinggul(?:nya)?', 'mabuk', 'alkohol'
       ]
     }
   };
@@ -82,7 +88,8 @@
   // ------------------------------------------------------------------------
   const BAHASA = {
     id: {
-      id: 'id', versi: '1.0', nama: 'Bahasa Indonesia',
+      id: 'id', versi: '1.1', nama: 'Bahasa Indonesia',
+      singkatan: ['KPR', 'KTA', 'BPKB', 'STNK', 'SHM', 'SHGB', 'AJB', 'PBB', 'NJOP', 'PPh', 'PPN', 'SPT', 'THR', 'UMR', 'UMK', 'PHK', 'BPJS', 'OJK', 'BI', 'BRI', 'BNI', 'BCA', 'BSI', 'BTN', 'DP', 'CV', 'PT', 'UD', 'UMKM', 'BUMN', 'ASN', 'PNS', 'TNI', 'POLRI', 'RSUD', 'IGD', 'ICU', 'PAUD', 'TK', 'SD', 'SMP', 'SMA', 'SMK', 'KUA', 'KK', 'KTP', 'NIK', 'NPWP', 'ATM', 'QRIS', 'PIN', 'OTP', 'CEO', 'HRD', 'CCTV', 'WA', 'HP', 'TV', 'AC', 'RT', 'RW', 'MRT', 'KRL', 'LRT', 'BBM', 'SPBU', 'PDAM', 'PLN', 'PR', 'UAS', 'UTS', 'IPK', 'KKN', 'SKS', 'S1', 'S2', 'S3', 'DPR', 'DPRD', 'KPK', 'PN', 'PA', 'LBH', 'APBD', 'RAB', 'SOP', 'PDF', 'OK'],
       instruksi: [
         'Tulis dalam bahasa Indonesia sesuai PUEBI/KBBI untuk narasi; dialog boleh santai dan tidak baku sesuai karakter.',
         'Dialog memakai tanda kutip ganda dan setiap kutipan dibuka serta ditutup dengan benar.',
@@ -96,7 +103,7 @@
       // Ejaan tidak baku → GAGAL
       ejaan: [
         { pola: '\\bdi(rumah|sana|sini|situ|mana|atas|bawah|dalam|luar|depan|belakang|samping|antara|sekitar|tengah|dekat|pinggir|ujung)\\b', saran: 'kata depan "di" dipisah (di rumah, di mana, ...)' },
-        { pola: '\\bke(mana|sana|sini|situ|rumah|atas|bawah|dalam|luar|depan|belakang)\\b', saran: 'kata depan "ke" dipisah (ke mana, ke sana, ...)' },
+        { pola: '\\bke(mana|sana|sini|situ|rumah|atas|bawah|dalam|depan|belakang)\\b', saran: 'kata depan "ke" dipisah (ke mana, ke sana, ...)' },
         { pola: '\\bpraktek\\b', saran: 'praktik' }, { pola: '\\bresiko\\b', saran: 'risiko' }, { pola: '\\bnafas(nya)?\\b', saran: 'napas' },
         { pola: '\\bmerubah\\b', saran: 'mengubah' }, { pola: '\\bijin\\b', saran: 'izin' }, { pola: '\\bjaman\\b', saran: 'zaman' },
         { pola: '\\bsekedar\\b', saran: 'sekadar' }, { pola: '\\bantri\\b', saran: 'antre' }, { pola: '\\bapotik\\b', saran: 'apotek' },
@@ -264,12 +271,142 @@
     kata_kunci: ['misteri', 'novel misteri ringan', 'cozy mystery', 'teka-teki', 'novela', 'novel bersih']
   };
 
+  GENRE.religi_islami = {
+    id: 'religi_islami', versi: '1.0', nama: 'Religi Islami',
+    deskripsi: 'Kisah iman dalam kehidupan sehari-hari: hijrah, keluarga muslim, ujian rezeki, dan ikhtiar yang jujur. Hangat, tidak menggurui, nilai agama tampak lewat pilihan dan sikap tokoh.',
+    beat: [
+      { id: 'kehidupan_awal', label: 'Kehidupan awal & kegelisahan', posisi: [0.0, 0.15], keterangan: 'Tokoh dengan iman, kebiasaan, dan beban uangnya; ada sesuatu yang terasa kosong atau goyah.' },
+      { id: 'ujian_datang', label: 'Ujian datang', posisi: [0.05, 0.25], keterangan: 'Musibah, godaan, atau pilihan sulit yang menguji prinsip.' },
+      { id: 'pergulatan', label: 'Pergulatan', posisi: [0.2, 0.5], keterangan: 'Tokoh mencoba jalan pintas atau bertahan dengan cara lama; doa dan ikhtiar diuji.' },
+      { id: 'titik_balik', label: 'Titik balik / hidayah kecil', posisi: [0.4, 0.6], keterangan: 'Pertemuan, peristiwa, atau kesadaran yang mengubah cara pandang; tidak ajaib, tetap logis.' },
+      { id: 'harga_pilihan', label: 'Harga sebuah pilihan', posisi: [0.55, 0.8], keterangan: 'Memilih yang benar terasa mahal: kehilangan uang, relasi, atau kenyamanan.' },
+      { id: 'tawakal', label: 'Ikhtiar dan tawakal', posisi: [0.7, 0.9], keterangan: 'Tokoh berusaha maksimal lalu berserah; keputusan besar diambil.' },
+      { id: 'buah_kesabaran', label: 'Buah kesabaran', posisi: [0.85, 1.0], keterangan: 'Akhir yang menenangkan; berkah tidak selalu berupa harta, tetapi terasa adil.' }
+    ],
+    palet_emosi: ['haru', 'tenang', 'gelisah', 'rindu', 'syukur', 'malu', 'teguh', 'kecewa', 'lega'],
+    trope: [
+      { id: 'hijrah', label: 'Perjalanan hijrah' }, { id: 'ujian_rezeki', label: 'Ujian rezeki dan utang' },
+      { id: 'taaruf', label: 'Taaruf yang santun' }, { id: 'keluarga_muslim', label: 'Dinamika keluarga muslim' },
+      { id: 'riba_vs_halal', label: 'Memilih jalan halal ketimbang riba' }, { id: 'doa_ibu', label: 'Doa ibu dan bakti' },
+      { id: 'pesantren', label: 'Kehidupan pesantren/ustaz muda' }, { id: 'sedekah_mengubah', label: 'Sedekah yang mengubah keadaan' }
+    ],
+    trope_terlarang: ['menghakimi atau merendahkan pemeluk agama lain', 'tokoh agama sebagai penjahat karikatural', 'keajaiban instan yang menghapus semua masalah', 'poligami sebagai bumbu konflik'],
+    tempo: { kata_per_bab: [1700, 2400], adegan_per_bab: [2, 4] },
+    pov_bawaan: 'orang_ketiga_terbatas', pov_diizinkan: ['orang_ketiga_terbatas', 'orang_pertama'],
+    rasio_dialog: [0.25, 0.55],
+    indra: ['suara azan dan suasana masjid', 'sajadah, mukena, tasbih', 'aroma masakan sahur/berbuka', 'kotak amal, amplop, buku tabungan'],
+    klise_genre: { dilarang: ['hidayah datang begitu saja', 'seketika hatinya bergetar', 'air mata taubat mengalir'], batas: { 'istigfar': 2, 'beristigfar': 2, 'bertasbih': 1 } },
+    pola_terlarang: [
+      { pola: '[\\u0600-\\u06FF]', pesan: 'Ada huruf Arab. Jangan menulis ayat/doa dalam huruf Arab; cukup sebut maknanya.' },
+      { pola: '\\b(?:QS|Q\\.S)\\.?\\s*[A-Za-z]', pesan: 'Ada rujukan "QS" (nomor surah/ayat). Jangan kutip ayat secara harfiah; cukup sebut maknanya.' },
+      { pola: '\\bsurah\\s+[A-Za-z\\-]+\\s+ayat\\s+\\d+', pesan: 'Ada rujukan surah dan nomor ayat. Cukup sebut maknanya tanpa nomor ayat.' },
+      { pola: '\\(\\s*HR\\.?\\s', pesan: 'Ada rujukan hadis "(HR ...)". Jangan kutip hadis secara harfiah; cukup sebut maknanya.' },
+      { pola: '(?:Allah|Rasulullah|Nabi)\\s+(?:berfirman|bersabda)\\s*[,:]?\\s*[“"]', pesan: 'Ada kutipan langsung firman/sabda. Ubah menjadi penyampaian makna tanpa tanda kutip.' }
+    ],
+    cliffhanger: [
+      { id: 'ujian_baru', label: 'Ujian baru datang' }, { id: 'pilihan_prinsip', label: 'Pilihan yang menguji prinsip' },
+      { id: 'kedatangan', label: 'Kedatangan seseorang' }, { id: 'ancaman_finansial', label: 'Ancaman finansial' },
+      { id: 'pengungkapan', label: 'Pengungkapan rahasia' }
+    ],
+    kritikus_tambahan: [{ id: 'nilai_tanpa_menggurui', label: 'Nilai agama terasa lewat sikap tokoh, tidak menggurui, dan akurat', min: 7 }],
+    sampul: {
+      gaya: 'ilustrasi lembut bernuansa teduh, siluet masjid/rumah sederhana, cahaya senja atau fajar',
+      palet: ['#F3EFE6', '#2E7D6B', '#1F2A44', '#D9A441'],
+      font_judul: 'DM Serif Display', font_sub: 'Lora',
+      prompt_ilustrasi: 'Ilustrasi sampul novel religi bergaya lukisan digital lembut, suasana teduh saat fajar atau senja, siluet masjid kecil atau rumah sederhana Indonesia, satu benda simbolik (sajadah terlipat, kotak amal, buku tabungan, lampu teplok), tanpa wajah close-up, tanpa huruf Arab, komposisi vertikal dengan ruang kosong di sepertiga atas untuk judul.'
+    },
+    blurb_rumus: 'Kalimat 1: tokoh dan ujian imannya yang berkaitan dengan uang/keluarga. Kalimat 2: pemicu. Kalimat 3: pilihan sulit dan harganya. Kalimat 4: pertanyaan yang menggantung.',
+    kata_kunci: ['novel religi', 'novel islami', 'kisah hijrah', 'novela', 'cerita inspiratif', 'novel bersih']
+  };
+
+  GENRE.horor_ringan = {
+    id: 'horor_ringan', versi: '1.0', nama: 'Horor Ringan',
+    deskripsi: 'Horor atmosferik dari mitos dan ruang sehari-hari (rumah warisan, desa, kos tua), tanpa darah dan kekerasan grafis. Takut yang merayap, rahasia keluarga, dan akhir yang menjelaskan atau menenangkan.',
+    beat: [
+      { id: 'tempat_baru', label: 'Tempat baru / kepulangan', posisi: [0.0, 0.15], keterangan: 'Tokoh datang ke tempat yang menyimpan cerita; alasan uang membuatnya tidak bisa pergi.' },
+      { id: 'tanda_pertama', label: 'Tanda pertama', posisi: [0.05, 0.25], keterangan: 'Kejanggalan kecil yang masih bisa dijelaskan secara wajar.' },
+      { id: 'teror_meningkat', label: 'Teror meningkat', posisi: [0.2, 0.5], keterangan: 'Kejadian makin sulit dijelaskan; warga atau keluarga menyimpan rahasia.' },
+      { id: 'asal_usul', label: 'Asal-usul terungkap', posisi: [0.4, 0.6], keterangan: 'Mitos atau sejarah kelam mulai terkuak.' },
+      { id: 'terjebak', label: 'Terjebak', posisi: [0.55, 0.8], keterangan: 'Tokoh terdesak: tidak bisa pergi, orang terdekat terancam.' },
+      { id: 'konfrontasi', label: 'Konfrontasi', posisi: [0.7, 0.92], keterangan: 'Tokoh menghadapi sumber teror dengan keberanian dan akal, bukan kekerasan.' },
+      { id: 'sunyi_setelahnya', label: 'Sunyi setelahnya', posisi: [0.85, 1.0], keterangan: 'Akhir tuntas; boleh menyisakan satu gema kecil yang membuat merinding.' }
+    ],
+    palet_emosi: ['ngeri', 'cemas', 'penasaran', 'merinding', 'takut', 'lega', 'sedih', 'bimbang'],
+    trope: [
+      { id: 'rumah_warisan', label: 'Rumah warisan yang menyimpan sesuatu' }, { id: 'kos_tua', label: 'Kos/kontrakan murah yang ganjil' },
+      { id: 'mitos_desa', label: 'Mitos desa dan pantangan' }, { id: 'benda_peninggalan', label: 'Benda peninggalan keluarga' },
+      { id: 'pesugihan_terungkap', label: 'Rahasia kekayaan keluarga (pesugihan) yang terungkap' }, { id: 'penunggu', label: 'Penunggu tempat lama' },
+      { id: 'lagu_atau_suara', label: 'Suara/lagu yang berulang di malam hari' }, { id: 'kerja_shift_malam', label: 'Kerja shift malam di tempat sepi' }
+    ],
+    trope_terlarang: ['kesurupan yang dieksploitasi secara grafis', 'pembunuhan yang digambarkan', 'ritual yang diperagakan langkah demi langkah', 'mengejek kepercayaan/agama'],
+    tempo: { kata_per_bab: [1700, 2400], adegan_per_bab: [2, 4] },
+    pov_bawaan: 'orang_pertama', pov_diizinkan: ['orang_pertama', 'orang_ketiga_terbatas'],
+    rasio_dialog: [0.2, 0.5],
+    indra: ['bunyi lantai kayu, pintu, dan angin', 'bau melati, tanah basah, atau dupa', 'cahaya lampu yang berkedip', 'suhu ruangan yang tiba-tiba berubah'],
+    klise_genre: { dilarang: ['bulu kuduknya berdiri', 'bulu kudukku berdiri', 'tiba-tiba lampu padam', 'sosok berambut panjang bergaun putih'], batas: { 'merinding': 2, 'bayangan': 3, 'berbisik': 2 } },
+    cliffhanger: [
+      { id: 'penampakan', label: 'Penampakan atau tanda baru' }, { id: 'pengungkapan', label: 'Pengungkapan rahasia' },
+      { id: 'hilang', label: 'Seseorang/sesuatu menghilang' }, { id: 'pantangan_dilanggar', label: 'Pantangan dilanggar' },
+      { id: 'ancaman_finansial', label: 'Ancaman finansial yang mengikat tokoh di tempat itu' }
+    ],
+    kritikus_tambahan: [{ id: 'atmosfer', label: 'Atmosfer mencekam tanpa darah/kekerasan grafis', min: 7 }],
+    sampul: {
+      gaya: 'ilustrasi atmosferik gelap, rumah atau lorong tua, satu sumber cahaya, kabut tipis',
+      palet: ['#E9E4DA', '#7A1F2B', '#14161F', '#8A9A8E'],
+      font_judul: 'Playfair Display', font_sub: 'Lora',
+      prompt_ilustrasi: 'Ilustrasi sampul novel horor ringan bergaya lukisan digital atmosferik, rumah tua Indonesia atau lorong kos di malam hari, satu sumber cahaya hangat, kabut tipis, satu benda simbolik (kebaya tergantung, kotak kayu, lampu minyak), tanpa darah, tanpa wajah menyeramkan close-up, tanpa makhluk grafis, komposisi vertikal dengan ruang kosong di sepertiga atas untuk judul.'
+    },
+    blurb_rumus: 'Kalimat 1: tokoh dan alasan uang yang membuatnya tinggal. Kalimat 2: tanda pertama. Kalimat 3: apa yang dipertaruhkan. Kalimat 4: pertanyaan yang membuat merinding.',
+    kata_kunci: ['horor', 'novel horor ringan', 'cerita seram', 'misteri rumah tua', 'novela', 'horor tanpa gore']
+  };
+
+  GENRE.slice_of_life = {
+    id: 'slice_of_life', versi: '1.0', nama: 'Slice of Life (Healing)',
+    deskripsi: 'Kisah hidup sehari-hari yang reflektif dan menyembuhkan: kehilangan, kegagalan, pekerjaan, pertemanan, dan keberanian memulai lagi. Tenang, hangat, jujur, dengan momen kecil yang membekas.',
+    beat: [
+      { id: 'hidup_berjalan', label: 'Hidup yang sekadar berjalan', posisi: [0.0, 0.15], keterangan: 'Rutinitas tokoh dan luka/beban yang belum diakui, termasuk soal uang.' },
+      { id: 'gangguan_kecil', label: 'Gangguan kecil', posisi: [0.05, 0.25], keterangan: 'Peristiwa sederhana yang memaksa tokoh keluar dari rutinitas.' },
+      { id: 'pertemuan_bermakna', label: 'Pertemuan bermakna', posisi: [0.2, 0.5], keterangan: 'Orang, tempat, atau kebiasaan baru yang perlahan mengubah tokoh.' },
+      { id: 'pengakuan', label: 'Pengakuan', posisi: [0.4, 0.6], keterangan: 'Tokoh mengakui luka atau kesalahannya, kepada diri sendiri atau orang lain.' },
+      { id: 'kemunduran', label: 'Kemunduran', posisi: [0.55, 0.8], keterangan: 'Kebiasaan lama atau kehilangan menariknya kembali.' },
+      { id: 'langkah_kecil', label: 'Langkah kecil', posisi: [0.7, 0.9], keterangan: 'Keputusan sederhana tapi berani untuk hidup lebih jujur.' },
+      { id: 'hari_baru', label: 'Hari baru', posisi: [0.85, 1.0], keterangan: 'Akhir yang hangat: tidak semuanya beres, tetapi tokoh sudah berbeda.' }
+    ],
+    palet_emosi: ['hangat', 'sepi', 'rindu', 'lega', 'canggung', 'sedih', 'bersyukur', 'tenang', 'haru'],
+    trope: [
+      { id: 'warung_kecil', label: 'Warung/kedai kecil tempat orang singgah' }, { id: 'pulang_ke_rumah', label: 'Pulang setelah gagal di kota' },
+      { id: 'kehilangan_orang_tua', label: 'Belajar hidup setelah kehilangan' }, { id: 'pertemanan_tak_terduga', label: 'Pertemanan lintas usia yang tak terduga' },
+      { id: 'pekerjaan_sederhana', label: 'Pekerjaan sederhana yang bermakna' }, { id: 'resep_keluarga', label: 'Resep/kebiasaan keluarga' },
+      { id: 'mulai_dari_nol', label: 'Mulai dari nol secara finansial' }, { id: 'surat_lama', label: 'Surat atau catatan lama' }
+    ],
+    trope_terlarang: ['romantisasi depresi', 'motivasi kosong ala kutipan media sosial', 'masalah selesai karena menang undian/warisan mendadak'],
+    tempo: { kata_per_bab: [1700, 2400], adegan_per_bab: [2, 4] },
+    pov_bawaan: 'orang_pertama', pov_diizinkan: ['orang_pertama', 'orang_ketiga_terbatas'],
+    rasio_dialog: [0.2, 0.5],
+    indra: ['aroma makanan dan minuman sederhana', 'suara kota/kampung di pagi dan malam hari', 'benda kecil yang menyimpan kenangan', 'catatan pengeluaran harian'],
+    klise_genre: { dilarang: ['hidup ini indah jika kita bersyukur', 'semua akan indah pada waktunya', 'menemukan jati diri'], batas: { 'tersenyum': 4, 'menarik napas': 2 } },
+    cliffhanger: [
+      { id: 'pertanyaan_kecil', label: 'Pertanyaan kecil yang mengganjal' }, { id: 'kabar_masuk', label: 'Kabar yang masuk' },
+      { id: 'keputusan_menggantung', label: 'Keputusan yang belum diambil' }, { id: 'kenangan_terbuka', label: 'Kenangan yang terbuka' },
+      { id: 'ancaman_finansial', label: 'Ancaman finansial' }
+    ],
+    kritikus_tambahan: [{ id: 'kedalaman_reflektif', label: 'Kedalaman reflektif yang jujur, tidak klise dan tidak menggurui', min: 7 }],
+    sampul: {
+      gaya: 'ilustrasi hangat gaya anime/watercolor, suasana sehari-hari, tempat kecil yang nyaman',
+      palet: ['#FBF6EC', '#E07A3F', '#2F3E46', '#9CB380'],
+      font_judul: 'Playfair Display', font_sub: 'Lora',
+      prompt_ilustrasi: 'Ilustrasi sampul novel slice of life bergaya cat air hangat, suasana sehari-hari Indonesia (warung kecil, teras rumah, jendela kamar kos) saat pagi atau senja, satu atau dua sosok kecil dari kejauhan tanpa wajah jelas, satu benda simbolik (mangkuk mi, buku catatan, sepeda tua), komposisi vertikal dengan ruang kosong di sepertiga atas untuk judul.'
+    },
+    blurb_rumus: 'Kalimat 1: tokoh dan rutinitas/lukanya. Kalimat 2: gangguan kecil. Kalimat 3: apa yang perlahan berubah. Kalimat 4: kalimat penutup yang hangat dan menggantung.',
+    kata_kunci: ['slice of life', 'healing fiction', 'novel inspiratif', 'novela', 'cerita hangat', 'novel bersih']
+  };
+
   // ------------------------------------------------------------------------
   // KONFIGURASI UMUM
   // ------------------------------------------------------------------------
   const KONFIG = {
-    versi_aplikasi: '1.0.0',
-    versi_prompt: 'P1.0',
+    versi_aplikasi: '1.1.0',
+    versi_prompt: 'P1.1',
     bawaan_proyek: { target_bab: 12, kata_per_bab: 2000, tingkat_dramatisasi: 3, bahasa: 'id', bobot_sekunder: 0.3 },
     batas_percobaan: 2, // maksimal perbaikan per tahap sebelum MACET
     kritikus: { skor_min: 7, aspek: [

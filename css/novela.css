@@ -74,3 +74,5 @@ pre{white-space:pre-wrap;background:#f7f5f0;padding:10px;border-radius:8px;font-
 .toast.ok{background:var(--hijau)}.toast.galat{background:var(--merah)}.toast.peringatan{background:#8a5a00}.toast.hilang{opacity:0}
 hr{border:none;border-top:1px solid var(--garis);margin:14px 0}
 code{background:#f1ede6;padding:1px 5px;border-radius:4px}
+
+.galeri{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-top:12px}.galeri figure{margin:0}.galeri img{width:100%;border-radius:6px;box-shadow:0 2px 8px rgba(0,0,0,.15)}.galeri figcaption{font-size:.7rem;color:var(--redup);word-break:break-all}

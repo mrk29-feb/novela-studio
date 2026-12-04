@@ -17,7 +17,7 @@ try:
         pg.goto('http://localhost:8765/index.html', wait_until='domcontentloaded'); pg.wait_for_selector('#np-judul')
         s = FX['setelan']
         pg.fill('#np-judul', 'Uji Asap'); pg.select_option('#np-genre', s['genre_utama']); pg.select_option('#np-drama', str(s['tingkat_dramatisasi']))
-        pg.fill('#np-bab', str(s['target_bab'])); pg.fill('#np-kata', str(s['kata_per_bab'])); pg.fill('#np-sasaran', s['pembaca_sasaran'])
+        pg.select_option('#np-pov', s['pov']); pg.fill('#np-bab', str(s['target_bab'])); pg.fill('#np-kata', str(s['kata_per_bab'])); pg.fill('#np-sasaran', s['pembaca_sasaran'])
         pg.fill('#np-banding1', 'Judul A'); pg.fill('#np-banding2', 'Judul B')
         pg.click('[data-aksi=buatProyek]'); pg.wait_for_selector('#prompt-konsep')
         pg.screenshot(path=OUT + '/01-konsep.png', full_page=True)
@@ -49,16 +49,23 @@ try:
         pg.fill('#tempel-blurb', FX['blurb']); pg.click('[data-aksi=tempel][data-key=blurb]'); pg.wait_for_selector('[data-aksi=kunci][data-key=blurb]'); pg.click('[data-aksi=kunci][data-key=blurb]')
         pg.wait_for_selector('[data-aksi=finalSampul]'); pg.click('[data-aksi=finalSampul]'); time.sleep(1.5)
         pg.click('[data-aksi=pratinjauPromo]'); time.sleep(1)
+        pg.fill('#persembahan', 'Untuk Ibu, yang selalu menghitung dengan sabar.'); pg.click('[data-aksi=simpanPersembahan]')
+        pg.click('[data-aksi=pratinjauBelakang]'); time.sleep(1)
         pg.screenshot(path=OUT + '/04-kelengkapan.png', full_page=True)
+        # PROMOSI
+        pg.click('[data-aksi=tab][data-t=promosi]'); pg.wait_for_selector('#tempel-promosi')
+        pg.fill('#tempel-promosi', FX['promosi']); pg.click('[data-aksi=tempel][data-key=promosi]'); pg.wait_for_selector('[data-aksi=kunci][data-key=promosi]'); pg.click('[data-aksi=kunci][data-key=promosi]')
+        pg.wait_for_selector('[data-aksi=pratinjauPromosi]'); pg.click('[data-aksi=pratinjauPromosi]'); pg.wait_for_selector('#galeri-promosi img', timeout=30000); time.sleep(.5)
+        pg.screenshot(path=OUT + '/04b-promosi.png', full_page=True)
         # EKSPOR (lewat API halaman agar bisa diperiksa)
         pg.click('[data-aksi=tab][data-t=ekspor]'); pg.screenshot(path=OUT + '/05-ekspor.png', full_page=True)
         res = pg.evaluate('''async () => {
           const all = await NVStore.semuaProyek(); const p = all[0]; const b64 = async (blob) => { const buf = new Uint8Array(await blob.arrayBuffer()); let s=''; for (let i=0;i<buf.length;i++) s+=String.fromCharCode(buf[i]); return btoa(s); };
-          return { epub: await b64(await NVEkspor.epub(p, {bonus:true, pernyataan_ai:true})), docx: await b64(await NVEkspor.docx(p, {bonus:true, pernyataan_ai:true})), txt: await b64(await NVEkspor.txtPerBab(p)), html: await NVEkspor.htmlCetak(p, {bonus:true}), status: NV.ringkasStatus(p), cek: NV.cekKelengkapanAkhir(p) };
+          return { epub: await b64(await NVEkspor.epub(p, {bonus:true, pernyataan_ai:true, sampul_belakang_epub:true})), docx: await b64(await NVEkspor.docx(p, {bonus:true, pernyataan_ai:true})), txt: await b64(await NVEkspor.txtPerBab(p)), pdf: await b64(await NVEkspor.pdf(p, {bonus:true, pernyataan_ai:true, sampul_belakang:true})), sampel: await b64(await NVEkspor.pdf(p, {rentang:[1,2]})), promosi: await b64(await NVEkspor.zipPromosi(p)), status: NV.ringkasStatus(p), cek: NV.cekKelengkapanAkhir(p) };
         }''')
-        for k in ('epub', 'docx', 'txt'):
-            open(f'{OUT}/hasil.{k if k != "txt" else "zip"}', 'wb').write(base64.b64decode(res[k]))
-        open(OUT + '/cetak.html', 'w').write(res['html'])
+        for k, ext in (('epub', 'epub'), ('docx', 'docx'), ('txt', 'zip'), ('pdf', 'pdf'), ('sampel', 'sampel.pdf'), ('promosi', 'promosi.zip')):
+            open(f'{OUT}/hasil.{ext}', 'wb').write(base64.b64decode(res[k]))
+        print('promosi zip:', len(zipfile.ZipFile(OUT + '/hasil.promosi.zip').namelist()), 'berkas')
         print('status:', res['status']); print('cek akhir:', res['cek'])
         z = zipfile.ZipFile(OUT + '/hasil.epub'); nama = z.namelist(); assert nama[0] == 'mimetype' and z.getinfo('mimetype').compress_type == 0, 'mimetype harus pertama & STORE'
         print('epub:', len(nama), 'berkas;', [x for x in nama if x.endswith('.xhtml')][:5])
@@ -72,6 +79,12 @@ try:
         except ImportError:
             zd = zipfile.ZipFile(OUT + '/hasil.docx'); md.parseString(zd.read('word/document.xml')); print('docx: XML valid')
         print('txt zip:', zipfile.ZipFile(OUT + '/hasil.zip').namelist()[:3])
+        # PROYEK NYATA (uji coba Bapak): pulihkan lalu ekspor PDF
+        nyata = '/mnt/user-data/uploads/64bb6416-proyek-Menghitung_Pulang_di_Kotabaru.json'
+        if os.path.exists(nyata):
+            pg.evaluate('async (j) => { await NVStore.simpanProyek(JSON.parse(j)); }', open(nyata).read())
+            r2 = pg.evaluate('''async () => { const all = await NVStore.semuaProyek(); const p = all.find(x => x.konsep.final && x.konsep.final.judul.includes('Kotabaru')); const b = await NVEkspor.pdf(p, {bonus:true, pernyataan_ai:true, sampul_belakang:true}); const buf = new Uint8Array(await b.arrayBuffer()); let s=''; for (let i=0;i<buf.length;i++) s+=String.fromCharCode(buf[i]); return btoa(s); }''')
+            open(OUT + '/kotabaru.pdf', 'wb').write(base64.b64decode(r2)); print('PDF proyek nyata ditulis')
         # mobile
         pg.set_viewport_size({'width': 390, 'height': 844}); pg.click('[data-aksi=tab][data-t=ringkasan]'); pg.screenshot(path=OUT + '/06-mobile.png', full_page=True)
         b.close()

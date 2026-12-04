@@ -66,14 +66,24 @@ uji('bab 2 tidak bisa sebelum bab 1 terkunci', () => { const r = NV.terimaDraf(p
 uji('naskah sintetis bersih LULUS aturan mesin', () => { const r = NV.validasiBab(p, 1, jawabanBab(1, nsk1, ringkasanBab(1, nsk1))); assert.deepStrictEqual(kodeGagal(r.isu), [], JSON.stringify(r.isu.filter((x) => x.tingkat === 'GAGAL').slice(0, 6), null, 1) + JSON.stringify(r.analisis)); });
 uji('nomor bab salah ditolak', () => { const r = NV.validasiBab(p, 1, jawabanBab(2, nsk1, ringkasanBab(1, nsk1))); assert.ok(kodeGagal(r.isu).includes('nomor_bab')); });
 uji('konten tersirat di naskah ditolak & mutlak', () => { const t = nsk1.replace('Rina menyimpan kuitansi', 'Bagas mengecup Rina lalu Rina menyimpan kuitansi'); const r = NV.validasiBab(p, 1, jawabanBab(1, t, ringkasanBab(1, t))); assert.ok(r.isu.some((x) => x.kode === 'konten' && x.mutlak)); });
-uji('kekerasan fisik ditolak, "memukul meja" tidak', () => {
-  let t = nsk1 + '\n\nBagas menampar pintu.'; let r = NV.validasiBab(p, 1, jawabanBab(1, t, ringkasanBab(1, t, { kalimat_penutup: 'Bagas menampar pintu.' }))); assert.ok(kodeGagal(r.isu).includes('konten'));
+uji('kekerasan ambigu → KONFIRMASI (bukan GAGAL), "memukul meja" lolos', () => {
+  let t = nsk1 + '\n\nBagas menampar pintu.'; let r = NV.validasiBab(p, 1, jawabanBab(1, t, ringkasanBab(1, t, { kalimat_penutup: 'Bagas menampar pintu.' }))); assert.ok(r.isu.some((x) => x.tingkat === 'KONFIRMASI' && x.kode === 'konten_ambigu')); assert.ok(!kodeGagal(r.isu).includes('konten'));
   t = nsk1 + '\n\nBagas memukul meja pelan.'; r = NV.validasiBab(p, 1, jawabanBab(1, t, ringkasanBab(1, t, { kalimat_penutup: 'Bagas memukul meja pelan.' }))); assert.ok(!kodeGagal(r.isu).includes('konten'), JSON.stringify(r.isu.filter((x) => x.kode === 'konten')));
 });
 uji('frasa klise AI ditolak', () => { const t = nsk1.replace('Rina menyimpan kuitansi', 'Hatinya hancur berkeping-keping. Rina menyimpan kuitansi'); assert.ok(kodeGagal(NV.validasiBab(p, 1, jawabanBab(1, t, ringkasanBab(1, t))).isu).includes('frasa_dilarang')); });
-uji('ejaan tidak baku ditolak', () => { const t = nsk1.replace('Rina menyimpan kuitansi', 'Rina tahu hutang itu dimana. Rina menyimpan kuitansi'); assert.ok(kodeGagal(NV.validasiBab(p, 1, jawabanBab(1, t, ringkasanBab(1, t))).isu).includes('ejaan')); });
+uji('ejaan mekanis diperbaiki otomatis & dicatat', () => { const t = nsk1.replace('Rina menyimpan kuitansi', 'Rina tahu hutang itu dimana. Rina menyimpan kuitansi'); const r = NV.validasiBab(p, 1, jawabanBab(1, t, ringkasanBab(1, t))); assert.ok(!kodeGagal(r.isu).includes('ejaan')); assert.ok(r.naskah.includes('utang itu di mana')); assert.ok(r.perbaikan.some((x) => x.includes('ejaan baku'))); });
+uji('"keluar" dan "keluarga" tidak dianggap salah ejaan', () => { const isu = NV.cekEjaan('Ia pamit keluar dari rumah keluarga itu.', p.snap.bahasa); assert.deepStrictEqual(isu, []); });
+uji('singkatan KPR tidak dianggap teriakan', () => { const t = nsk1.replace('Rina menyimpan kuitansi', 'Cicilan KPR itu jatuh tempo. Rina menyimpan kuitansi'); assert.ok(!kodeGagal(NV.validasiBab(p, 1, jawabanBab(1, t, ringkasanBab(1, t))).isu).includes('lebay')); });
+uji('frasa angka tidak dihitung sebagai pengulangan', () => { const t = nsk1.replace('Rina menyimpan kuitansi', 'Dua belas juta rupiah. Dua belas juta rupiah lagi. Masih dua belas juta rupiah. Tetap dua belas juta rupiah. Rina menyimpan kuitansi'); assert.ok(!kodeGagal(NV.validasiBab(p, 1, jawabanBab(1, t, ringkasanBab(1, t))).isu).includes('pengulangan')); });
+uji('judul bab & "Bersambung" dibuang otomatis', () => { const t = 'Bab 1: Awal\n\n' + nsk1 + '\n\nBersambung...'; const r = NV.validasiBab(p, 1, jawabanBab(1, t, ringkasanBab(1, nsk1))); assert.ok(!kodeGagal(r.isu).includes('judul_dalam_naskah')); assert.ok(!/Bersambung/.test(r.naskah)); });
 uji('kalimat_penutup palsu ditolak', () => { const r = NV.validasiBab(p, 1, jawabanBab(1, nsk1, ringkasanBab(1, nsk1, { kalimat_penutup: 'Kalimat yang tidak ada.' }))); assert.ok(kodeGagal(r.isu).includes('kalimat_penutup')); });
 uji('setup tidak sesuai rencana ditolak', () => { const r = NV.validasiBab(p, 1, jawabanBab(1, nsk1, ringkasanBab(1, nsk1, { setup_ditanam: [] }))); assert.ok(kodeGagal(r.isu).includes('setup')); });
+uji('kiasan diizinkan lalu lolos', () => {
+  const t = nsk1.replace('Rina menyimpan kuitansi itu di dalam dompet.', 'Hujan memukul kaca jendela. Rina menyimpan kuitansi itu di dalam dompet.');
+  const pp = JSON.parse(JSON.stringify(p)); const r = NV.terimaDraf(pp, 1, jawabanBab(1, t, ringkasanBab(1, t))); assert.strictEqual(r.status, 'konfirmasi');
+  const tok = r.draf.isu.find((x) => x.kode === 'konten_ambigu').token; assert.ok(tok.startsWith('kiasan:'));
+  assert.strictEqual(NV.izinkanKiasan(pp, 1, tok.slice(7)), 'menunggu_kritik');
+});
 uji('nama baru → KONFIRMASI, lalu izinkan', () => {
   const t = nsk1.replace('Rina menyimpan kuitansi itu di dalam dompet.', 'Rina menyebut nama Pak Darmawan. Rina menyimpan kuitansi itu di dalam dompet.');
   const r = NV.terimaDraf(p, 1, jawabanBab(1, t, ringkasanBab(1, t))); assert.strictEqual(r.status, 'konfirmasi', JSON.stringify(r.draf.isu.filter((x) => x.tingkat !== 'PERINGATAN')));
@@ -112,6 +122,20 @@ uji('pengecualian diizinkan untuk masalah gaya saja (dengan kritik sah)', () => 
   assert.ok(NV.kecualikan(p, 2, 'bab pendek disengaja sebagai jeda').ok);
   assert.strictEqual(p.bab[1].status, 'lulus'); assert.strictEqual(p.pengecualian.length, 1);
 });
+
+console.log('v1.1');
+uji('toleransi skema 15% → peringatan', () => { const isu = []; NV.cekSkema('satu dua tiga empat lima enam tujuh delapan sembilan sepuluh sebelas dua belas', { t: 'str', maxK: 11 }, 'x', isu); assert.strictEqual(isu[0].tingkat, 'PERINGATAN'); });
+uji('POV otomatis: konsep wajib memilih pov, dikunci saat konsep dikunci', () => {
+  const s2 = Object.assign({}, setelan, { pov: 'otomatis' }); const pp = NV.buatProyek(s2, PAKET).proyek;
+  let r = NV.validasiKonsep(pp, `===KONSEP===\n${JSON.stringify(konsep)}\n===SELESAI===`); assert.ok(r.isu.some((x) => /pov/.test(x.pesan)));
+  const k2 = Object.assign({}, konsep, { pov: 'orang_pertama', pov_alasan: 'Pembaca ikut merasakan kecurigaan Rina secara langsung.' });
+  NV.terimaDraf(pp, 'konsep', `===KONSEP===\n${JSON.stringify(k2)}\n===SELESAI===`); assert.strictEqual(pp.konsep.status, 'menunggu_kritik');
+  pp.konsep.status = 'lulus'; NV.kunci(pp, 'konsep'); assert.strictEqual(NV.pov(pp), 'orang_pertama');
+});
+uji('genre religi: kutipan ayat/QS ditolak', () => { const ge = NV.genreEfektif(NV.buatProyek(Object.assign({}, setelan, { genre_utama: 'religi_islami' }), PAKET).proyek); assert.ok(NV.cekPolaGenre('Ia teringat QS. Al-Baqarah ayat 286.', ge).length); assert.ok(!NV.cekPolaGenre('Ia teringat bahwa Allah tidak membebani di luar kemampuan.', ge).length); });
+uji('kerangka: jumlah adegan naskah harus sama dengan rencana', () => { const t = nsk1.replace('* * *', ''); assert.ok(kodeGagal(NV.validasiBab(p, 1, jawabanBab(1, t, ringkasanBab(1, t))).isu).includes('adegan')); });
+uji('prompt perbaikan bab berlabel paragraf', () => { const pp = JSON.parse(JSON.stringify(p)); pp.bab[1].status = 'belum'; pp.bab[1].percobaan_reset = pp.bab[1].draf.length; const t = prosa(500, 3); NV.terimaDraf(pp, 2, jawabanBab(2, t, ringkasanBab(2, t))); const pr = NV.promptUntuk(pp, 2); assert.strictEqual(pr.jenis, 'perbaikan'); assert.ok(pr.teks.includes('[P1]') && pr.teks.includes('PERBAIKAN TERARAH')); });
+uji('prompt konsep memuat batas per isian', () => { const t = NV.promptKonsep(p); assert.ok(t.includes('BATAS PANJANG PER ISIAN') && t.includes('simpul_uang: 10–50 kata')); });
 
 console.log('Blurb & lain-lain');
 uji('blurb yang membocorkan twist ditolak', () => {

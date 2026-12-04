@@ -1,6 +1,7 @@
 /* ==========================================================================
    NOVELA STUDIO — EKSPOR & GRAFIS (tanpa AI)
-   EPUB 3, DOCX, PDF (cetak browser), TXT per bab, sampul, kartu promo, mockup
+   EPUB 3, DOCX, PDF (pdfmake: nomor halaman & daftar isi bernomor), TXT per bab,
+   sampul depan & belakang, monogram, ornamen, kartu promo, paket promosi, mockup
    ========================================================================== */
 (function (root) {
   'use strict';
@@ -34,7 +35,8 @@
     if (opsi.rentang) belakang.push({ id: 'lanjut', label: 'Lanjutkan Membaca', isi: `Cerita ini berlanjut di edisi lengkap "${judul}".\n\n${opsi.tautan_lengkap || dna.tautan_toko || ''}` });
     belakang.push({ id: 'tentang', label: `Tentang ${dna.pen_name}`, isi: `${dna.bio}${dna.tautan_toko ? '\n\nToko: ' + dna.tautan_toko : ''}` });
     if (opsi.karya_lain && opsi.karya_lain.length) belakang.push({ id: 'karya', label: `Karya Lain ${dna.pen_name}`, isi: opsi.karya_lain.map((x) => '• ' + x).join('\n') });
-    return { judul, pen: dna.pen_name, bahasa: p.snap.bahasa.id, deskripsi: b.blurb_panjang || k.logline, kata_kunci: b.kata_kunci || [], hakcipta, bagian, belakang, id: p.id };
+    const persembahan = String(p.persembahan || '').trim();
+    return { judul, pen: dna.pen_name, bahasa: p.snap.bahasa.id, deskripsi: b.blurb_panjang || k.logline, kata_kunci: b.kata_kunci || [], hakcipta, persembahan, bagian, belakang, id: p.id };
   };
 
   const paragrafDari = (isi) => NV.norm(isi).split(/\n\s*\n/).map((x) => x.replace(/\s*\n\s*/g, ' ').trim()).filter(Boolean);
@@ -48,14 +50,16 @@ h1{font-size:1.5em;text-align:center;margin:2.5em 0 .3em;font-weight:normal;}
 h2{font-size:1em;text-align:center;margin:0 0 2em;font-style:italic;font-weight:normal;color:#555;}
 p{margin:0;text-indent:1.4em;text-align:justify;}
 p.awal{text-indent:0;}
-p.adegan{text-indent:0;text-align:center;margin:1.2em 0;letter-spacing:.3em;}
+p.adegan{text-indent:0;text-align:center;margin:1.2em 0;} p.adegan img{width:5em;height:auto;}
+.persembahan{text-align:center;margin-top:35%;font-style:italic;} .persembahan p{text-align:center;text-indent:0;}
+.monogram{text-align:center;margin:0 0 1.5em;text-indent:0;} .monogram img{width:3.5em;height:auto;}
 .tengah{text-align:center;text-indent:0;}
 .judulbuku{text-align:center;margin-top:30%;} .judulbuku h1{font-size:2em;margin:0;} .judulbuku p{text-align:center;text-indent:0;margin-top:1em;letter-spacing:.15em;}
 .hakcipta p{text-indent:0;font-size:.8em;margin-bottom:.8em;text-align:left;}
 .sampul{margin:0;padding:0;text-align:center;} .sampul img{max-width:100%;max-height:100%;}`;
   const xhtml = (judul, body, lang) => `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="${lang}" lang="${lang}"><head><meta charset="UTF-8"/><title>${escX(judul)}</title><link rel="stylesheet" type="text/css" href="style.css"/></head><body>${body}</body></html>`;
   const htmlBab = (bg) => {
-    let awal = true; const ps = paragrafDari(bg.isi).map((x) => { if (adalahPemisah(x)) { awal = true; return '<p class="adegan">* * *</p>'; } const c = awal ? ' class="awal"' : ''; awal = false; return `<p${c}>${escX(x)}</p>`; }).join('\n');
+    let awal = true; const ps = paragrafDari(bg.isi).map((x) => { if (adalahPemisah(x)) { awal = true; return '<p class="adegan"><img src="images/ornamen.png" alt="* * *"/></p>'; } const c = awal ? ' class="awal"' : ''; awal = false; return `<p${c}>${escX(x)}</p>`; }).join('\n');
     return `<section epub:type="chapter"><h1>${escX(bg.label)}</h1><h2>${escX(bg.judul)}</h2>\n${ps}</section>`;
   };
 
@@ -66,13 +70,18 @@ p.adegan{text-indent:0;text-align:center;margin:1.2em 0;letter-spacing:.3em;}
     const O = zip.folder('OEBPS'); O.file('style.css', CSS_EPUB);
     const sampulBlob = await E.sampulBlob(p, 1600, 2560);
     O.file('images/cover.jpg', sampulBlob);
+    O.file('images/ornamen.png', await kanvasKeBlob(await E.ornamen(p, 480), 'image/png'));
+    O.file('images/monogram.png', await kanvasKeBlob(await E.monogram(p, 240), 'image/png'));
+    if (opsi && opsi.sampul_belakang_epub) O.file('images/belakang.jpg', await kanvasKeBlob(await E.sampulBelakang(p, 1600, 2560), 'image/jpeg', 0.9));
     const item = []; const spine = []; const nav = [];
     const tambah = (id, href, judul, body, masukNav) => { O.file(href, xhtml(judul, body, lang)); item.push(`<item id="${id}" href="${href}" media-type="application/xhtml+xml"/>`); spine.push(`<itemref idref="${id}"/>`); if (masukNav) nav.push({ href, judul }); };
     tambah('sampul', 'cover.xhtml', 'Sampul', '<div class="sampul"><img src="images/cover.jpg" alt="Sampul"/></div>', false);
-    tambah('judulbuku', 'judul.xhtml', B.judul, `<div class="judulbuku"><h1>${escX(B.judul)}</h1><p>${escX(B.pen)}</p></div>`, false);
+    tambah('judulbuku', 'judul.xhtml', B.judul, `<div class="judulbuku"><p class="monogram"><img src="images/monogram.png" alt="${escX(B.pen)}"/></p><h1>${escX(B.judul)}</h1><p>${escX(B.pen)}</p></div>`, false);
     tambah('hakcipta', 'hakcipta.xhtml', 'Hak Cipta', `<div class="hakcipta">${B.hakcipta.map((x) => `<p>${escX(x)}</p>`).join('')}</div>`, false);
+    if (B.persembahan) tambah('persembahan', 'persembahan.xhtml', 'Persembahan', `<div class="persembahan">${paragrafDari(B.persembahan).map((x) => `<p>${escX(x)}</p>`).join('')}</div>`, false);
     B.bagian.forEach((bg) => tambah(bg.id, bg.id + '.xhtml', `${bg.label} — ${bg.judul}`, htmlBab(bg), true));
     B.belakang.forEach((bg) => tambah(bg.id, bg.id + '.xhtml', bg.label, `<section><h1>${escX(bg.label)}</h1>${paragrafDari(bg.isi).map((x) => `<p class="awal">${escX(x).replace(/\n/g, '<br/>')}</p>`).join('')}</section>`, true));
+    if (opsi && opsi.sampul_belakang_epub) tambah('belakang', 'belakang.xhtml', 'Sampul belakang', '<div class="sampul"><img src="images/belakang.jpg" alt="Sampul belakang"/></div>', false);
     const navHtml = `<nav epub:type="toc" id="toc"><h1>Daftar Isi</h1><ol>${nav.map((n) => `<li><a href="${n.href}">${escX(n.judul)}</a></li>`).join('')}</ol></nav>`;
     O.file('nav.xhtml', xhtml('Daftar Isi', navHtml, lang));
     O.file('toc.ncx', `<?xml version="1.0" encoding="UTF-8"?><ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1"><head><meta name="dtb:uid" content="${uidBuku}"/></head><docTitle><text>${escX(B.judul)}</text></docTitle><navMap>${nav.map((n, i) => `<navPoint id="n${i + 1}" playOrder="${i + 1}"><navLabel><text>${escX(n.judul)}</text></navLabel><content src="${n.href}"/></navPoint>`).join('')}</navMap></ncx>`);
@@ -89,6 +98,9 @@ p.adegan{text-indent:0;text-align:center;margin:1.2em 0;letter-spacing:.3em;}
 <item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/>
 <item id="css" href="style.css" media-type="text/css"/>
 <item id="img-sampul" href="images/cover.jpg" media-type="image/jpeg" properties="cover-image"/>
+<item id="img-ornamen" href="images/ornamen.png" media-type="image/png"/>
+<item id="img-monogram" href="images/monogram.png" media-type="image/png"/>
+${opsi && opsi.sampul_belakang_epub ? '<item id="img-belakang" href="images/belakang.jpg" media-type="image/jpeg"/>' : ''}
 ${item.join('\n')}
 </manifest>
 <spine toc="ncx">${spine.join('')}</spine>
@@ -107,6 +119,7 @@ ${item.join('\n')}
     const body = [];
     body.push(par(B.judul, 'Title'), par(B.pen, 'Subtitle'), putus);
     B.hakcipta.forEach((x) => body.push(par(x, 'Kecil'))); body.push(putus);
+    if (B.persembahan) { paragrafDari(B.persembahan).forEach((x) => body.push(par(x, 'Subtitle'))); body.push(putus); }
     body.push(par('Daftar Isi', 'Heading1')); [...B.bagian.map((x) => `${x.label} — ${x.judul}`), ...B.belakang.map((x) => x.label)].forEach((x) => body.push(par(x, 'AwalParagraf')));
     B.bagian.forEach((bg) => {
       body.push(putus, par(bg.label, 'Heading1'), par(bg.judul, 'Heading2'));
@@ -134,39 +147,77 @@ ${gaya('Kecil', 'Teks Kecil', '<w:spacing w:after="160"/><w:ind w:firstLine="0"/
   };
 
   // ----------------------------------------------------------------------
-  // PDF lewat jendela cetak (A5)
+  // PDF A5 dengan pdfmake (dimuat saat dibutuhkan): nomor halaman, daftar isi
+  // bernomor, kepala halaman, sampul depan & belakang, ornamen adegan.
   // ----------------------------------------------------------------------
-  E.htmlCetak = async (p, opsi) => {
-    const B = E.susunBuku(p, opsi);
-    const sampul = await E.sampulDataURL(p, 1600, 2560);
-    const sec = B.bagian.map((bg) => {
-      let awal = true; const ps = paragrafDari(bg.isi).map((x) => { if (adalahPemisah(x)) { awal = true; return '<p class="adegan">* * *</p>'; } const c = awal ? ' class="awal"' : ''; awal = false; return `<p${c}>${escX(x)}</p>`; }).join('');
-      return `<section class="bab"><div class="label">${escX(bg.label)}</div><h1>${escX(bg.judul)}</h1>${ps}</section>`;
-    }).join('');
-    const bel = B.belakang.map((bg) => `<section class="bab"><h1>${escX(bg.label)}</h1>${paragrafDari(bg.isi).map((x) => `<p class="awal">${escX(x).replace(/\n/g, '<br>')}</p>`).join('')}</section>`).join('');
-    return `<!DOCTYPE html><html lang="${B.bahasa}"><head><meta charset="utf-8"><title>${escX(B.judul)} — ${escX(B.pen)}</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;1,400&family=DM+Serif+Display&display=swap" rel="stylesheet">
-<style>@page{size:A5;margin:18mm 15mm 20mm;} @page:first{margin:0;}
-body{font-family:Lora,Georgia,serif;font-size:10.5pt;line-height:1.55;color:#111;margin:0;}
-.sampul{page-break-after:always;height:210mm;width:148mm;overflow:hidden;} .sampul img{width:148mm;height:210mm;object-fit:cover;display:block;}
-.judulbuku{page-break-after:always;text-align:center;padding-top:60mm;} .judulbuku h1{font-family:'DM Serif Display',serif;font-weight:400;font-size:24pt;margin:0;} .judulbuku p{letter-spacing:.2em;margin-top:6mm;}
-.hakcipta{page-break-after:always;font-size:8pt;padding-top:90mm;} .hakcipta p{margin:0 0 3mm;}
-.daftar{page-break-after:always;} .daftar h1{font-family:'DM Serif Display',serif;font-weight:400;text-align:center;} .daftar li{margin:1.5mm 0;}
-.bab{page-break-before:always;} .bab .label{text-align:center;margin-top:25mm;font-size:9pt;letter-spacing:.25em;text-transform:uppercase;color:#666;}
-.bab h1{font-family:'DM Serif Display',serif;font-weight:400;font-size:17pt;text-align:center;margin:3mm 0 12mm;}
-p{margin:0;text-indent:5mm;text-align:justify;hyphens:auto;orphans:2;widows:2;} p.awal{text-indent:0;} p.adegan{text-indent:0;text-align:center;margin:4mm 0;letter-spacing:.3em;}
-.petunjuk{font-family:system-ui,sans-serif;background:#fff3cd;padding:10px 14px;font-size:13px;} @media print{.petunjuk{display:none;}}</style></head><body>
-<div class="petunjuk">Pilih <b>Simpan sebagai PDF</b> di jendela cetak, ukuran kertas <b>A5</b>, margin <b>Default</b>, dan aktifkan <b>Grafik latar</b>. Petunjuk ini tidak ikut tercetak.</div>
-<div class="sampul"><img src="${sampul}" alt=""></div>
-<div class="judulbuku"><h1>${escX(B.judul)}</h1><p>${escX(B.pen)}</p></div>
-<div class="hakcipta">${B.hakcipta.map((x) => `<p>${escX(x)}</p>`).join('')}</div>
-<div class="daftar"><h1>Daftar Isi</h1><ol>${B.bagian.map((x) => `<li>${escX(x.label)} — ${escX(x.judul)}</li>`).join('')}${B.belakang.map((x) => `<li>${escX(x.label)}</li>`).join('')}</ol></div>
-${sec}${bel}
-<script>document.fonts.ready.then(function(){setTimeout(function(){window.print();},400);});<\/script></body></html>`;
+  const muatSkrip = (src) => new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src; sc.onload = res; sc.onerror = () => rej(new Error('Gagal memuat ' + src)); document.head.appendChild(sc); });
+  const keBase64 = (buf) => { const b = new Uint8Array(buf); let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); };
+  const FONT_PDF = { 'lora-400.woff': 'fonts/lora-latin-400-normal.woff', 'lora-400i.woff': 'fonts/lora-latin-400-italic.woff', 'lora-700.woff': 'fonts/lora-latin-700-normal.woff', 'lora-700i.woff': 'fonts/lora-latin-700-italic.woff', 'dmserif.woff': 'fonts/dm-serif-display-latin-400-normal.woff' };
+  E.muatPdfMake = async () => {
+    if (!root.pdfMake) await muatSkrip('js/vendor/pdfmake.min.js');
+    const pm = root.pdfMake; pm.vfs = pm.vfs || {};
+    for (const [nama, url] of Object.entries(FONT_PDF)) if (!pm.vfs[nama]) { const r = await fetch(url); if (!r.ok) throw new Error('Font tidak ditemukan: ' + url); pm.vfs[nama] = keBase64(await r.arrayBuffer()); }
+    pm.fonts = { Lora: { normal: 'lora-400.woff', italics: 'lora-400i.woff', bold: 'lora-700.woff', bolditalics: 'lora-700i.woff' }, DMSerif: { normal: 'dmserif.woff', italics: 'dmserif.woff', bold: 'dmserif.woff', bolditalics: 'dmserif.woff' } };
+    return pm;
   };
-  E.cetakPDF = async (p, opsi) => {
-    const w = root.open('', '_blank'); if (!w) throw new Error('Jendela baru diblokir browser. Izinkan pop-up untuk halaman ini.');
-    w.document.open(); w.document.write(await E.htmlCetak(p, opsi)); w.document.close();
+
+  // Kata berhubung (masing-masing) dijaga utuh agar perataan kiri-kanan tidak menyisipkan spasi setelah tanda hubung
+  const segmenPDF = (t) => { const seg = String(t).split(/(\S*\p{L}-\p{L}\S*\s?)/u).filter(Boolean).map((x) => (/\p{L}-\p{L}/u.test(x) ? { text: x, noWrap: true } : x)); return seg.length === 1 && typeof seg[0] === 'string' ? seg[0] : seg; };
+  E.definisiPDF = async (p, opsi) => {
+    opsi = Object.assign({ sampul_belakang: true }, opsi || {});
+    const B = E.susunBuku(p, opsi); const pal = NV.genreEfektif(p).sampul.palet;
+    const W = 419.53, H = 595.28;
+    const depan = await E.sampulDataURL(p, 1600, 2560);
+    const orn = (await E.ornamen(p, 480)).toDataURL('image/png');
+    const mono = (await E.monogram(p, 240)).toDataURL('image/png');
+    const isi = [];
+    let halamanDepan = 0;
+    // 1. sampul depan
+    isi.push({ image: depan, width: W, height: H, absolutePosition: { x: 0, y: 0 } }); halamanDepan++;
+    // 2. halaman judul
+    isi.push({ stack: [{ image: mono, width: 52, alignment: 'center', margin: [0, 120, 0, 24] }, { text: B.judul, font: 'DMSerif', fontSize: 26, alignment: 'center', lineHeight: 1.1 }, { text: B.pen, alignment: 'center', characterSpacing: 2, margin: [0, 14, 0, 0], color: '#444' }], pageBreak: 'before' }); halamanDepan++;
+    // 3. hak cipta
+    isi.push({ stack: B.hakcipta.map((x) => ({ text: x, fontSize: 7.5, lineHeight: 1.25, margin: [0, 0, 0, 6], color: '#333' })), margin: [0, 250, 0, 0], pageBreak: 'before' }); halamanDepan++;
+    // 4. persembahan (opsional)
+    if (B.persembahan) { isi.push({ stack: paragrafDari(B.persembahan).map((x) => ({ text: x, italics: true, alignment: 'center', margin: [0, 0, 0, 6] })), margin: [24, 190, 24, 0], pageBreak: 'before' }); halamanDepan++; }
+    // 5. daftar isi
+    isi.push({ toc: { title: { text: 'Daftar Isi', font: 'DMSerif', fontSize: 18, alignment: 'center', margin: [0, 30, 0, 18] }, textMargin: [0, 2, 0, 2], numberStyle: { fontSize: 10 }, textStyle: { fontSize: 10 } }, pageBreak: 'before' }); halamanDepan++;
+    // 6. bab
+    B.bagian.forEach((bg) => {
+      isi.push({ text: bg.label.toUpperCase(), fontSize: 8.5, characterSpacing: 2.5, color: '#777', alignment: 'center', margin: [0, 60, 0, 6], pageBreak: 'before' });
+      isi.push({ text: `${bg.label} · ${bg.judul}`, fontSize: 1, color: '#ffffff', tocItem: true, margin: [0, 0, 0, 0] });
+      isi.push({ text: bg.judul, font: 'DMSerif', fontSize: 19, alignment: 'center', margin: [0, 0, 0, 8] });
+      isi.push({ image: orn, width: 48, alignment: 'center', margin: [0, 0, 0, 22] });
+      let awal = true;
+      paragrafDari(bg.isi).forEach((x) => {
+        if (adalahPemisah(x)) { isi.push({ image: orn, width: 54, alignment: 'center', margin: [0, 10, 0, 10] }); awal = true; return; }
+        isi.push({ text: segmenPDF(x), alignment: 'justify', leadingIndent: awal ? 0 : 14, margin: [0, 0, 0, 1.5] }); awal = false;
+      });
+    });
+    // 7. bagian belakang
+    B.belakang.forEach((bg) => {
+      isi.push({ text: bg.label, font: 'DMSerif', fontSize: 17, alignment: 'center', margin: [0, 60, 0, 16], pageBreak: 'before', tocItem: true });
+      if (bg.id === 'tentang') isi.push({ image: mono, width: 40, alignment: 'center', margin: [0, 0, 0, 14] });
+      paragrafDari(bg.isi).forEach((x) => isi.push({ text: x, alignment: bg.id === 'karya' ? 'left' : 'justify', margin: [0, 0, 0, 6] }));
+    });
+    // 8. sampul belakang
+    const adaBelakang = !!opsi.sampul_belakang && !opsi.rentang;
+    if (adaBelakang) { const bel = (await E.sampulBelakang(p, 1600, 2560)).toDataURL('image/jpeg', 0.9); isi.push({ image: bel, width: W, height: H, absolutePosition: { x: 0, y: 0 }, pageBreak: 'before' }); }
+    const polos = (c, n) => c <= halamanDepan || (adaBelakang && c === n);
+    return {
+      pageSize: 'A5', pageMargins: [46, 58, 46, 58],
+      info: { title: B.judul, author: B.pen, subject: B.deskripsi, keywords: B.kata_kunci.join(', '), creator: 'Novela Studio byLia' },
+      defaultStyle: { font: 'Lora', fontSize: 10.5, lineHeight: 1.32, color: '#1a1a1a' },
+      header: (c, n) => (polos(c, n) ? null : { text: c % 2 ? B.judul : B.pen, alignment: 'center', fontSize: 7.5, italics: true, color: '#888', margin: [46, 26, 46, 0] }),
+      footer: (c, n) => (polos(c, n) ? null : { text: String(c), alignment: 'center', fontSize: 8.5, color: '#555', margin: [0, 22, 0, 0] }),
+      background: (c, ukuran) => (c === 1 ? { canvas: [{ type: 'rect', x: 0, y: 0, w: ukuran.width, h: ukuran.height, color: pal[2] }] } : null),
+      content: isi
+    };
+  };
+
+  E.pdf = async (p, opsi) => {
+    const pm = await E.muatPdfMake(); const dd = await E.definisiPDF(p, opsi);
+    return new Promise((res, rej) => { try { pm.createPdf(dd).getBlob((b) => res(b)); } catch (e) { rej(e); } });
   };
 
   // ----------------------------------------------------------------------
@@ -233,21 +284,118 @@ ${sec}${bel}
   E.sampulBlob = async (p, w, h) => { if (p.sampul && p.sampul.gambar_final && w === 1600 && h === 2560) return (await fetch(p.sampul.gambar_final)).blob(); return kanvasKeBlob(await E.gambarSampul(p, w, h)); };
   E.sampulDataURL = async (p, w, h) => { if (p.sampul && p.sampul.gambar_final && w === 1600 && h === 2560) return p.sampul.gambar_final; return (await E.gambarSampul(p, w, h)).toDataURL('image/jpeg', 0.9); };
 
-  E.kartuPromo = async (p, w, h, kutipan, catatanBawah) => {
-    const ge = NV.genreEfektif(p).sampul; const pal = ge.palet; await muatFont([ge.font_judul, ge.font_sub]);
+  // ---------- identitas visual byLia: monogram & ornamen (digambar, tanpa aset luar) ----------
+  E.monogram = async (p, ukuran) => {
+    const ge = NV.genreEfektif(p).sampul; const pal = ge.palet; await muatFont(['DM Serif Display']);
+    const S = ukuran || 240; const c = document.createElement('canvas'); c.width = S; c.height = S; const ctx = c.getContext('2d');
+    ctx.strokeStyle = pal[1]; ctx.lineWidth = S * 0.035; ctx.beginPath(); ctx.arc(S / 2, S / 2, S * 0.44, 0, Math.PI * 2); ctx.stroke();
+    ctx.lineWidth = S * 0.012; ctx.beginPath(); ctx.arc(S / 2, S / 2, S * 0.38, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = pal[2]; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    ctx.font = `${Math.round(S * 0.42)}px "DM Serif Display", Georgia, serif`; ctx.fillText('b', S * 0.42, S * 0.64);
+    ctx.fillStyle = pal[1]; ctx.font = `${Math.round(S * 0.36)}px "DM Serif Display", Georgia, serif`; ctx.fillText('L', S * 0.6, S * 0.66);
+    return c;
+  };
+  E.ornamen = async (p, lebar) => {
+    const pal = NV.genreEfektif(p).sampul.palet; const W = lebar || 480, Hh = Math.round(W * 0.16);
+    const c = document.createElement('canvas'); c.width = W; c.height = Hh; const ctx = c.getContext('2d'); const cy = Hh / 2;
+    const belah = (x, r, warna) => { ctx.fillStyle = warna; ctx.beginPath(); ctx.moveTo(x, cy - r); ctx.lineTo(x + r, cy); ctx.lineTo(x, cy + r); ctx.lineTo(x - r, cy); ctx.closePath(); ctx.fill(); };
+    const garis = (x1, x2) => { const g = ctx.createLinearGradient(x1, 0, x2, 0); g.addColorStop(0, hexKeRgba(pal[2], 0)); g.addColorStop(x1 < x2 ? 1 : 0, hexKeRgba(pal[2], 0.7)); ctx.strokeStyle = g; ctx.lineWidth = Math.max(2, Hh * 0.05); ctx.beginPath(); ctx.moveTo(x1, cy); ctx.lineTo(x2, cy); ctx.stroke(); };
+    garis(W * 0.06, W * 0.4); garis(W * 0.94, W * 0.6);
+    belah(W / 2, Hh * 0.36, pal[1]); belah(W * 0.44, Hh * 0.16, pal[2]); belah(W * 0.56, Hh * 0.16, pal[2]);
+    return c;
+  };
+
+  // ---------- kartu teks generik (promo, carousel, teaser) ----------
+  E.kartuTeks = async (p, w, h, o) => {
+    o = o || {}; const ge = NV.genreEfektif(p).sampul; const pal = ge.palet; await muatFont([ge.font_judul, ge.font_sub, 'DM Serif Display']);
+    const c = document.createElement('canvas'); c.width = w; c.height = h; const ctx = c.getContext('2d');
+    ctx.fillStyle = o.latar || pal[2]; ctx.fillRect(0, 0, w, h);
+    // dekorasi sudut, jauh dari area teks
+    ctx.fillStyle = hexKeRgba(pal[1], 0.22); ctx.beginPath(); ctx.arc(w * 1.02, -h * 0.02, w * 0.26, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = hexKeRgba(pal[3], 0.16); ctx.beginPath(); ctx.arc(-w * 0.04, h * 1.02, w * 0.22, 0, Math.PI * 2); ctx.fill();
+    const tepi = w * 0.09; let atas = h * 0.08; let bawah = h - h * 0.09;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillStyle = pal[0];
+    if (o.label) { ctx.font = `600 ${Math.round(w * 0.026)}px "${ge.font_sub}", Georgia, serif`; ctx.globalAlpha = 0.8; ctx.fillText(o.label.toUpperCase().split('').join(String.fromCharCode(8202)), w / 2, atas); ctx.globalAlpha = 1; atas += w * 0.06; }
+    // kaki
+    ctx.textBaseline = 'alphabetic'; ctx.font = `600 ${Math.round(w * 0.026)}px "${ge.font_sub}", Georgia, serif`; ctx.fillText(o.kaki || `${p.snap.dna.pen_name} · ${p.snap.dna.handle}`, w / 2, bawah); bawah -= w * 0.06;
+    if (o.petunjuk) { ctx.font = `italic ${Math.round(w * 0.024)}px "${ge.font_sub}", Georgia, serif`; ctx.globalAlpha = 0.75; ctx.fillText(o.petunjuk, w / 2, bawah); ctx.globalAlpha = 1; bawah -= w * 0.05; }
+    // sampul mini
+    if (o.sampulMini) {
+      const sw = w * (o.sampulBesar ? 0.46 : 0.26), sh = sw * 1.6; const sx = (w - sw) / 2, sy = bawah - sh;
+      const sp = await E.gambarSampul(p, 800, 1280); ctx.shadowColor = 'rgba(0,0,0,.4)'; ctx.shadowBlur = 30; ctx.drawImage(sp, sx, sy, sw, sh); ctx.shadowBlur = 0; bawah = sy - h * 0.035;
+    }
+    // teks utama, dipusatkan di ruang yang tersisa
+    if (o.teks) {
+      ctx.textBaseline = 'top'; const ruang = bawah - atas; const gaya = o.miring === false ? '' : 'italic ';
+      const fontUtama = o.judulGaya ? `{u}px "${ge.font_judul}", Georgia, serif` : `${gaya}{u}px "${ge.font_sub}", Georgia, serif`;
+      const besar = Math.round(w * (o.ukuran || 0.058)); const tinggiBaris = o.judulGaya ? 1.15 : 1.38;
+      let f = pasTeks(ctx, o.teks, fontUtama, w - 2 * tepi, besar, 40, Math.round(w * 0.028));
+      while (f.baris.length * f.u * tinggiBaris > ruang * (o.kutip ? 0.82 : 0.95) && f.u > w * 0.028) f = pasTeks(ctx, o.teks, fontUtama, w - 2 * tepi, Math.floor(f.u * 0.92), 40, Math.round(w * 0.028));
+      const tinggiKutip = o.kutip ? f.u * 1.2 : 0; const total = tinggiKutip + f.baris.length * f.u * tinggiBaris;
+      let y = atas + Math.max(0, (ruang - total) / 2);
+      if (o.kutip) { ctx.font = `${Math.round(f.u * 2)}px "DM Serif Display", Georgia, serif`; ctx.fillStyle = pal[1]; ctx.fillText('“', w / 2, y - f.u * 0.3); y += tinggiKutip; }
+      ctx.fillStyle = pal[0];
+      f.baris.forEach((b) => { ctx.font = fontUtama.replace('{u}', f.u); ctx.fillText(b, w / 2, y); y += f.u * tinggiBaris; });
+      if (o.subteks) { y += f.u * 0.4; const fs = pasTeks(ctx, o.subteks, `600 {u}px "${ge.font_sub}", Georgia, serif`, w - 2 * tepi, Math.round(w * 0.03), 3, Math.round(w * 0.022)); ctx.globalAlpha = 0.85; fs.baris.forEach((b) => { ctx.font = `600 ${fs.u}px "${ge.font_sub}", Georgia, serif`; ctx.fillText(b, w / 2, y); y += fs.u * 1.3; }); ctx.globalAlpha = 1; }
+    }
+    return c;
+  };
+  E.kartuPromo = async (p, w, h, kutipan, catatanBawah) => E.kartuTeks(p, w, h, { teks: kutipan, kutip: true, sampulMini: true, kaki: catatanBawah });
+
+  // ---------- sampul belakang ----------
+  E.sampulBelakang = async (p, w, h) => {
+    const ge = NV.genreEfektif(p); const pal = ge.sampul.palet; await muatFont([ge.sampul.font_judul, ge.sampul.font_sub]);
+    const b = p.blurb.final || {}; const k = p.konsep.final; const dna = p.snap.dna;
     const c = document.createElement('canvas'); c.width = w; c.height = h; const ctx = c.getContext('2d');
     ctx.fillStyle = pal[2]; ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = hexKeRgba(pal[1], 0.25); ctx.beginPath(); ctx.arc(w * 0.9, h * 0.08, w * 0.35, 0, Math.PI * 2); ctx.fill();
-    const sampul = await E.gambarSampul(p, 800, 1280);
-    const sw = w * 0.3, sh = sw * 1.6; const sx = (w - sw) / 2, sy = h - sh - h * 0.1;
-    ctx.shadowColor = 'rgba(0,0,0,.4)'; ctx.shadowBlur = 30; ctx.drawImage(sampul, sx, sy, sw, sh); ctx.shadowBlur = 0;
-    ctx.fillStyle = pal[0]; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-    ctx.font = `${Math.round(w * 0.16)}px "${ge.font_judul}", Georgia, serif`; ctx.globalAlpha = 0.5; ctx.fillText('“', w / 2, h * 0.05); ctx.globalAlpha = 1;
-    const ruang = sy - h * 0.2; const f = pasTeks(ctx, kutipan, `italic {u}px "${ge.font_sub}", Georgia, serif`, w * 0.82, Math.round(w * 0.06), Math.max(3, Math.floor(ruang / (w * 0.06 * 1.35))), Math.round(w * 0.03));
-    const tinggi = f.baris.length * f.u * 1.35; let y = h * 0.16 + Math.max(0, (ruang - tinggi) / 2);
-    f.baris.forEach((b) => { ctx.font = `italic ${f.u}px "${ge.font_sub}", Georgia, serif`; ctx.fillText(b, w / 2, y); y += f.u * 1.35; });
-    ctx.font = `600 ${Math.round(w * 0.028)}px "${ge.font_sub}", Georgia, serif`; ctx.fillText(catatanBawah || `${p.snap.dna.pen_name} · ${p.snap.dna.handle}`, w / 2, h - h * 0.06);
+    ctx.fillStyle = hexKeRgba(pal[1], 0.18); ctx.beginPath(); ctx.arc(w * 0.95, h * 0.04, w * 0.3, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = hexKeRgba(pal[0], 0.25); ctx.lineWidth = Math.max(2, w * 0.003); ctx.strokeRect(w * 0.05, h * 0.035, w * 0.9, h * 0.93);
+    const tepi = w * 0.12; let y = h * 0.1; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillStyle = pal[0];
+    const tg = b.tagline || ''; if (tg) { const f = pasTeks(ctx, tg, `{u}px "${ge.sampul.font_judul}", Georgia, serif`, w - 2 * tepi, Math.round(w * 0.06), 3, Math.round(w * 0.035)); f.baris.forEach((x) => { ctx.font = `${f.u}px "${ge.sampul.font_judul}", Georgia, serif`; ctx.fillText(x, w / 2, y); y += f.u * 1.15; }); y += h * 0.03; }
+    const orn = await E.ornamen(p, Math.round(w * 0.3)); ctx.drawImage(orn, (w - orn.width) / 2, y); y += orn.height + h * 0.03;
+    const blurb = b.blurb_panjang || k.logline; ctx.textAlign = 'left';
+    let f = pasTeks(ctx, blurb, `{u}px "${ge.sampul.font_sub}", Georgia, serif`, w - 2 * tepi, Math.round(w * 0.032), 40, Math.round(w * 0.022));
+    while (f.baris.length * f.u * 1.5 > h * 0.42 && f.u > w * 0.022) f = pasTeks(ctx, blurb, `{u}px "${ge.sampul.font_sub}", Georgia, serif`, w - 2 * tepi, Math.floor(f.u * 0.93), 40, Math.round(w * 0.022));
+    f.baris.forEach((x) => { ctx.font = `${f.u}px "${ge.sampul.font_sub}", Georgia, serif`; ctx.fillText(x, tepi, y); y += f.u * 1.5; });
+    // bawah: sampul mini + identitas
+    const sw = w * 0.2, sh = sw * 1.6, sx = tepi, sy = h * 0.93 - sh - h * 0.03;
+    const sp = await E.gambarSampul(p, 640, 1024); ctx.shadowColor = 'rgba(0,0,0,.4)'; ctx.shadowBlur = 24; ctx.drawImage(sp, sx, sy, sw, sh); ctx.shadowBlur = 0;
+    const mono = await E.monogram(p, Math.round(w * 0.12)); const kx = sx + sw + w * 0.06; let ky = sy + sh * 0.12;
+    ctx.drawImage(mono, kx, ky); ky += mono.height + h * 0.015;
+    ctx.fillStyle = pal[0]; ctx.textBaseline = 'top';
+    [[`600 ${Math.round(w * 0.036)}px "${ge.sampul.font_sub}"`, dna.pen_name], [`${Math.round(w * 0.026)}px "${ge.sampul.font_sub}"`, dna.handle], [`${Math.round(w * 0.024)}px "${ge.sampul.font_sub}"`, dna.tautan_toko], [`italic ${Math.round(w * 0.024)}px "${ge.sampul.font_sub}"`, ge.label]].forEach(([fn, t]) => { if (!t) return; ctx.font = fn + ', Georgia, serif'; ctx.fillText(t, kx, ky); ky += parseInt(fn.match(/(\d+)px/)[1], 10) * 1.45; });
     return c;
+  };
+
+  // ---------- paket promosi ----------
+  E.gambarPromosi = async (p) => {
+    const pr = p.promosi && p.promosi.final; if (!pr) throw new Error('Paket promosi belum dikunci.');
+    const k = p.konsep.final; const out = []; const W = 1080, Hf = 1350, Hs = 1920; const N = (pr.kutipan || []).length;
+    const tambah = async (nama, c) => out.push({ nama, kanvas: c });
+    await tambah('carousel/01-hook.png', await E.kartuTeks(p, W, Hf, { label: k.judul, teks: pr.hook, judulGaya: true, miring: false, ukuran: 0.075, petunjuk: 'Geser →' }));
+    await tambah('carousel/02-premis.png', await E.kartuTeks(p, W, Hf, { label: 'Tentang cerita ini', teks: pr.premis, ukuran: 0.05, petunjuk: 'Geser →' }));
+    for (let i = 0; i < N; i++) await tambah(`carousel/${String(i + 3).padStart(2, '0')}-kutipan.png`, await E.kartuTeks(p, W, Hf, { label: `Bab ${pr.kutipan[i].bab}`, teks: NV.rapikanKutip(pr.kutipan[i].teks), kutip: true, petunjuk: 'Geser →' }));
+    await tambah(`carousel/${String(N + 3).padStart(2, '0')}-sampul.png`, await E.kartuTeks(p, W, Hf, { label: 'Novela byLia', teks: (p.blurb.final && p.blurb.final.tagline) || '', ukuran: 0.045, sampulMini: true, sampulBesar: true }));
+    await tambah(`carousel/${String(N + 4).padStart(2, '0')}-ajakan.png`, await E.kartuTeks(p, W, Hf, { label: 'Baca sekarang', teks: pr.cta, judulGaya: true, miring: false, ukuran: 0.068, subteks: p.snap.dna.tautan_toko }));
+    await tambah('story/story-sampul.png', await E.kartuTeks(p, W, Hs, { label: k.judul, teks: pr.hook, ukuran: 0.06, sampulMini: true, sampulBesar: true, subteks: pr.cta }));
+    const jadwal = (p.rilis && p.rilis.jadwal_teks) || {};
+    for (const t of pr.teaser_bab || []) await tambah(`teaser-per-bab/bab-${String(t.bab).padStart(2, '0')}.png`, await E.kartuTeks(p, W, Hf, { label: `Bab ${t.bab} · ${p.kerangka.final.bab[t.bab - 1].judul}`, teks: NV.rapikanKutip(t.kutipan), kutip: true, sampulMini: true, kaki: `${k.judul} · ${p.snap.dna.pen_name}${jadwal[t.bab] ? ' · ' + jadwal[t.bab] : ''}` }));
+    return out;
+  };
+  E.teksPromosi = (p) => {
+    const pr = p.promosi.final; const k = p.konsep.final; const tag = (pr.tagar || []).join(' ');
+    const jadwal = (p.rilis && p.rilis.jadwal_teks) || {};
+    return [`MATERI PROMOSI — ${k.judul} (${p.snap.dna.pen_name})`, '',
+      '=== CAPTION INSTAGRAM (carousel) ===', pr.caption_ig, '', tag, '',
+      '=== UTAS THREADS ===', ...(pr.threads || []).map((t, i) => `${i + 1}/${pr.threads.length}\n${t}\n`), '',
+      '=== CAPTION TIKTOK ===', pr.caption_tiktok, tag, '',
+      '=== TEASER PER BAB ===', ...(pr.teaser_bab || []).map((t) => `Bab ${t.bab}${jadwal[t.bab] ? ' (' + jadwal[t.bab] + ')' : ''}\nKutipan: "${t.kutipan}"\nCaption: ${t.caption}\n${tag}\n`)].join('\n');
+  };
+  E.zipPromosi = async (p) => {
+    const zip = new root.JSZip(); const g = await E.gambarPromosi(p);
+    for (const x of g) zip.file(x.nama, await kanvasKeBlob(x.kanvas, 'image/png'));
+    zip.file('teks-promosi.txt', E.teksPromosi(p));
+    return zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
   };
 
   E.mockup = async (p, ukuran) => {

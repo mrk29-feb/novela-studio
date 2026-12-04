@@ -1,5 +1,33 @@
 # Changelog — Novela Studio byLia
 
+## v1.1.0 — 2026-12-05
+Berdasarkan uji coba edisi perdana *Menghitung Pulang di Kotabaru* (10 bab, 25 draf). Dengan aturan baru, draf yang ditolak pada data uji coba turun dari 13 menjadi 4.
+
+**Pemeriksa & perbaikan otomatis**
+- Perbaikan otomatis tanpa AI (dicatat): ejaan baku (hutang→utang, dll.), "di/ke" dipisah, pemisah adegan diseragamkan menjadi `* * *`, tanda baca ganda, markdown, judul bab atau "Bersambung" yang ikut tertulis.
+- Bug: kata baku "keluar"/"keluarga" tidak lagi dianggap salah ejaan.
+- Batas konten dua tingkat: kata seksual, umpatan, zat, dll. tetap mutlak; kata kekerasan yang bisa berupa kiasan ("hujan memukul kaca", "cicilan mencekik") menjadi konfirmasi dengan tombol "Ini kiasan/benda".
+- Singkatan (KPR, PPh, BPKB, THR, dll.) tidak dianggap teriakan.
+- Frasa angka/nominal dan fakta Story Bible tidak dihitung sebagai pengulangan; ambang daur ulang lintas bab: gagal >10, peringatan 4–10.
+- Isian yang sedikit melebihi batas kata (≤15%) menjadi peringatan.
+- Epilog bonus: 600–1200 kata.
+
+**Prompt lebih tahan gagal**
+- Batas kata per isian ditulis di prompt konsep; kerangka kini memuat rencana adegan per bab; prompt bab memuat rencana adegan + anggaran kata dan daftar periksa.
+- Perbaikan terarah: naskah lama diberi label paragraf, hanya paragraf bermasalah yang diubah.
+- POV opsional: "Otomatis (rekomendasi saat konsep)".
+
+**Genre baru**: religi_islami (dengan larangan kutipan ayat/hadis harfiah), horor_ringan, slice_of_life (healing).
+
+**Produksi**
+- PDF A5 baru (pdfmake, langsung terunduh): nomor halaman, daftar isi bernomor, kepala halaman, sampul depan & belakang.
+- Halaman judul diperbaiki (nama pena di tengah), halaman persembahan opsional.
+- Identitas byLia: monogram dan ornamen pemisah adegan (PDF & EPUB).
+- Sampul belakang otomatis (PDF; opsional untuk EPUB).
+- Paket promosi: carousel IG, story, teaser per bab, teks caption IG/Threads/TikTok + tagar; kutipan diperiksa persis terhadap naskah.
+- Tombol salin/unduh per bab; kartu promosi ditata ulang (teks tidak tertimpa dekorasi).
+
+
 Aturan rilis: perbaikan dikumpulkan dari panel **Catatan Perbaikan** lalu dirilis sekaligus. Proyek yang sedang berjalan tetap memakai versi paket dan prompt saat proyek dibuat.
 
 ## v1.0.1 — 2026-12-04

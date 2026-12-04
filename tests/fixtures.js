@@ -31,7 +31,7 @@ const kerangka = { jumlah_bab: N, bab: Array.from({ length: N }, (_, i) => ({
   tokoh_hadir: i % 4 === 3 ? ['rina', 'sumi'] : ['rina', 'bagas', 'sumi'], pov: 'rina',
   setup_baru: i === 0 ? [{ id: 'S1', deskripsi: 'map cokelat di lemari ibu' }] : i === 1 ? [{ id: 'S2', deskripsi: 'kuitansi koperasi bertanggal lama' }] : i === 2 ? [{ id: 'S3', deskripsi: 'kunci motor milik almarhum ayah' }] : [],
   bayaran: i === 6 ? ['S1'] : i === 9 ? ['S2'] : i === 10 ? ['S3'] : [],
-  simpul_uang: i % 2 === 0, cliffhanger: ch[i]
+  simpul_uang: i % 2 === 0, adegan: ['Rina menemukan petunjuk baru di rumah', 'Rina berbicara dengan keluarganya tentang utang'], cliffhanger: ch[i]
 })) };
 
 // Generator prosa sintetis bervariasi (untuk menguji jalur LULUS mesin)

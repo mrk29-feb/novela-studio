@@ -1,4 +1,4 @@
-# SPESIFIKASI NOVELA STUDIO byLia — v1.0 (BEKU)
+# SPESIFIKASI NOVELA STUDIO byLia — v1.1
 
 Status: **dibekukan 4 Desember 2026**, disetujui pemilik. Perubahan hanya lewat rilis berkala (lihat §12).
 
@@ -119,3 +119,15 @@ Prompt bab memuat **Story Bible bertingkat**: profil tokoh hadir (termasuk rahas
 ## 13. Batas yang diterima
 
 Dashboard menaikkan **batas bawah** mutu (konsistensi, kebersihan, struktur, bahasa). Daya pikat tertinggi tetap bergantung pada kekuatan premis dan kemampuan prosa Gemini; karena itu gerbang pasar, kritikus berbukti, dan gerbang penulis dipertahankan.
+
+## 14. Perubahan v1.1 (5 Desember 2026)
+
+Ringkasan perubahan terhadap bagian di atas; rincian ada di CHANGELOG.
+
+- **§3 Batas konten**: leksikon dua tingkat. `leksikon` (mutlak, GAGAL, tidak bisa dikecualikan) dan `leksikon_ambigu` (KONFIRMASI; penulis menandai frasa sebagai kiasan/benda, tersimpan di `proyek.kiasan`). Kritikus tetap wajib memberi `batas_konten` = 10.
+- **§5 Setelan**: POV boleh `otomatis`; konsep wajib mengisi `pov` + `pov_alasan`, dan POV dikunci saat konsep dikunci (`setelan.pov_efektif`).
+- **§6 Tahap**: tahap baru **Paket promosi** (setelah blurb terkunci, tanpa kritikus). Status macet hanya terjadi setelah perbaikan otomatis dijalankan.
+- **§8 Validator**: perbaikan otomatis deterministik sebelum validasi (ejaan baku, di/ke, pemisah adegan, tanda baca ganda, markdown, judul/"Bersambung"); kata baku "keluar/keluarga" dikecualikan; singkatan tidak dianggap teriakan; frasa angka & teks kanon Story Bible diabaikan dalam pemeriksaan pengulangan; daur ulang lintas bab gagal bila >10 frasa (peringatan 4–10); kelebihan panjang isian ≤15% = peringatan; epilog 600–1200 kata; jumlah adegan naskah harus sama dengan `adegan` di kerangka (proyek P1.1); pola terlarang per genre (`pola_terlarang`).
+- **§9 Prompt (P1.1)**: batas kata per isian konsep; `adegan` di kerangka; rencana adegan + anggaran kata + daftar periksa di prompt bab; perbaikan terarah berlabel paragraf.
+- **§4.1 Paket genre**: kunci opsional `pola_terlarang[{pola, pesan}]`. Paket baru: `religi_islami`, `horor_ringan`, `slice_of_life`.
+- **§10 Produksi**: PDF A5 via pdfmake (nomor halaman, daftar isi bernomor, kepala halaman, sampul depan & belakang); halaman persembahan opsional; monogram & ornamen byLia; sampul belakang (PDF bawaan, EPUB opsional); paket promosi (carousel, story, teaser per bab, teks caption). Kolofon tidak dipakai.
