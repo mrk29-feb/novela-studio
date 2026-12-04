@@ -1,0 +1,45 @@
+# Novela Studio · byLia (v1.0.0)
+
+Dashboard penulisan novela **tanpa AI** untuk GitHub Pages. Prinsipnya: **AI menulis, dashboard mengatur.** Gemini (Gem "Penulis byLia") menulis kalimat; dashboard menyusun paket prompt yang ketat, memeriksa setiap jawaban baris demi baris, menjaga Story Bible, lalu memproduksi buku siap jual.
+
+## Isi folder
+
+| Berkas | Fungsi |
+|---|---|
+| `index.html` | Halaman dashboard |
+| `js/packs.js` | **Data**: DNA byLia, batas konten, 3 paket genre, paket bahasa Indonesia |
+| `js/core.js` | Mesin: parser jawaban AI, validator, penyusun prompt, Story Bible, mesin status |
+| `js/export.js` | EPUB, DOCX, PDF A5, TXT per bab, sampul, kartu promo, mockup |
+| `js/store.js` · `js/app.js` | Penyimpanan di browser (IndexedDB) dan antarmuka |
+| `js/vendor/jszip.min.js` | Pustaka ZIP (MIT), disertakan agar tidak bergantung CDN |
+| `gem/INSTRUKSI_GEM_PENULIS_BYLIA.md` | Instruksi untuk Gem Gemini |
+| `SPESIFIKASI.md` | Spesifikasi v1.0 yang dibekukan |
+| `CHANGELOG.md` | Riwayat rilis |
+| `tests/` | Uji otomatis (tidak wajib diunggah) |
+
+## Pasang di GitHub Pages
+
+1. Unggah folder ini ke repo sebagai folder `novela/` (misalnya di repo yang sama dengan Kos Tanggal Tua), atau ke repo baru.
+2. Pastikan GitHub Pages aktif untuk repo tersebut.
+3. Buka `https://<akun>.github.io/<repo>/novela/`.
+4. Buat Gem **Penulis byLia** di Gemini dengan isi `gem/INSTRUKSI_GEM_PENULIS_BYLIA.md`.
+
+Catatan privasi: data proyek tersimpan **di browser perangkat Anda**, bukan di GitHub. Isi repo publik hanya kode dan paket aturan. Gunakan menu **Proyek → Cadangan** secara rutin, dan pulihkan cadangan itu jika berpindah perangkat atau browser.
+
+## Alur kerja satu novel
+
+1. **Proyek baru**: genre, tingkat dramatisasi, POV, jumlah bab, pembaca sasaran, dan 2–3 judul pembanding dari riset Anda (gerbang pasar).
+2. **Konsep** → mesin → **kritikus (percakapan baru)** → kunci.
+3. **Kerangka** → mesin (beat, kurva intensitas, setup–bayaran, simpul uang) → kunci.
+4. **Bab 1…N** berurutan: prompt → jawaban → mesin → kritikus → kunci. Bab 1 dan bab terakhir wajib Anda baca (gerbang penulis).
+5. Ditolak? Salin **prompt perbaikan** otomatis. Batasnya 2 perbaikan. Setelah itu status menjadi **macet**: pilih ulangi dari awal, atau kecualikan dengan alasan (hanya untuk masalah gaya).
+6. **Kelengkapan**: blurb & metadata, sampul (ilustrasi Gemini + teks dashboard), kartu promosi, epilog bonus.
+7. **Ekspor**: EPUB, PDF A5, DOCX, TXT per bab, sampel, paket lengkap.
+8. **Rilis & Statistik**: jadwal bersambung (bab gratis/berbayar) dan retensi pembaca per bab.
+
+## Menjalankan uji (opsional)
+
+```
+node tests/test_core.js          # 44 uji mesin
+node tests/make_fixtures.js && python3 tests/browser_smoke.py   # uji alur penuh di browser (butuh Playwright)
+```

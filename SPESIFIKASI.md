@@ -1,0 +1,121 @@
+# SPESIFIKASI NOVELA STUDIO byLia — v1.0 (BEKU)
+
+Status: **dibekukan 4 Desember 2026**, disetujui pemilik. Perubahan hanya lewat rilis berkala (lihat §12).
+
+## 1. Tujuan dan prinsip
+
+- Memproduksi novela digital berkualitas tinggi, menjual, dan bersih, untuk dijual per bab di platform non-eksklusif dan sebagai edisi lengkap (lynk, Gumroad, Google Play Books, dll.).
+- **AI menulis, dashboard mengatur.** Dashboard statis (GitHub Pages) **100% tanpa AI/API**. Semua kalimat cerita ditulis Gemini (Gem "Penulis byLia") lewat salin-tempel; dashboard menyusun prompt, memvalidasi, menyimpan ingatan cerita, dan memproduksi berkas.
+- **Tanpa revisi manual.** Penulis tidak mengetik ulang naskah. Perannya: menetapkan premis pasar, menyetujui/menolak, membaca gerbang (bab pertama dan terakhir), dan memberi pengecualian beralasan bila macet.
+- **Ketat dan terlacak.** Setiap draf, penilaian, pengecualian, dan ekspor tercatat di log proyek.
+
+## 2. Identitas dan DNA penulis (global)
+
+- Nama pena **byLia**, terhubung dengan @littlefindsbylia; tautan toko bawaan lynk.id/kap29 (dapat diubah).
+- Pilar: (1) simpul uang yang realistis, (2) tamat sekali duduk, (3) bersih tanpa kompromi, (4) gaya suara byLia.
+- Latar **bukan** bagian DNA; latar adalah parameter per proyek (bebas/kota nyata/fiktif).
+- Semesta bersama: opsional (cameo lintas buku), nonaktif secara bawaan.
+- Trope terlarang global: amnesia, bayi/anak tertukar, kebetulan beruntun, tokoh jahat tanpa motif, kematian mendadak untuk efek kejut, kekerasan fisik, deus ex machina, mimpi semua, kembar rahasia, pernikahan kontrak, CEO/miliarder dingin.
+- Tingkat dramatisasi 1–5 (bawaan 3), dengan batas tanda seru per 1000 kata: 4 / 6 / 9 / 12 / 15.
+
+## 3. Batas konten (aturan global tertinggi)
+
+| Kategori | Isi |
+|---|---|
+| Boleh | utang & kesulitan keuangan, warisan & sengketa, konflik mertua/ipar, kehilangan pekerjaan, sakit & kematian tanpa detail grafis, kecurangan bisnis & penipuan, pertengkaran verbal wajar |
+| Disebut, tidak digambarkan | perselingkuhan (fakta saja), pertengkaran keras (dilaporkan), judi online sebagai masalah |
+| Dilarang (eksplisit & tersirat) | seksual/sensual, sentuhan romantis selain bergandengan tangan, kekerasan fisik termasuk KDRT, kekerasan grafis/darah, bunuh diri & menyakiti diri, narkoba & minuman keras, kata kasar, SARA & ejekan fisik |
+
+Penegakan: (a) tertulis di setiap paket prompt; (b) leksikon regex ±100 pola (eksplisit + eufemisme), satu temuan = GAGAL **mutlak** (tidak bisa dikecualikan); (c) aspek kritikus `batas_konten` wajib 10.
+
+## 4. Data dan versi
+
+- Paket adalah **data** (`js/packs.js`): DNA, Bahasa, Genre, Konfigurasi.
+- Saat proyek dibuat, dashboard menyimpan **snapshot** DNA, paket bahasa, paket genre utama/sekunder, konfigurasi, versi prompt, dan versi aplikasi. Proyek selalu memakai snapshot-nya sendiri.
+- Penyimpanan: IndexedDB di browser (cadangan otomatis ke localStorage bila tidak tersedia). Cadangan/pemulihan JSON manual.
+
+### 4.1 Skema paket genre
+`id, versi, nama, deskripsi, beat[{id,label,posisi[a,b],keterangan}] (5–9), palet_emosi (5–10), trope[{id,label}] (4–12), trope_terlarang, tempo{kata_per_bab, adegan_per_bab}, pov_bawaan, pov_diizinkan, rasio_dialog[min,max], indra, klise_genre{dilarang[], batas{frasa:maks}}, cliffhanger[{id,label}] (4–8), kritikus_tambahan[{id,label,min}] (1–3), sampul{gaya, palet[hex], font_judul, font_sub, prompt_ilustrasi}, blurb_rumus, kata_kunci`.
+
+Paket v1.0: **drama_keluarga**, **romance_realistis**, **misteri_ringan**. Genre campuran: utama + sekunder (bobot 20–50%); beat dari genre utama, palet/trope/cliffhanger/kritikus digabung, rasio dialog dirata-rata berbobot.
+
+### 4.2 Paket bahasa (id 1.0)
+Instruksi bahasa, kata kapital yang diizinkan, ±35 aturan ejaan baku, daftar klise AI (dilarang total & dibatasi per bab), pembuka bab lemah, statistik: rerata kalimat 7–20 kata, simpangan ≥4, kalimat maks 45 kata (maks 2 pelanggaran), paragraf narasi maks 120 kata, paragraf pertama maks 80 kata.
+
+## 5. Setelan proyek (gerbang pasar)
+
+Wajib: judul kerja, genre utama (+ sekunder opsional), bobot, tingkat dramatisasi, POV (dibatasi `pov_diizinkan`), jumlah bab (6–30, bawaan 12), kata per bab (1000–4000, bawaan 2000), bahasa, pembaca sasaran, **2–3 judul pembanding dari riset penulis**. Opsional: latar, catatan tren, arahan khusus, tanda **edisi perdana**.
+
+## 6. Tahap dan mesin status
+
+Urutan wajib: Konsep → Kerangka → Bab 1 → … → Bab N → (Blurb, Epilog bonus) → Ekspor.
+
+Status tahap: `belum → gagal | konfirmasi | menunggu_kritik | kritik_gagal | lulus → terkunci`, plus `macet`.
+- Batas percobaan: 1 draf + **2 perbaikan**. Melewati batas → `macet`.
+- `macet`: (a) **Ulangi dari awal** (prompt baru, penghitung direset, tercatat); atau (b) **Kecualikan dengan alasan** hanya bila semua kegagalan berkode gaya (panjang, adegan, paragraf, ritme, kalimat panjang, dialog, lebay, frasa, pengulangan, pembuka, ejaan, kurva, posisi beat, judul) **dan** kritikus memberi penilaian sah dengan `batas_konten` = 10.
+- `konfirmasi`: kata berhuruf kapital tak terdaftar → tombol "Izinkan" (masuk daftar istilah proyek) → validasi ulang otomatis.
+- Gerbang penulis: Bab 1 dan Bab N hanya bisa dikunci setelah centang "sudah saya baca".
+- Buka kunci hanya bila tahap sesudahnya belum berjalan.
+- Kritikus wajib untuk Konsep, setiap Bab, dan Epilog; tidak untuk Kerangka dan Blurb (keduanya divalidasi aturan struktural).
+
+## 7. Format jawaban AI (kontrak)
+
+Semua jawaban memakai penanda baris penuh `===NAMA===`, diakhiri `===SELESAI===`. Teks di luar penanda, penanda ganda/asing/salah urutan, atau tanpa `===SELESAI===` (terpotong) → GAGAL. Pagar ``` dibuang otomatis. `===GALAT===` diperlakukan sebagai kegagalan dengan alasan dari AI.
+
+| Tahap | Bagian wajib |
+|---|---|
+| Konsep | `===KONSEP===` JSON |
+| Kerangka | `===KERANGKA===` JSON |
+| Bab n / Epilog | `===BAB n===` (atau `BAB BONUS`), `===NASKAH===` prosa, `===RINGKASAN===` JSON |
+| Kritikus | `===NILAI===` JSON |
+| Blurb | `===BLURB===` JSON |
+| Paket genre | `===PAKET_GENRE===` JSON |
+
+## 8. Validator
+
+### 8.1 Konsep
+Skema (judul ≤8 kata, 2–4 alternatif, logline 15–45 kata, janji pembaca, 2–4 emosi dari palet, 1–3 trope dari paket, tema, simpul uang 10–50 kata, latar, hook, titik tengah, twist, akhir, punchline, tingkat dramatisasi = setelan, 3–8 tokoh dengan id/nama/sapaan/peran/usia/keinginan/kebutuhan/luka/rahasia/penanda suara/fisik); tepat 1 protagonis; id & nama depan unik; batas konten; trope terlarang.
+
+### 8.2 Kerangka
+Jumlah bab = setelan; nomor urut; semua beat muncul berurutan dan di jendela posisinya (toleransi 1 bab); kurva intensitas: simpangan ≥1,2, bab 1 ≥4, puncak di 40% akhir, tidak ada 3 bab berturut sama; pergeseran nilai berubah; POV ada di tokoh hadir (orang pertama = protagonis); protagonis hadir ≥80% bab; setiap tokoh hadir ≥1×; ≥3 setup, setiap setup ditanam sekali dan dilunasi tepat sekali di bab sesudahnya; simpul uang bergerak di ≥max(3, N/3) bab; bab terakhir "penutup", bab lain tidak; jenis cliffhanger tidak sama 3× berturut; judul bab unik; batas konten; trope terlarang.
+
+### 8.3 Bab
+Nomor bab sesuai; panjang dalam [0,85×; 1,2×] target (epilog 900–1600); jumlah adegan sesuai paket (pemisah `* * *`); tanpa markdown/judul; pembuka tidak lemah; paragraf & kalimat sesuai statistik bahasa; rasio dialog sesuai genre; tanda kutip seimbang; dramatisasi (tanda seru per 1000 kata, tanpa `!!`/`?!`, tanpa teriakan kapital); POV (orang ketiga: "aku/saya" di narasi ≤2/1000; orang pertama: "aku" ≥8/1000, "saya" ≤2); semua tokoh hadir disebut; kata kapital baru → KONFIRMASI; klise dilarang & dibatasi; ejaan; batas konten; trope terlarang; frasa 4-kata berulang ≥4× → GAGAL; >5 frasa 6-kata sama dengan bab terkunci sebelumnya → GAGAL (3–5 → peringatan).
+
+Ringkasan JSON: ringkasan 40–120 kata, 2–6 peristiwa kunci, pengetahuan baru per tokoh, kondisi emosi (wajib tokoh POV, id valid), fakta baru, **setup_ditanam/bayaran_dilunasi/jenis_cliffhanger persis sesuai rencana**, **kalimat_penutup harus sama dengan kalimat terakhir naskah** (bukti ringkasan sesuai naskah).
+
+### 8.4 Kritikus
+Aspek bab: hook, emosi, logika (termasuk logika uang), konsistensi, gaya suara, dramatisasi, cliffhanger, batas konten (=10), ditambah aspek khusus genre. Aspek konsep: hook, kebaruan, pasar, simpul uang, tokoh, janji pembaca, batas konten. Ambang 7 per aspek.
+Penilaian **tidak sah** bila: format/skema salah, kutipan bukti/masalah tidak ditemukan persis di teks (anti-halusinasi), atau aspek <8 tanpa butir masalah. Penilaian tidak sah tidak menghabiskan percobaan; jalankan ulang di percakapan baru.
+
+### 8.5 Blurb
+Tagline 3–12 kata, blurb pendek 25–60, blurb panjang 80–160, sinopsis 120–260 (untuk platform), 5–10 kata kunci, catatan penulis 40–120; batas konten; klise; ejaan; **anti-spoiler**: frasa 4 kata dari twist/akhir tidak boleh muncul di tagline/blurb.
+
+## 9. Paket prompt
+
+Setiap paket berisi kepala (ID proyek, mode, versi prompt/genre/bahasa), peran, DNA, batas konten, genre & dramatisasi, bahasa, data tahap, aturan teknis bernomor, aturan jawaban, dan contoh format persis.
+Prompt bab memuat **Story Bible bertingkat**: profil tokoh hadir (termasuk rahasia yang tidak boleh diungkap sebelum waktunya), kondisi emosi terakhir, pengetahuan per tokoh, fakta tetap, janji terbuka, ringkasan lengkap 2 bab terakhir + ringkasan singkat bab lebih awal, dan ±180 kata terakhir bab sebelumnya. Prompt perbaikan = prompt asli + daftar masalah mesin + masalah editor + draf sebelumnya. Prompt kritikus diawali tanda **buka percakapan baru**.
+
+## 10. Kelengkapan dan produksi
+
+- Sampul: prompt ilustrasi (tanpa teks) untuk Gemini; dashboard menyusun judul, tagline, nama pena; mode ilustrasi atau tipografi; sampul final 1600×2560; kotak 1600×1600; mockup ponsel.
+- Kartu promosi 1080×1350 dan 1080×1920.
+- Isi buku otomatis: halaman judul, hak cipta (+ pernyataan AI singkat opsional), daftar isi, bab, epilog bonus, catatan penulis, tentang byLia, karya lain.
+- Ekspor: EPUB 3 (mimetype STORE, nav + NCX), DOCX, PDF A5 (jendela cetak), TXT per bab (ZIP), sampel bab 1–2, paket lengkap ZIP.
+- Pemeriksaan akhir: semua bab terkunci, semua janji tertanam & lunas, blurb terkunci (sampul final dianjurkan).
+
+## 11. Rilis, statistik, pengungkapan
+
+- Semua bab selesai sebelum bab 1 terbit. Jadwal bersambung (harian, 3×, 2×, 1× per minggu), bab gratis bawaan 3.
+- Statistik pembaca/pembelian per bab → retensi dan penurunan terbesar.
+- Pernyataan AI singkat & rinci dihasilkan dari log (konsep, kerangka, naskah, kritikus, sampul AI, blurb). Penulis melakukan pengungkapan penuh bila platform meminta.
+
+## 12. Perubahan dan rilis
+
+- Novel pertama berlabel **edisi perdana** sekaligus menjadi uji coba sambil berjalan.
+- Temuan dicatat di **Catatan Perbaikan** (proyek atau umum) dan dikerjakan dalam rilis berkala dengan CHANGELOG.
+- Genre baru ditambah sebagai paket data (prompt pembuat paket + validasi skema) tanpa mengubah kode; proyek lama tidak terpengaruh.
+
+## 13. Batas yang diterima
+
+Dashboard menaikkan **batas bawah** mutu (konsistensi, kebersihan, struktur, bahasa). Daya pikat tertinggi tetap bergantung pada kekuatan premis dan kemampuan prosa Gemini; karena itu gerbang pasar, kritikus berbukti, dan gerbang penulis dipertahankan.
