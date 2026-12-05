@@ -1,5 +1,13 @@
 # Changelog — Novela Studio byLia
 
+## v1.4.0 (2026-12-05)
+Sampul yang benar-benar bervariasi; identitas byLia cukup lewat tipografi dan monogram.
+- **Konsep visual sampul** per novel dari katalog baru: 13 gaya (cat air, risograph, gouache, kolase kertas, cukil kayu, isometrik, dll.), 15 komposisi, 10 cahaya/suasana, 6 sudut pandang (disesuaikan dengan komposisi), dan simbol yang diambil dari cerita (momen kunci hubungan, jenis rahasia, tema).
+- Bisa diatur satu per satu, **diacak**, atau dipilih dari **3 varian** yang saling berbeda gaya dan komposisinya; setiap varian punya prompt sendiri. Kombinasi yang sudah dipakai sampul novel sebelumnya dihindari dan disebut di prompt sebagai "harus berbeda".
+- **20 palet warna** (atau warna bawaan genre) yang dipakai sekaligus di prompt ilustrasi, sampul tipografi, sampul belakang, kartu promosi, halaman PDF, dan mockup.
+- **Warna teks selalu terbaca**: judul dan nama pena di atas ilustrasi membaca kecerahan area di bawahnya; di sampul tipografi, sampul belakang, dan kartu, warna teks dipilih berdasarkan kontras. Sampul belakang punya pengaturan warna latar dan warna teks (otomatis atau manual).
+- Sampul tipografi: bentuk dekoratif kini menjauhi blok judul agar tidak menimpa teks.
+
 ## v1.3.2 (2026-12-05)
 - JSON yang rusak karena tanda kutip ganda di dalam teks (paling sering: kritikus mengutip dialog naskah), baris baru mentah, atau koma berlebih kini diperbaiki otomatis di semua tahap (peringatan `json_diperbaiki`), tidak lagi "TIDAK SAH".
 - Prompt dan skill meminta kutip tunggal (') di dalam nilai JSON; pencocokan kutipan mengabaikan jenis tanda kutip; kutip tunggal dialog dirapikan menjadi kutip lengkung di kartu promosi.

@@ -26,7 +26,7 @@
     S.genreKustom = await Store.ambil('genre_kustom', {});
     S.dnaKustom = await Store.ambil('dna_kustom', null);
     S.catatanGlobal = await Store.ambil('catatan_global', []);
-    S.arsipManual = await Store.ambil('arsip_manual', {});
+    S.arsipManual = await Store.ambil('arsip_manual', {}); NV.KAT_GLOBAL = PAKET.KATALOG;
     S.arsipEksternal = await Store.ambil('arsip_eksternal', []);
     Object.assign(PAKET.GENRE, S.genreKustom);
     if (S.dnaKustom) PAKET.DNA = Object.assign(JSON.parse(JSON.stringify(window.NOVELA_PAKET.DNA)), S.dnaKustom);
@@ -301,13 +301,16 @@
     const semua = NV.syaratTahap(p, 'blurb') === null;
     if (!p.konsep.final) return '<div class="panel"><p class="info">Kunci konsep terlebih dahulu.</p></div>';
     const s = p.sampul || (p.sampul = { teks: {} }); const ge = NV.genreEfektif(p);
+    if (!s.konsep && p.snap.katalog && p.snap.katalog.sampul) s.konsep = NV.konsepSampul(p);
     const tag = s.teks.tagline != null ? s.teks.tagline : ((p.blurb.final && p.blurb.final.tagline) || '');
     const kutipanBawaan = (p.blurb.final && p.blurb.final.tagline) || p.konsep.final.hook_pembuka;
     return `${semua ? panelTahap(p, 'blurb') : '<div class="panel"><h2>Blurb & metadata</h2><p class="info">Tersedia setelah semua bab terkunci (blurb ditulis dari cerita yang sudah jadi).</p></div>'}
     <div class="panel"><h2>Sampul</h2>
     <div class="grid2"><div>
-      <h4>1. Ilustrasi di Gemini</h4><p class="kecil">Salin prompt ini ke Gemini (mode gambar). Simpan hasilnya, lalu unggah di langkah 2. Teks/judul jangan ada di gambar; dashboard yang menambahkan.</p>
+      <h4>1. Konsep visual & ilustrasi di Gemini</h4><p class="kecil">Atur konsep visual (atau acak), lalu salin prompt ke Gemini (mode gambar) di <b>chat baru</b>. Simpan hasilnya dan unggah di langkah 2. Judul tidak boleh ada di gambar; dashboard yang menambahkan.</p>
+      ${formKonsepSampul(p)}
       <textarea readonly rows="7" id="prompt-sampul">${h(NV.promptSampul(p))}</textarea><button data-aksi="salinSampul">Salin prompt ilustrasi</button>
+      ${S.varianSampul && S.varianSampul.length ? `<div class="angle-daftar">${S.varianSampul.map((v, i) => `<div class="kartu angle"><b>Varian ${'ABC'[i]}</b> ${swatch(NV.itemSampul(PAKET.KATALOG, 'palet', v.palet).warna)}<br><span class="kecil">${h(ringkasKonsep(v))}</span><div class="aksi"><button class="sekunder kecil" data-aksi="pakaiVarian" data-i="${i}">Pakai varian ini</button><button class="kecil" data-aksi="salinVarian" data-i="${i}">Salin prompt varian ${'ABC'[i]}</button></div></div>`).join('')}</div>` : ''}
       <h4>2. Susun sampul</h4>
       <label class="cek"><input type="radio" name="mode-sampul" value="ilustrasi" data-aksi="modeSampul" ${s.mode !== 'tipografi' ? 'checked' : ''}> Pakai ilustrasi</label>
       <label class="cek"><input type="radio" name="mode-sampul" value="tipografi" data-aksi="modeSampul" ${s.mode === 'tipografi' ? 'checked' : ''}> Sampul tipografi (tanpa ilustrasi)</label>
@@ -316,8 +319,8 @@
       <label>Judul di sampul (tekan Enter untuk pindah baris sendiri)<textarea id="sampul-judul" rows="2">${h(s.teks.judul || p.konsep.final.judul)}</textarea></label>
       ${formTata(p)}
       <label>Tagline di sampul (kosongkan untuk tanpa tagline)<input id="sampul-tagline" value="${h(tag)}"></label>
-      <label class="cek"><input type="checkbox" id="sampul-warna-oto" ${s.warna_judul ? '' : 'checked'}> Warna judul otomatis (putih di atas ilustrasi, gelap di sampul tipografi)</label>
-      <label>Warna judul manual<input id="sampul-warna" type="color" value="${h(s.warna_judul || ge.sampul.palet[2])}"></label>
+      <label class="cek"><input type="checkbox" id="sampul-warna-oto" ${s.warna_judul ? '' : 'checked'}> Warna judul otomatis (menyesuaikan kecerahan ilustrasi/latar agar selalu terbaca)</label>
+      <label>Warna judul manual<input id="sampul-warna" type="color" value="${h(s.warna_judul || EX.palet(p)[2])}"></label>
       <div class="aksi"><button data-aksi="perbaruiSampul">Perbarui pratinjau</button><button class="utama" data-aksi="finalSampul">Jadikan sampul final</button></div>
     </div><div class="tengah"><img id="pratinjau-sampul" class="pratinjau seret" alt="Pratinjau sampul" title="Seret untuk memindahkan judul"><p class="kecil">Seret judul langsung di pratinjau untuk memindahkannya.</p>${s.gambar_final ? '<p class="hijau kecil">✓ Sampul final tersimpan</p>' : '<p class="kecil">Belum ada sampul final; ekspor memakai sampul otomatis.</p>'}
       <div class="aksi"><button data-aksi="unduhSampul" data-w="1600" data-h="2560">Sampul ebook 1600×2560</button><button data-aksi="unduhSampul" data-w="1600" data-h="1600">Kotak 1600×1600</button><button data-aksi="unduhMockup">Mockup ponsel</button></div></div></div></div>
@@ -326,11 +329,25 @@
     <div class="aksi"><button data-aksi="pratinjauPromo">Pratinjau</button><button class="utama" data-aksi="unduhPromo">Unduh PNG</button></div></div><div class="tengah"><img id="pratinjau-promo" class="pratinjau" alt=""></div></div></div>
     <div class="panel"><h2>Halaman persembahan (opsional)</h2><p class="kecil">Satu atau dua baris setelah halaman hak cipta, misalnya "Untuk Ibu, yang selalu menghitung dengan sabar." Kosongkan jika tidak perlu.</p>
     <textarea id="persembahan" rows="2" placeholder="Untuk …">${h(p.persembahan || '')}</textarea><button data-aksi="simpanPersembahan">Simpan persembahan</button></div>
-    ${p.blurb.final ? `<div class="panel"><h2>Sampul belakang</h2><p class="kecil">Dibuat otomatis dari tagline, blurb panjang, sampul mini, monogram byLia, handle, tautan toko, dan genre. Otomatis masuk PDF; untuk EPUB bisa dipilih di tab Ekspor.</p>
+    ${p.blurb.final ? `<div class="panel"><h2>Sampul belakang</h2><p class="kecil">Dibuat otomatis dari tagline, blurb panjang, sampul mini, monogram byLia, dan handle. Warna latar mengikuti palet; warna teks otomatis dipilih agar terbaca. Otomatis masuk PDF; untuk EPUB bisa dipilih di tab Ekspor.</p>
+    <div class="baris"><label class="cek"><input type="checkbox" id="bl-oto" data-warna="1" ${s.warna_belakang ? '' : 'checked'}> Latar otomatis (warna gelap palet)</label><label>Latar belakang & kartu promosi<input type="color" id="bl-latar" data-warna="1" value="${h(EX.warnaBelakang(p).latar)}"></label></div>
+    <div class="baris"><label class="cek"><input type="checkbox" id="bl-teks-oto" data-warna="1" ${s.warna_teks_belakang ? '' : 'checked'}> Warna teks otomatis (kontras)</label><label>Warna teks belakang<input type="color" id="bl-teks" data-warna="1" value="${h(EX.warnaBelakang(p).teks)}"></label></div>
     <div class="aksi"><button data-aksi="pratinjauBelakang">Pratinjau</button><button data-aksi="unduhBelakang">Unduh 1600×2560</button></div><div class="tengah"><img id="pratinjau-belakang" class="pratinjau" alt=""></div></div>` : ''}
     ${semua ? `<div class="panel"><h2>Epilog bonus (opsional, untuk edisi lengkap)</h2><p class="kecil">Bab tambahan eksklusif agar pembeli edisi lengkap mendapat lebih dari pembaca per bab.</p></div>${panelTahap(p, 'BONUS')}` : ''}`;
   }
 
+  const swatch = (warna) => `<span class="swatch">${(warna || []).map((c) => `<i style="background:${h(c)}"></i>`).join('')}</span>`;
+  const ringkasKonsep = (v) => { const K = PAKET.KATALOG; const lb = (j, id) => NV.itemSampul(K, j, id).label; return `${lb('gaya', v.gaya)} · ${lb('komposisi', v.komposisi)} · ${lb('cahaya', v.cahaya)} · ${lb('sudut', v.sudut)} · palet ${lb('palet', v.palet)}${v.simbol ? ' · simbol: ' + v.simbol : ''}`; };
+  function formKonsepSampul(p) {
+    const K = PAKET.KATALOG; const v = NV.konsepSampul(p) || {}; const sim = NV.kandidatSimbol(p);
+    const sel = (j, arr) => `<select data-ks="${j}">${arr.map((x) => `<option value="${x.id}" ${v[j] === x.id ? 'selected' : ''}>${h(x.label)}</option>`).join('')}</select>`;
+    return `<fieldset><legend>Konsep visual sampul</legend>
+    <div class="baris"><label>Gaya${sel('gaya', K.sampul.gaya)}</label><label>Komposisi${sel('komposisi', K.sampul.komposisi)}</label></div>
+    <div class="baris"><label>Cahaya & suasana${sel('cahaya', K.sampul.cahaya)}</label><label>Sudut pandang${sel('sudut', K.sampul.sudut)}</label></div>
+    <label>Palet warna (dipakai di prompt, sampul tipografi, sampul belakang, dan kartu promosi) ${swatch(EX.palet(p))}<select data-ks="palet"><option value="" ${!(p.sampul.konsep && p.sampul.konsep.palet) ? 'selected' : ''}>Warna bawaan genre</option>${K.palet.map((x) => `<option value="${x.id}" ${p.sampul.konsep && p.sampul.konsep.palet === x.id ? 'selected' : ''}>${h(x.label)}</option>`).join('')}</select></label>
+    <label>Benda/simbol utama (dari cerita; boleh ditulis sendiri)<input data-ks="simbol" list="dl-simbol" value="${h(v.simbol || '')}"><datalist id="dl-simbol">${sim.map((x) => `<option value="${h(x)}">`).join('')}</datalist></label>
+    <div class="aksi"><button class="sekunder kecil" data-aksi="acakSampul">Acak konsep</button><button class="sekunder kecil" data-aksi="varianSampul">Tampilkan 3 varian lain</button></div></fieldset>`;
+  }
   function formTata(p) {
     const t = EX.tataSampul(p); const fBawaan = NV.genreEfektif(p).sampul.font_judul;
     return `<fieldset><legend>Tata letak judul</legend>
@@ -558,7 +575,11 @@
         case 'unduhBelakang': await EX.unduhKanvas(await EX.sampulBelakang(p, 1600, 2560), 'sampul-belakang-1600x2560.jpg', 'image/jpeg'); break;
         case 'unduhPromosi': { el.disabled = true; try { EX.unduhBlob(await EX.zipPromosi(p), `promosi - ${EX.namaBerkas(p.konsep.final.judul)}.zip`); NV.catatLog(p, 'Promosi', 'unduh', ''); await simpan(p); } finally { el.disabled = false; } break; }
         case 'pratinjauPromosi': { const g = await EX.gambarPromosi(p); document.getElementById('galeri-promosi').innerHTML = g.map((x) => `<figure><img src="${x.kanvas.toDataURL('image/jpeg', 0.7)}" alt=""><figcaption>${h(x.nama)}</figcaption></figure>`).join(''); break; }
-        case 'salinSampul': if (await salinTeks(nilai('prompt-sampul'))) toast('Prompt ilustrasi disalin.', 'ok'); break;
+        case 'salinSampul': if (await salinTeks(nilai('prompt-sampul'))) toast('Prompt ilustrasi disalin. Tempel di chat Gemini yang baru.', 'ok'); break;
+        case 'acakSampul': p.sampul.konsep = NV.acakKonsepSampul(p); await simpan(p); render(); perbaruiSampul(p); break;
+        case 'varianSampul': S.varianSampul = NV.variasiSampul(p, 3); render(); break;
+        case 'pakaiVarian': p.sampul.konsep = Object.assign({}, S.varianSampul[+el.dataset.i]); S.varianSampul = null; await simpan(p); render(); perbaruiSampul(p); toast('Varian dipakai. Salin promptnya ke Gemini.', 'ok'); break;
+        case 'salinVarian': if (await salinTeks(NV.promptSampul(p, S.varianSampul[+el.dataset.i]))) toast(`Prompt varian ${'ABC'[+el.dataset.i]} disalin.`, 'ok'); break;
         case 'perbaruiSampul': await perbaruiSampul(p, false); break;
         case 'finalSampul': await perbaruiSampul(p, true); break;
         case 'unduhSampul': { await perbaruiTeksSampul(p); const w = +el.dataset.w, hh = +el.dataset.h; const c = await EX.gambarSampul(p, w, hh); await EX.unduhKanvas(c, `sampul-${w}x${hh}.jpg`, 'image/jpeg'); break; }
@@ -601,6 +622,11 @@
       if (el.id === 'pulihkan' && el.files[0]) return pulihkan(el.files[0]);
       if (el.id === 'impor-arsip' && el.files.length) return imporArsip(el.files);
       if (el.dataset.tata && p) { p.sampul.tata = bacaTata(p); await simpan(p); gambarUlangSampul(p); return; }
+      if (el.dataset.ks && p) { p.sampul.konsep = Object.assign({}, NV.konsepSampul(p) || {}, p.sampul.konsep || {}); p.sampul.konsep[el.dataset.ks] = el.value; await simpan(p); render(); perbaruiSampul(p); return; }
+      if (el.dataset.warna && p) {
+        p.sampul.warna_belakang = cek('bl-oto') ? '' : nilai('bl-latar'); p.sampul.warna_teks_belakang = cek('bl-teks-oto') ? '' : nilai('bl-teks');
+        await simpan(p); const img = document.getElementById('pratinjau-belakang'); if (img && p.blurb.final) { const c = await EX.sampulBelakang(p, 500, 800); img.src = c.toDataURL('image/jpeg', 0.85); } return;
+      }
       if (el.id === 'unggah-ilustrasi' && el.files[0]) { const url = await bacaGambar(el.files[0], 2000); p.sampul.ilustrasi = url; p.sampul.mode = 'ilustrasi'; p.sampul.ilustrasi_ai = cek('ilustrasi-ai'); NV.catatLog(p, 'Sampul', 'unggah_ilustrasi', p.sampul.ilustrasi_ai ? 'AI' : 'non-AI'); await simpan(p); render(); return; }
       if (el.id === 'impor-genre' && el.files[0]) { const obj = JSON.parse(await el.files[0].text()); const r = NV.validasiPaketGenre(obj, PAKET); S.genreDraf = { nama: obj.nama || '', catatan: '', paket: obj, isu: r.isu }; render(); return; }
       if (el.dataset.aksi === 'modeSampul') { p.sampul.mode = el.value; await simpan(p); render(); return; }

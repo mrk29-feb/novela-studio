@@ -244,4 +244,12 @@ uji('JSON kritikus dengan kutipan dialog mentah diperbaiki otomatis', () => { co
 uji('JSON dengan baris baru mentah diperbaiki', () => { const r = NV.uraiJSON('{"a":"baris1\nbaris2"}', 'X'); assert.strictEqual(r.nilai.a, 'baris1\nbaris2'); });
 uji('kutip tunggal dialog dirapikan jadi kutip lengkung', () => { assert.strictEqual(NV.rapikanKutip("'Aku pergi,' katanya."), '“Aku pergi,” katanya.'); });
 
+console.log('v1.4: variasi sampul');
+NV.KAT_GLOBAL = PAKET.KATALOG;
+uji('tiga varian sampul saling berbeda gaya & komposisi, menghindari sampul arsip', () => { const pp = NV.buatProyek(setRom, PAKET).proyek; pp.konsep.final = kRom; pp.arsip = [{ judul: 'Kotabaru', sampul: { gaya: 'flat_pastel', komposisi: 'dua_dari_belakang', palet: '' } }];
+  for (let i = 0; i < 20; i++) { const v = NV.variasiSampul(pp, 3); assert.strictEqual(v.length, 3); assert.strictEqual(new Set(v.map((x) => x.gaya)).size, 3); assert.strictEqual(new Set(v.map((x) => x.komposisi)).size, 3); v.forEach((x) => { assert.notStrictEqual(x.gaya, 'flat_pastel'); assert.notStrictEqual(x.komposisi, 'dua_dari_belakang'); const kp = PAKET.KATALOG.sampul.komposisi.find((q) => q.id === x.komposisi); assert.ok(kp.sudut.includes(x.sudut)); }); } });
+uji('prompt sampul memuat konsep, simbol dari cerita, dan larangan meniru', () => { const pp = NV.buatProyek(setRom, PAKET).proyek; pp.konsep.final = kRom; pp.arsip = [{ judul: 'Kotabaru', sampul: { gaya: 'flat_pastel', komposisi: 'dua_dari_belakang' } }]; pp.sampul = { konsep: { gaya: 'cat_air', komposisi: 'siluet_hujan', cahaya: 'hujan_malam', sudut: 'jauh', palet: 'biru_hujan', simbol: 'berbagi payung di halte kantor' } }; const t = NV.promptSampul(pp); assert.ok(t.includes('cat air') && t.includes('payung') && t.includes('#5B8DB8') && t.includes('HARUS BERBEDA') && t.includes('Flat modern pastel')); assert.ok(NV.kandidatSimbol(pp).includes('berbagi payung di halte kantor')); });
+uji('sidik karya lama mencatat sampul bawaan genre', () => { const sd = NV.sidikKarya({ id: 'x', konsep: { final: kLama }, snap: { genre_utama: { id: 'romance_realistis' } } }, PAKET.KATALOG); assert.deepStrictEqual(sd.sampul, { gaya: 'flat_pastel', komposisi: 'dua_dari_belakang', palet: '' }); });
+uji('non-romance tidak diberi komposisi berdua', () => { const pp = NV.buatProyek(setelan, PAKET).proyek; pp.konsep.final = konsep; for (let i = 0; i < 40; i++) assert.ok(!NV.KOMPOSISI_BERDUA.includes(NV.acakKonsepSampul(pp).komposisi)); });
+
 console.log(`\n${lulus} uji lulus${process.exitCode ? ' — ADA YANG GAGAL' : ''}.`);

@@ -527,6 +527,7 @@
       mekanisme_uang: manual.mekanisme_uang || k.mekanisme_uang || NV.tebakMekanisme(k, kat),
       jenis_teka_teki: manual.jenis_teka_teki || k.jenis_teka_teki || NV.tebakTekaTeki(k),
       jenis_latar: k.jenis_latar || '', latar_tempat: k.latar ? k.latar.tempat : '',
+      sampul: NV.sampulTercatat(p),
       trope: (k.trope_dipakai || []).slice(), logline: k.logline || '', simpul_uang: k.simpul_uang || '', twist: k.twist || '', hook_pembuka: k.hook_pembuka || ''
     };
   };
@@ -1755,21 +1756,73 @@ ${NV.blokAturanJawaban()}
 ===SELESAI===${perbaikan || ''}`;
   };
 
-  NV.promptSampul = (p) => {
-    const ge = NV.genreEfektif(p); const k = p.konsep.final;
+  // ---------------- SAMPUL: konsep visual bervariasi (v1.4) ----------------
+  NV.KAT_GLOBAL = null; // diisi antarmuka dengan katalog terbaru (untuk proyek lama tanpa katalog sampul)
+  NV.katSampul = (p) => ((p && p.snap && p.snap.katalog && p.snap.katalog.sampul) ? p.snap.katalog : NV.KAT_GLOBAL);
+  NV.rndBenih = (str) => { let x = 2166136261; for (const ch of String(str)) { x ^= ch.charCodeAt(0); x = Math.imul(x, 16777619); } return () => { x ^= x << 13; x ^= x >>> 17; x ^= x << 5; return ((x >>> 0) % 100000) / 100000; }; };
+  NV.KOMPOSISI_BERDUA = ['dua_dari_belakang', 'dua_sisi_terpisah', 'bayangan_panjang'];
+  // Simbol yang relevan dengan cerita: momen kunci hubungan, jenis rahasia, tema
+  NV.kandidatSimbol = (p) => {
+    const k = (p.konsep && p.konsep.final) || {}; const kat = NV.katSampul(p) || p.snap.katalog; const out = [];
+    if (k.dinamika_hubungan) (k.dinamika_hubungan.momen_kunci || []).forEach((m) => out.push(m));
+    if (k.jenis_teka_teki && kat) out.push(NV.labelTekaTeki(kat, k.jenis_teka_teki));
+    if (k.tema) out.push(`benda kecil yang mewakili tema "${k.tema}"`);
+    if (!out.length && k.hook_pembuka) out.push(`benda dari adegan pembuka: ${NV.potong(k.hook_pembuka, 15)}`);
+    return out;
+  };
+  // Sampul karya lama tanpa konsep tercatat: tebak dari gaya bawaan genre lama
+  NV.sampulTercatat = (p) => {
+    const sk = p && p.sampul && p.sampul.konsep; if (sk && sk.gaya) return { gaya: sk.gaya, komposisi: sk.komposisi, palet: sk.palet || '' };
+    const g = p && p.snap && p.snap.genre_utama && p.snap.genre_utama.id;
+    return { gaya: g === 'romance_realistis' ? 'flat_pastel' : g === 'slice_of_life' ? 'cat_air' : g === 'misteri_ringan' ? 'garis_blok' : 'digital_lembut', komposisi: g === 'romance_realistis' ? 'dua_dari_belakang' : 'benda_tunggal', palet: '' };
+  };
+  NV.acakKonsepSampul = (p, rnd, hindari) => {
+    const kat = NV.katSampul(p); if (!kat || !kat.sampul) return null; rnd = rnd || Math.random; hindari = hindari || [];
+    const K = kat.sampul; const pilih = (arr) => arr[Math.floor(rnd() * arr.length)];
+    const dipakai = (p.arsip || []).map((a) => a.sampul).filter(Boolean).concat(hindari);
+    const berdua = NV.adaRomance(p);
+    const komp = K.komposisi.filter((x) => (berdua || !NV.KOMPOSISI_BERDUA.includes(x.id)) && !dipakai.some((d) => d.komposisi === x.id));
+    const gaya = K.gaya.filter((x) => !dipakai.some((d) => d.gaya === x.id));
+    const pal = kat.palet.filter((x) => !dipakai.some((d) => d.palet === x.id));
+    const sim = NV.kandidatSimbol(p);
+    const kp = pilih(komp.length ? komp : K.komposisi); const sdt = K.sudut.filter((x) => !kp.sudut || kp.sudut.includes(x.id));
+    return { komposisi: kp.id, gaya: pilih(gaya.length ? gaya : K.gaya).id, cahaya: pilih(K.cahaya).id, sudut: pilih(sdt.length ? sdt : K.sudut).id, palet: pilih(pal.length ? pal : kat.palet).id, simbol: sim.length ? pilih(sim) : '' };
+  };
+  // n varian yang saling berbeda gaya dan komposisinya
+  NV.variasiSampul = (p, n, rnd) => {
+    const out = []; let coba = 0; rnd = rnd || Math.random;
+    while (out.length < (n || 3) && coba++ < 60) { const v = NV.acakKonsepSampul(p, rnd, out); if (!v) break; if (!out.some((o) => o.gaya === v.gaya || o.komposisi === v.komposisi)) out.push(v); }
+    return out;
+  };
+  NV.konsepSampul = (p) => (p.sampul && p.sampul.konsep && p.sampul.konsep.gaya ? p.sampul.konsep : NV.acakKonsepSampul(p, NV.rndBenih(p.id || 'x')));
+  NV.itemSampul = (kat, jenis, id) => { const arr = jenis === 'palet' ? kat.palet : kat.sampul[jenis]; return arr.find((x) => x.id === id) || arr[0]; };
+  NV.promptSampul = (p, konsep) => {
+    const k = p.konsep.final; const ge = NV.genreEfektif(p); const kat = NV.katSampul(p); konsep = konsep || NV.konsepSampul(p);
+    if (!kat || !konsep) return `Buat SATU gambar ilustrasi sampul novel, rasio potret 5:8.\n\nGaya: ${ge.sampul.prompt_ilustrasi}\nInti cerita: ${k.logline}`;
+    const it = (j) => NV.itemSampul(kat, j, konsep[j]);
+    const pal = konsep.palet ? it('palet') : { label: 'bawaan genre', warna: ge.sampul.palet }; const dh = k.dinamika_hubungan;
+    const lalu = (p.arsip || []).filter((a) => a.sampul).map((a) => `- "${a.judul}": gaya ${NV.itemSampul(kat, 'gaya', a.sampul.gaya).label}, komposisi ${NV.itemSampul(kat, 'komposisi', a.sampul.komposisi).label}`).join('\n');
     return `Buat SATU gambar ilustrasi sampul novel, rasio potret 5:8 (misalnya 1600×2560).
 
-Gaya: ${ge.sampul.prompt_ilustrasi}
-Palet warna dominan: ${ge.sampul.palet.join(', ')}.
-Inti cerita (untuk menentukan benda/suasana simbolik, JANGAN ditulis): ${k.logline}
-Latar: ${k.latar.tempat}, ${k.latar.waktu}. ${NV.potong(k.latar.deskripsi, 30)}
-Benda simbolik yang disarankan: sesuatu yang mewakili "${NV.potong(k.simpul_uang, 15)}".
-
+[KONSEP VISUAL (ikuti persis)]
+- Gaya: ${it('gaya').prompt}.
+- Komposisi: ${it('komposisi').prompt}.
+- Cahaya dan suasana: ${it('cahaya').prompt}.
+- Sudut pandang: ${it('sudut').prompt}.
+- Palet warna "${pal.label}": ${pal.warna.join(', ')} (boleh memakai nuansa turunannya).
+${konsep.simbol ? `- Benda/simbol utama: ${konsep.simbol}.\n` : ''}
+[ISI CERITA (untuk suasana; JANGAN ditulis di gambar)]
+- Genre: ${p.snap.genre_utama.nama}${p.snap.genre_sekunder ? ' + ' + p.snap.genre_sekunder.nama : ''}
+- Inti: ${k.logline}
+- Latar: ${k.latar.tempat}, ${k.latar.waktu}. ${NV.potong(k.latar.deskripsi, 30)}
+- Suasana emosi: ${(k.emosi_dijanjikan || []).join(', ')}${dh ? `\n- Hubungan utama: ${dh.tarikan}` : ''}
+${lalu ? `\n[HARUS BERBEDA DARI SAMPUL byLia SEBELUMNYA]\n${lalu}\nJangan meniru gaya, komposisi, maupun suasana sampul di atas.\n` : ''}
 WAJIB:
-- TANPA teks, huruf, angka, logo, atau tanda tangan apa pun di gambar (judul akan ditambahkan terpisah).
-- Sisakan ruang kosong yang tenang di sepertiga atas untuk judul.
-- Tidak ada wajah close-up orang nyata, tidak ada figur publik, tidak ada merek.
-- Sopan dan aman untuk semua umur: tanpa kekerasan, darah, atau sugesti dewasa.`;
+- TANPA teks, huruf, angka, logo, atau tanda tangan apa pun di gambar (judul ditambahkan terpisah).
+- Sisakan area yang tenang (tidak ramai detail) untuk judul, di bagian atas atau bawah gambar.
+- Sosok manusia (bila ada) berpakaian sopan, tanpa wajah close-up, tanpa bersentuhan selain bergandengan tangan.
+- Tidak ada orang nyata, figur publik, atau merek.
+- Aman untuk semua umur: tanpa kekerasan, darah, senjata, makhluk menyeramkan, atau sugesti dewasa.`;
   };
 
   NV.promptPaketGenre = (PAKET, namaGenre, catatan) => {

@@ -167,7 +167,7 @@ ${gaya('Kecil', 'Teks Kecil', '<w:spacing w:after="160"/><w:ind w:firstLine="0"/
   const segmenPDF = (t) => { const seg = String(t).split(/(\S*\p{L}-\p{L}\S*\s?)/u).filter(Boolean).map((x) => (/\p{L}-\p{L}/u.test(x) ? { text: x, noWrap: true } : x)); return seg.length === 1 && typeof seg[0] === 'string' ? seg[0] : seg; };
   E.definisiPDF = async (p, opsi, posisi) => {
     opsi = Object.assign({ sampul_belakang: true }, opsi || {}); posisi = posisi || null;
-    const B = E.susunBuku(p, opsi); const pal = NV.genreEfektif(p).sampul.palet;
+    const B = E.susunBuku(p, opsi); const pal = E.palet(p);
     const W = 419.53, H = 595.28;
     const depan = await E.sampulDataURL(p, 1600, 2560);
     const orn = (await E.ornamen(p, 480)).toDataURL('image/png');
@@ -264,10 +264,29 @@ ${gaya('Kecil', 'Teks Kecil', '<w:spacing w:after="160"/><w:ind w:firstLine="0"/
   };
   const coverFit = (ctx, img, x, y, w, h) => { const s = Math.max(w / img.width, h / img.height); const iw = img.width * s, ih = img.height * s; ctx.drawImage(img, x + (w - iw) / 2, y + (h - ih) / 2, iw, ih); };
   const hexKeRgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`; };
+  // ---------- warna: palet terpilih & kontras otomatis (v1.4) ----------
+  const keRgb = (hex) => { const n = parseInt(String(hex).replace('#', '').padEnd(6, '0').slice(0, 6), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+  const luminans = (rgb) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(rgb[0]) + 0.7152 * f(rgb[1]) + 0.0722 * f(rgb[2]); };
+  E.rasioKontras = (a, b) => { const la = luminans(Array.isArray(a) ? a : keRgb(a)), lb = luminans(Array.isArray(b) ? b : keRgb(b)); return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05); };
+  // Pilih warna teks yang terbaca di atas latar: pakai pilihan bila kontrasnya cukup, jika tidak cari yang terbaik
+  E.warnaTerbaca = (latar, pilihan, kandidat, minimum) => {
+    minimum = minimum || 4.5; if (pilihan && E.rasioKontras(latar, pilihan) >= minimum) return pilihan;
+    return [pilihan, ...(kandidat || []), '#FFFFFF', '#1C1C1C'].filter(Boolean).sort((x, y) => E.rasioKontras(latar, y) - E.rasioKontras(latar, x))[0];
+  };
+  E.palet = (p) => {
+    const s = (p && p.sampul) || {};
+    if (Array.isArray(s.palet_kustom) && s.palet_kustom.length === 4) return s.palet_kustom;
+    const kat = NV.katSampul(p); const id = s.konsep && s.konsep.palet;
+    if (kat && id && s.pakai_palet !== false) { const x = kat.palet.find((q) => q.id === id); if (x) return x.warna.slice(); }
+    return NV.genreEfektif(p).sampul.palet.slice();
+  };
+  // Rata-rata warna sebuah area kanvas (untuk memilih warna judul di atas ilustrasi)
+  const rataArea = (ctx, x, y, w, h) => { try { x = Math.max(0, Math.round(x)); y = Math.max(0, Math.round(y)); w = Math.max(1, Math.round(Math.min(w, ctx.canvas.width - x))); h = Math.max(1, Math.round(Math.min(h, ctx.canvas.height - y))); const d = ctx.getImageData(x, y, w, h).data; let r = 0, g = 0, b = 0, n = 0; for (let i = 0; i < d.length; i += 16) { r += d[i]; g += d[i + 1]; b += d[i + 2]; n++; } return [r / n, g / n, b / n]; } catch (e) { return null; } };
+  E.warnaBelakang = (p) => { const pal = E.palet(p); const s = (p && p.sampul) || {}; const latar = s.warna_belakang || pal[2]; return { latar, teks: s.warna_teks_belakang || E.warnaTerbaca(latar, pal[0], [pal[3], pal[1]]) }; };
 
   E.gambarSampul = async (p, w, h) => {
     const ge = NV.genreEfektif(p).sampul; const s = p.sampul || {}; const t = s.teks || {};
-    const k = p.konsep.final || {}; const pal = ge.palet;
+    const k = p.konsep.final || {}; const pal = E.palet(p);
     const judul = t.judul || k.judul || p.setelan.judul_kerja; const tagline = t.tagline != null ? t.tagline : ((p.blurb.final && p.blurb.final.tagline) || '');
     const pen = p.snap.dna.pen_name;
     const tata = E.tataSampul(p); const fontJ = tata.font_judul || ge.font_judul;
@@ -280,11 +299,8 @@ ${gaya('Kecil', 'Teks Kecil', '<w:spacing w:after="160"/><w:ind w:firstLine="0"/
       const g2 = ctx.createLinearGradient(0, h * 0.8, 0, h); g2.addColorStop(0, hexKeRgba(pal[2], 0)); g2.addColorStop(1, hexKeRgba(pal[2], 0.7)); ctx.fillStyle = g2; ctx.fillRect(0, h * 0.8, w, h * 0.2);
     } else {
       ctx.fillStyle = pal[0]; ctx.fillRect(0, 0, w, h);
-      ctx.fillStyle = hexKeRgba(pal[1], 0.9); ctx.beginPath(); ctx.arc(w * 0.72, h * 0.66, Math.min(w, h) * 0.34, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = hexKeRgba(pal[3], 0.85); ctx.fillRect(0, h * 0.78, w, h * 0.06);
-      ctx.strokeStyle = hexKeRgba(pal[2], 0.25); ctx.lineWidth = Math.max(2, w * 0.004); ctx.strokeRect(w * 0.05, h * 0.035, w * 0.9, h * 0.93);
     }
-    const warnaJudul = s.warna_judul || (pakaiGambar ? '#FFFFFF' : pal[2]);
+    let warnaJudul = s.warna_judul || (pakaiGambar ? '#FFFFFF' : E.warnaTerbaca(pal[0], pal[2], [pal[1]], 3));
     const lebar = w * 0.84 * Math.min(1, 0.6 + 0.4 / Math.max(0.6, tata.ukuran)); ctx.textAlign = tata.rata; ctx.textBaseline = 'top';
     const fontStr = `{u}px "${fontJ}", Georgia, serif`;
     const ukuranAwal = Math.round(h * 0.085 * tata.ukuran), ukuranMin = Math.round(h * 0.03 * tata.ukuran);
@@ -295,15 +311,24 @@ ${gaya('Kecil', 'Teks Kecil', '<w:spacing w:after="160"/><w:ind w:firstLine="0"/
       fj = { baris: brs, u };
     } else fj = pasTeks(ctx, judul, fontStr, lebar, ukuranAwal, 3, ukuranMin);
     // posisi: x = titik jangkar (tengah/kiri/kanan) relatif lebar, y = tepi atas blok judul relatif tinggi
-    const tinggiBlok = fj.baris.length * fj.u * 1.08 + (tagline ? h * 0.06 : 0);
+    const tinggiBlok = fj.baris.length * fj.u * 1.08 + (tagline ? h * 0.085 : 0);
     let y = Math.max(h * 0.02, Math.min(h * 0.9 - tinggiBlok, h * tata.y));
     const xJangkar = tata.rata === 'left' ? Math.max(w * 0.06, w * tata.x - lebar / 2) : tata.rata === 'right' ? Math.min(w * 0.94, w * tata.x + lebar / 2) : Math.max(lebar / 2 + w * 0.02, Math.min(w - lebar / 2 - w * 0.02, w * tata.x));
+    if (!pakaiGambar) {
+      // bentuk dekoratif diletakkan di ruang yang jauh dari blok judul agar teks tidak tenggelam
+      const tengahJudul = (y + tinggiBlok / 2) / h; const atas = tengahJudul < 0.5; const r = Math.min(w, h) * 0.27;
+      ctx.fillStyle = hexKeRgba(pal[1], 0.9); ctx.beginPath(); ctx.arc(w * 0.88, atas ? Math.max(y + tinggiBlok + r * 1.1, h * 0.72) : Math.min(y - r * 1.1, h * 0.24), r, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = hexKeRgba(pal[3], 0.85); ctx.fillRect(0, atas ? h * 0.84 : h * 0.06, w, h * 0.045);
+      ctx.strokeStyle = hexKeRgba(pal[2], 0.25); ctx.lineWidth = Math.max(2, w * 0.004); ctx.strokeRect(w * 0.05, h * 0.035, w * 0.9, h * 0.93);
+    }
+    // judul otomatis: baca kecerahan area judul (ilustrasi atau latar), pilih warna yang terbaca
+    if (!s.warna_judul) { const kiri = tata.rata === 'left' ? xJangkar : tata.rata === 'right' ? xJangkar - lebar : xJangkar - lebar / 2; const rata = rataArea(ctx, kiri, y, lebar, tinggiBlok); if (rata) warnaJudul = pakaiGambar ? E.warnaTerbaca(rata, '#FFFFFF', [pal[2], pal[0]], 3) : E.warnaTerbaca(rata, pal[2], [pal[1], pal[0]], 3); }
     ctx.fillStyle = warnaJudul;
     const bayang = tata.bayangan === 'kuat' ? 0.6 : tata.bayangan === 'tidak' ? 0 : (pakaiGambar ? 0.35 : 0);
     if (bayang) { ctx.shadowColor = `rgba(0,0,0,${bayang})`; ctx.shadowBlur = h * (tata.bayangan === 'kuat' ? 0.016 : 0.01); }
     fj.baris.forEach((b) => {
       ctx.font = fontStr.replace('{u}', fj.u);
-      if (tata.garis_tepi) { const sb = ctx.shadowBlur; ctx.shadowBlur = 0; ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(2, fj.u * 0.08); ctx.strokeStyle = pakaiGambar ? 'rgba(0,0,0,.55)' : hexKeRgba(pal[0], 0.9); ctx.strokeText(b, xJangkar, y); ctx.shadowBlur = sb; }
+      if (tata.garis_tepi) { const sb = ctx.shadowBlur; ctx.shadowBlur = 0; ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(2, fj.u * 0.08); ctx.strokeStyle = E.rasioKontras(warnaJudul, '#000000') > 7 ? 'rgba(0,0,0,.55)' : 'rgba(255,255,255,.7)'; ctx.strokeText(b, xJangkar, y); ctx.shadowBlur = sb; }
       ctx.fillText(b, xJangkar, y); y += fj.u * 1.08;
     });
     if (tagline) {
@@ -311,7 +336,8 @@ ${gaya('Kecil', 'Teks Kecil', '<w:spacing w:after="160"/><w:ind w:firstLine="0"/
       ft.baris.forEach((b) => { ctx.font = `italic ${ft.u}px "${ge.font_sub}", Georgia, serif`; ctx.fillText(b, xJangkar, y); y += ft.u * 1.3; });
     }
     ctx.shadowBlur = 0; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'center';
-    const up = Math.round(h * 0.03); ctx.font = `600 ${up}px "${ge.font_sub}", Georgia, serif`; ctx.fillStyle = pakaiGambar ? '#FFFFFF' : pal[2];
+    const up = Math.round(h * 0.03); ctx.font = `600 ${up}px "${ge.font_sub}", Georgia, serif`;
+    { const rata = pakaiGambar ? rataArea(ctx, w * 0.3, h * 0.9, w * 0.4, up * 1.4) : null; ctx.fillStyle = s.warna_pena || (rata ? E.warnaTerbaca(rata, '#FFFFFF', [pal[2]], 3) : E.warnaTerbaca(pal[0], pal[2], [pal[1]], 3)); }
     ctx.fillText(pen, w / 2, h * 0.93);
     return c;
   };
@@ -322,35 +348,36 @@ ${gaya('Kecil', 'Teks Kecil', '<w:spacing w:after="160"/><w:ind w:firstLine="0"/
   // ---------- identitas visual byLia: monogram & ornamen (digambar, tanpa aset luar) ----------
   E.monogram = async (p, ukuran, o) => {
     o = o || {};
-    const ge = NV.genreEfektif(p).sampul; const pal = ge.palet; await muatFont(['DM Serif Display']);
+    const pal = E.palet(p); await muatFont(['DM Serif Display']);
     const S = ukuran || 240; const c = document.createElement('canvas'); c.width = S; c.height = S; const ctx = c.getContext('2d');
     ctx.strokeStyle = pal[1]; ctx.lineWidth = S * 0.035; ctx.beginPath(); ctx.arc(S / 2, S / 2, S * 0.44, 0, Math.PI * 2); ctx.stroke();
     ctx.lineWidth = S * 0.012; ctx.beginPath(); ctx.arc(S / 2, S / 2, S * 0.38, 0, Math.PI * 2); ctx.stroke();
-    ctx.fillStyle = o.terang ? pal[0] : pal[2]; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = o.warna || (o.terang ? pal[0] : pal[2]); ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
     ctx.font = `${Math.round(S * 0.42)}px "DM Serif Display", Georgia, serif`; ctx.fillText('b', S * 0.42, S * 0.64);
     ctx.fillStyle = pal[1]; ctx.font = `${Math.round(S * 0.36)}px "DM Serif Display", Georgia, serif`; ctx.fillText('L', S * 0.6, S * 0.66);
     return c;
   };
-  E.ornamen = async (p, lebar) => {
-    const pal = NV.genreEfektif(p).sampul.palet; const W = lebar || 480, Hh = Math.round(W * 0.16);
+  E.ornamen = async (p, lebar, opsiOrn) => {
+    const pal = E.palet(p); const W = lebar || 480, Hh = Math.round(W * 0.16); const garisW = opsiOrn && opsiOrn.warna ? opsiOrn.warna : pal[2];
     const c = document.createElement('canvas'); c.width = W; c.height = Hh; const ctx = c.getContext('2d'); const cy = Hh / 2;
     const belah = (x, r, warna) => { ctx.fillStyle = warna; ctx.beginPath(); ctx.moveTo(x, cy - r); ctx.lineTo(x + r, cy); ctx.lineTo(x, cy + r); ctx.lineTo(x - r, cy); ctx.closePath(); ctx.fill(); };
-    const garis = (x1, x2) => { const g = ctx.createLinearGradient(x1, 0, x2, 0); g.addColorStop(0, hexKeRgba(pal[2], 0)); g.addColorStop(x1 < x2 ? 1 : 0, hexKeRgba(pal[2], 0.7)); ctx.strokeStyle = g; ctx.lineWidth = Math.max(2, Hh * 0.05); ctx.beginPath(); ctx.moveTo(x1, cy); ctx.lineTo(x2, cy); ctx.stroke(); };
+    const garis = (x1, x2) => { const g = ctx.createLinearGradient(x1, 0, x2, 0); g.addColorStop(0, hexKeRgba(garisW, 0)); g.addColorStop(x1 < x2 ? 1 : 0, hexKeRgba(garisW, 0.7)); ctx.strokeStyle = g; ctx.lineWidth = Math.max(2, Hh * 0.05); ctx.beginPath(); ctx.moveTo(x1, cy); ctx.lineTo(x2, cy); ctx.stroke(); };
     garis(W * 0.06, W * 0.4); garis(W * 0.94, W * 0.6);
-    belah(W / 2, Hh * 0.36, pal[1]); belah(W * 0.44, Hh * 0.16, pal[2]); belah(W * 0.56, Hh * 0.16, pal[2]);
+    belah(W / 2, Hh * 0.36, pal[1]); belah(W * 0.44, Hh * 0.16, garisW); belah(W * 0.56, Hh * 0.16, garisW);
     return c;
   };
 
   // ---------- kartu teks generik (promo, carousel, teaser) ----------
   E.kartuTeks = async (p, w, h, o) => {
-    o = o || {}; const ge = Object.assign({}, NV.genreEfektif(p).sampul, { font_judul: E.fontJudul(p) }); const pal = ge.palet; await muatFont([ge.font_judul, ge.font_sub, 'DM Serif Display']);
+    o = o || {}; const ge = Object.assign({}, NV.genreEfektif(p).sampul, { font_judul: E.fontJudul(p) }); const pal = E.palet(p); await muatFont([ge.font_judul, ge.font_sub, 'DM Serif Display']);
     const c = document.createElement('canvas'); c.width = w; c.height = h; const ctx = c.getContext('2d');
-    ctx.fillStyle = o.latar || pal[2]; ctx.fillRect(0, 0, w, h);
+    const wb = E.warnaBelakang(p); const latarK = o.latar || wb.latar; const teksK = o.latar ? E.warnaTerbaca(o.latar, pal[0], [pal[2]]) : wb.teks;
+    ctx.fillStyle = latarK; ctx.fillRect(0, 0, w, h);
     // dekorasi sudut, jauh dari area teks
     ctx.fillStyle = hexKeRgba(pal[1], 0.22); ctx.beginPath(); ctx.arc(w * 1.02, -h * 0.02, w * 0.26, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = hexKeRgba(pal[3], 0.16); ctx.beginPath(); ctx.arc(-w * 0.04, h * 1.02, w * 0.22, 0, Math.PI * 2); ctx.fill();
     const tepi = w * 0.09; let atas = h * 0.08; let bawah = h - h * 0.09;
-    ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillStyle = pal[0];
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillStyle = teksK;
     if (o.label) { ctx.font = `600 ${Math.round(w * 0.026)}px "${ge.font_sub}", Georgia, serif`; ctx.globalAlpha = 0.8; ctx.fillText(o.label.toUpperCase().split('').join(String.fromCharCode(8202)), w / 2, atas); ctx.globalAlpha = 1; atas += w * 0.06; }
     // kaki
     ctx.textBaseline = 'alphabetic'; ctx.font = `600 ${Math.round(w * 0.026)}px "${ge.font_sub}", Georgia, serif`; ctx.fillText(o.kaki || `${p.snap.dna.pen_name} · ${p.snap.dna.handle}`, w / 2, bawah); bawah -= w * 0.06;
@@ -369,8 +396,8 @@ ${gaya('Kecil', 'Teks Kecil', '<w:spacing w:after="160"/><w:ind w:firstLine="0"/
       while (f.baris.length * f.u * tinggiBaris > ruang * (o.kutip ? 0.82 : 0.95) && f.u > w * 0.028) f = pasTeks(ctx, o.teks, fontUtama, w - 2 * tepi, Math.floor(f.u * 0.92), 40, Math.round(w * 0.028));
       const tinggiKutip = o.kutip ? f.u * 1.2 : 0; const total = tinggiKutip + f.baris.length * f.u * tinggiBaris;
       let y = atas + Math.max(0, (ruang - total) / 2);
-      if (o.kutip) { ctx.font = `${Math.round(f.u * 2)}px "DM Serif Display", Georgia, serif`; ctx.fillStyle = pal[1]; ctx.fillText('“', w / 2, y - f.u * 0.3); y += tinggiKutip; }
-      ctx.fillStyle = pal[0];
+      if (o.kutip) { ctx.font = `${Math.round(f.u * 2)}px "DM Serif Display", Georgia, serif`; ctx.fillStyle = E.warnaTerbaca(latarK, pal[1], [pal[3], teksK], 2.2); ctx.fillText('“', w / 2, y - f.u * 0.3); y += tinggiKutip; }
+      ctx.fillStyle = teksK;
       f.baris.forEach((b) => { ctx.font = fontUtama.replace('{u}', f.u); ctx.fillText(b, w / 2, y); y += f.u * tinggiBaris; });
       if (o.subteks) { y += f.u * 0.4; const fs = pasTeks(ctx, o.subteks, `600 {u}px "${ge.font_sub}", Georgia, serif`, w - 2 * tepi, Math.round(w * 0.03), 3, Math.round(w * 0.022)); ctx.globalAlpha = 0.85; fs.baris.forEach((b) => { ctx.font = `600 ${fs.u}px "${ge.font_sub}", Georgia, serif`; ctx.fillText(b, w / 2, y); y += fs.u * 1.3; }); ctx.globalAlpha = 1; }
     }
@@ -380,15 +407,15 @@ ${gaya('Kecil', 'Teks Kecil', '<w:spacing w:after="160"/><w:ind w:firstLine="0"/
 
   // ---------- sampul belakang ----------
   E.sampulBelakang = async (p, w, h) => {
-    const ge = NV.genreEfektif(p); const pal = ge.sampul.palet; await muatFont([ge.sampul.font_judul, ge.sampul.font_sub]);
-    const b = p.blurb.final || {}; const k = p.konsep.final; const dna = p.snap.dna;
+    const ge = NV.genreEfektif(p); const pal = E.palet(p); const fJ = E.fontJudul(p); await muatFont([fJ, ge.sampul.font_sub]);
+    const b = p.blurb.final || {}; const k = p.konsep.final; const dna = p.snap.dna; const wb = E.warnaBelakang(p);
     const c = document.createElement('canvas'); c.width = w; c.height = h; const ctx = c.getContext('2d');
-    ctx.fillStyle = pal[2]; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = wb.latar; ctx.fillRect(0, 0, w, h);
     ctx.fillStyle = hexKeRgba(pal[1], 0.18); ctx.beginPath(); ctx.arc(w * 0.95, h * 0.04, w * 0.3, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = hexKeRgba(pal[0], 0.25); ctx.lineWidth = Math.max(2, w * 0.003); ctx.strokeRect(w * 0.05, h * 0.035, w * 0.9, h * 0.93);
-    const tepi = w * 0.12; let y = h * 0.1; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillStyle = pal[0];
-    const tg = b.tagline || ''; if (tg) { const f = pasTeks(ctx, tg, `{u}px "${ge.sampul.font_judul}", Georgia, serif`, w - 2 * tepi, Math.round(w * 0.06), 3, Math.round(w * 0.035)); f.baris.forEach((x) => { ctx.font = `${f.u}px "${ge.sampul.font_judul}", Georgia, serif`; ctx.fillText(x, w / 2, y); y += f.u * 1.15; }); y += h * 0.03; }
-    const orn = await E.ornamen(p, Math.round(w * 0.3)); ctx.drawImage(orn, (w - orn.width) / 2, y); y += orn.height + h * 0.03;
+    ctx.strokeStyle = hexKeRgba(wb.teks, 0.25); ctx.lineWidth = Math.max(2, w * 0.003); ctx.strokeRect(w * 0.05, h * 0.035, w * 0.9, h * 0.93);
+    const tepi = w * 0.12; let y = h * 0.1; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillStyle = wb.teks;
+    const tg = b.tagline || ''; if (tg) { const f = pasTeks(ctx, tg, `{u}px "${fJ}", Georgia, serif`, w - 2 * tepi, Math.round(w * 0.06), 3, Math.round(w * 0.035)); f.baris.forEach((x) => { ctx.font = `${f.u}px "${fJ}", Georgia, serif`; ctx.fillText(x, w / 2, y); y += f.u * 1.15; }); y += h * 0.03; }
+    const orn = await E.ornamen(p, Math.round(w * 0.3), { warna: wb.teks }); ctx.drawImage(orn, (w - orn.width) / 2, y); y += orn.height + h * 0.03;
     const blurb = b.blurb_panjang || k.logline; ctx.textAlign = 'left';
     let f = pasTeks(ctx, blurb, `{u}px "${ge.sampul.font_sub}", Georgia, serif`, w - 2 * tepi, Math.round(w * 0.032), 40, Math.round(w * 0.022));
     while (f.baris.length * f.u * 1.5 > h * 0.42 && f.u > w * 0.022) f = pasTeks(ctx, blurb, `{u}px "${ge.sampul.font_sub}", Georgia, serif`, w - 2 * tepi, Math.floor(f.u * 0.93), 40, Math.round(w * 0.022));
@@ -396,9 +423,9 @@ ${gaya('Kecil', 'Teks Kecil', '<w:spacing w:after="160"/><w:ind w:firstLine="0"/
     // bawah: sampul mini + identitas
     const sw = w * 0.2, sh = sw * 1.6, sx = tepi, sy = h * 0.93 - sh - h * 0.03;
     const sp = await E.gambarSampul(p, 640, 1024); ctx.shadowColor = 'rgba(0,0,0,.4)'; ctx.shadowBlur = 24; ctx.drawImage(sp, sx, sy, sw, sh); ctx.shadowBlur = 0;
-    const mono = await E.monogram(p, Math.round(w * 0.12), { terang: true }); const kx = sx + sw + w * 0.06; let ky = sy + sh * 0.3;
+    const mono = await E.monogram(p, Math.round(w * 0.12), { warna: wb.teks }); const kx = sx + sw + w * 0.06; let ky = sy + sh * 0.3;
     ctx.drawImage(mono, kx, ky); ky += mono.height + h * 0.015;
-    ctx.fillStyle = pal[0]; ctx.textBaseline = 'top';
+    ctx.fillStyle = wb.teks; ctx.textBaseline = 'top';
     [[`600 ${Math.round(w * 0.036)}px "${ge.sampul.font_sub}"`, dna.pen_name], [`${Math.round(w * 0.026)}px "${ge.sampul.font_sub}"`, dna.handle]].forEach(([fn, t]) => { if (!t) return; ctx.font = fn + ', Georgia, serif'; ctx.fillText(t, kx, ky); ky += parseInt(fn.match(/(\d+)px/)[1], 10) * 1.45; });
     return c;
   };
@@ -510,7 +537,7 @@ ${gaya('Kecil', 'Teks Kecil', '<w:spacing w:after="160"/><w:ind w:firstLine="0"/
   };
 
   E.mockup = async (p, ukuran) => {
-    const ge = NV.genreEfektif(p).sampul; const pal = ge.palet; const W = ukuran || 1600;
+    const ge = NV.genreEfektif(p).sampul; const pal = E.palet(p); const W = ukuran || 1600;
     const c = document.createElement('canvas'); c.width = W; c.height = W; const ctx = c.getContext('2d');
     const g = ctx.createLinearGradient(0, 0, W, W); g.addColorStop(0, pal[0]); g.addColorStop(1, hexKeRgba(pal[3], 0.6)); ctx.fillStyle = g; ctx.fillRect(0, 0, W, W);
     const ph = W * 0.82, pw = ph * 0.49; const x = (W - pw) / 2, y = (W - ph) / 2; const r = pw * 0.12;

@@ -411,7 +411,7 @@
   // KATALOG VARIASI (anti-kemiripan antarkarya). Benih dipilih dari sini.
   // ------------------------------------------------------------------------
   const KATALOG = {
-    versi: '1.1',
+    versi: '1.2',
     mekanisme_uang: [
       { id: 'warisan_rumah', label: 'Warisan rumah/tanah yang diperebutkan atau ternyata bermasalah', kunci: ['warisan', 'ahli waris', 'pembagian harta'] },
       { id: 'sertifikat_digadai', label: 'Sertifikat rumah digadaikan diam-diam', kunci: ['sertifikat', 'digadaikan', 'agunan', 'jaminan pinjaman'] },
@@ -459,14 +459,84 @@
       { id: 'mantan_klien', label: 'Pelanggan setia dan pemilik usaha kecil' }, { id: 'kesempatan_kedua', label: 'Kesempatan kedua setelah perpisahan' }
     ],
     profesi: ['staf kantor pemasaran', 'desainer grafis', 'barista', 'pemilik toko kue', 'guru SD', 'dosen muda', 'perawat', 'apoteker', 'arsitek', 'editor buku', 'penerjemah', 'fotografer', 'perencana acara pernikahan', 'admin media sosial', 'programmer', 'dokter hewan', 'pustakawan', 'penyiar radio', 'staf HRD', 'pemilik toko bunga', 'koki restoran', 'jurnalis', 'pemilik kafe', 'penata rias', 'pegawai bank', 'akuntan', 'mahasiswa tingkat akhir', 'pengajar les musik', 'pemandu museum', 'konsultan interior'],
-    jenis_latar: ['kantor di kota besar', 'kafe dan sekitarnya', 'kompleks perumahan', 'rumah kos atau apartemen sederhana', 'kampus', 'toko kecil di pusat kota', 'kota kecil yang tenang', 'kota wisata', 'acara keluarga atau pernikahan', 'rumah sakit atau klinik', 'sekolah', 'gang padat di kota besar', 'kota pesisir']
-  };
+    jenis_latar: ['kantor di kota besar', 'kafe dan sekitarnya', 'kompleks perumahan', 'rumah kos atau apartemen sederhana', 'kampus', 'toko kecil di pusat kota', 'kota kecil yang tenang', 'kota wisata', 'acara keluarga atau pernikahan', 'rumah sakit atau klinik', 'sekolah', 'gang padat di kota besar', 'kota pesisir'],
+
+    // Variasi sampul (v1.4): komposisi, gaya, cahaya, sudut kamera, dan palet warna
+    sampul: {
+      komposisi: [
+        { id: 'dua_dari_belakang', label: 'Dua sosok dari belakang', prompt: 'dua sosok dewasa berpakaian sopan terlihat dari belakang, berjalan atau berdiri berdampingan tanpa bersentuhan', sudut: ['sejajar_mata', 'jauh', 'dari_bawah'] },
+        { id: 'satu_di_jendela', label: 'Satu sosok di balik jendela', prompt: 'satu sosok dilihat dari luar jendela, sebagian tertutup bingkai dan pantulan kaca', sudut: ['sejajar_mata', 'dekat'] },
+        { id: 'benda_berpasangan', label: 'Close-up benda berpasangan', prompt: 'close-up dua benda berpasangan yang mewakili kedua tokoh, tanpa sosok manusia', sudut: ['dekat', 'dari_atas', 'sejajar_mata'] },
+        { id: 'benda_tunggal', label: 'Satu benda simbolik', prompt: 'satu benda simbolik sebagai pusat perhatian, ditata seperti foto still life', sudut: ['dekat', 'sejajar_mata', 'miring'] },
+        { id: 'pemandangan_luas', label: 'Pemandangan luas, sosok kecil', prompt: 'pemandangan luas dengan satu atau dua sosok sangat kecil di dalamnya', sudut: ['jauh', 'dari_bawah', 'dari_atas'] },
+        { id: 'tampak_atas_meja', label: 'Tampak atas meja', prompt: 'tampak dari atas sebuah meja berisi benda-benda kecil yang bercerita', sudut: ['dari_atas'] },
+        { id: 'bingkai_pintu', label: 'Bingkai pintu/lorong', prompt: 'adegan dilihat melalui bingkai pintu atau lorong, memberi kesan mengintip ke dunia cerita', sudut: ['sejajar_mata'] },
+        { id: 'siluet_hujan', label: 'Siluet di bawah hujan', prompt: 'siluet di bawah hujan dengan pantulan cahaya di jalan basah', sudut: ['jauh', 'sejajar_mata', 'dari_bawah'] },
+        { id: 'dua_sisi_terpisah', label: 'Dua sisi terpisah', prompt: 'komposisi terbelah dua: dua tokoh di dua sisi gambar yang dipisahkan oleh elemen latar (jalan, jendela, rak), saling tidak melihat', sudut: ['sejajar_mata', 'jauh'] },
+        { id: 'tangan_dan_benda', label: 'Tangan memegang benda', prompt: 'close-up tangan yang memegang benda penting dalam cerita, tanpa wajah', sudut: ['dekat', 'dari_atas'] },
+        { id: 'bayangan_panjang', label: 'Bayangan panjang', prompt: 'bayangan panjang dua sosok yang jatuh di lantai atau trotoar, sosoknya sendiri di luar bingkai', sudut: ['dari_atas', 'miring'] },
+        { id: 'pola_dekoratif', label: 'Pola dekoratif simbolik', prompt: 'ilustrasi dekoratif berpola dengan benda-benda simbolik cerita yang disusun berulang dan rapi', sudut: ['sejajar_mata'] },
+        { id: 'jendela_kendaraan', label: 'Dari dalam kendaraan', prompt: 'pemandangan kota dilihat dari dalam bus, kereta, atau mobil, dengan satu sosok dari samping atau belakang', sudut: ['sejajar_mata', 'dekat'] },
+        { id: 'rak_dan_ruang', label: 'Interior yang hidup', prompt: 'interior ruang yang penuh detail (kafe, kamar, toko, kantor) dengan sosok kecil sedang beraktivitas', sudut: ['sejajar_mata', 'jauh', 'miring'] },
+        { id: 'langit_dominan', label: 'Langit dominan', prompt: 'langit yang mendominasi dua pertiga gambar, dengan siluet kota atau atap di bagian bawah', sudut: ['dari_bawah', 'jauh'] }
+      ],
+      gaya: [
+        { id: 'flat_pastel', label: 'Flat modern pastel', prompt: 'ilustrasi flat modern dengan warna pastel dan bentuk sederhana' },
+        { id: 'cat_air', label: 'Cat air', prompt: 'lukisan cat air dengan tekstur kertas dan sapuan warna yang lembut meresap' },
+        { id: 'digital_lembut', label: 'Lukisan digital lembut', prompt: 'lukisan digital semi-realistis yang lembut dengan cahaya atmosferik' },
+        { id: 'garis_blok', label: 'Garis tegas + blok warna', prompt: 'ilustrasi garis tinta tegas dengan blok warna rata, nuansa editorial' },
+        { id: 'kolase_kertas', label: 'Kolase kertas', prompt: 'kolase potongan kertas berlapis dengan bayangan tipis, tampak buatan tangan' },
+        { id: 'risograph', label: 'Risograph', prompt: 'gaya cetak risograph dengan dua atau tiga warna, butiran halus, dan sedikit pergeseran warna' },
+        { id: 'gouache', label: 'Gouache', prompt: 'lukisan gouache dengan warna padat, tekstur kuas terlihat, nuansa buku cerita modern' },
+        { id: 'minimalis_geometris', label: 'Minimalis geometris', prompt: 'ilustrasi minimalis geometris dengan bentuk dasar dan ruang negatif yang luas' },
+        { id: 'pensil_warna', label: 'Pensil warna', prompt: 'gambar pensil warna dengan arsiran halus dan nuansa hangat seperti jurnal pribadi' },
+        { id: 'cukil_kayu', label: 'Cukil kayu modern', prompt: 'gaya cukil kayu/linocut modern dengan garis kontras dan tekstur cetak' },
+        { id: 'anime_lembut', label: 'Ilustrasi lembut ala slice-of-life', prompt: 'ilustrasi lembut bergaya slice-of-life dengan detail latar yang kaya dan cahaya hangat, tanpa wajah close-up' },
+        { id: 'isometrik', label: 'Isometrik mungil', prompt: 'ilustrasi isometrik mungil seperti diorama, penuh detail kecil' },
+        { id: 'siluet_grafis', label: 'Siluet grafis', prompt: 'ilustrasi siluet grafis dengan gradasi langit dan bentuk hitam/gelap yang rapi' }
+      ],
+      cahaya: [
+        { id: 'golden_hour', label: 'Sore keemasan', prompt: 'cahaya sore keemasan yang hangat' }, { id: 'pagi_berkabut', label: 'Pagi berkabut', prompt: 'pagi berkabut dengan cahaya pucat dan lembut' },
+        { id: 'hujan_malam', label: 'Hujan malam', prompt: 'malam berhujan dengan pantulan lampu' }, { id: 'lampu_kota', label: 'Lampu kota', prompt: 'malam cerah dengan lampu kota dan jendela yang menyala' },
+        { id: 'mendung_teduh', label: 'Mendung teduh', prompt: 'siang mendung yang teduh dan tenang' }, { id: 'siang_cerah', label: 'Siang cerah', prompt: 'siang cerah dengan bayangan tegas dan warna segar' },
+        { id: 'biru_senja', label: 'Senja kebiruan', prompt: 'senja kebiruan setelah matahari terbenam' }, { id: 'lampu_dalam', label: 'Lampu dalam ruangan', prompt: 'cahaya lampu dalam ruangan yang hangat, kontras dengan luar yang gelap' },
+        { id: 'fajar', label: 'Fajar', prompt: 'cahaya fajar merah muda dan jingga yang tipis' }, { id: 'kilau_jendela', label: 'Cahaya dari jendela', prompt: 'berkas cahaya matahari yang masuk dari jendela' }
+      ],
+      sudut: [
+        { id: 'sejajar_mata', label: 'Sejajar mata', prompt: 'sudut pandang sejajar mata' }, { id: 'dari_bawah', label: 'Dari bawah', prompt: 'sudut pandang sedikit dari bawah, terasa lapang' },
+        { id: 'dari_atas', label: 'Dari atas', prompt: 'sudut pandang dari atas (bird view)' }, { id: 'jauh', label: 'Jarak jauh', prompt: 'bidikan jarak jauh' },
+        { id: 'dekat', label: 'Jarak dekat', prompt: 'bidikan jarak dekat yang intim namun sopan' }, { id: 'miring', label: 'Sedikit miring', prompt: 'komposisi sedikit miring yang dinamis' }
+      ]
+    },
+    // Palet: [terang, aksen, gelap, aksen kedua]
+    palet: [
+      { id: 'senja_jingga', label: 'Senja jingga', warna: ['#FBF1E6', '#E07A5F', '#3D405B', '#F2CC8F'] },
+      { id: 'hijau_sage', label: 'Hijau sage', warna: ['#F1F5EE', '#8FB996', '#2F4A3A', '#E9C46A'] },
+      { id: 'biru_hujan', label: 'Biru hujan', warna: ['#EEF3F8', '#5B8DB8', '#1F3247', '#F4A259'] },
+      { id: 'merah_bata', label: 'Merah bata', warna: ['#FAF0EB', '#C0583D', '#4A2A22', '#E8B04B'] },
+      { id: 'lavender', label: 'Lavender', warna: ['#F5F1FA', '#9D86C9', '#3B2F55', '#F2B5A7'] },
+      { id: 'teal_laut', label: 'Teal laut', warna: ['#EAF6F5', '#2A9D8F', '#16363A', '#F4A261'] },
+      { id: 'mawar_debu', label: 'Mawar debu', warna: ['#FBF0F1', '#D48A99', '#4E2E3A', '#B8C5A6'] },
+      { id: 'kopi_susu', label: 'Kopi susu', warna: ['#F6EFE7', '#A9744F', '#3B2A20', '#D9B48F'] },
+      { id: 'malam_kota', label: 'Malam kota', warna: ['#EDEFF7', '#F2B134', '#1B1F3B', '#6C7AA8'] },
+      { id: 'mustard', label: 'Mustard', warna: ['#FDF7E7', '#D9A421', '#2E2A24', '#5E8C61'] },
+      { id: 'peach', label: 'Peach', warna: ['#FFF3EE', '#F28C7C', '#5A3A45', '#8CC5C2'] },
+      { id: 'hutan_tua', label: 'Hutan tua', warna: ['#F0F3EE', '#4F7942', '#1E2B1E', '#D8A47F'] },
+      { id: 'monokrom_emas', label: 'Monokrom emas', warna: ['#F4F4F2', '#C9A227', '#232323', '#8A8A85'] },
+      { id: 'navy_emas', label: 'Navy emas', warna: ['#F5F2EA', '#C9A227', '#14213D', '#7D8FA9'] },
+      { id: 'plum', label: 'Plum', warna: ['#F7EFF3', '#8E4162', '#2B1B2E', '#E3B23C'] },
+      { id: 'mint', label: 'Mint', warna: ['#F4FBF7', '#6CC5A1', '#24453A', '#F7B267'] },
+      { id: 'terakota_biru', label: 'Terakota biru', warna: ['#FBF3EC', '#D2694A', '#264653', '#9CC5D3'] },
+      { id: 'ceri', label: 'Ceri', warna: ['#FFF2F2', '#C8344B', '#3A1C24', '#F3C969'] },
+      { id: 'langit_pucat', label: 'Langit pucat', warna: ['#F3F8FC', '#7FB3D5', '#2C3E50', '#F5CBA7'] },
+      { id: 'zaitun', label: 'Zaitun', warna: ['#F6F5EC', '#8A8C3C', '#33341D', '#D98F4E'] }
+    ],  };
 
   // ------------------------------------------------------------------------
   // KONFIGURASI UMUM
   // ------------------------------------------------------------------------
   const KONFIG = {
-    versi_aplikasi: '1.3.2',
+    versi_aplikasi: '1.4.0',
     versi_prompt: 'P1.3',
     bawaan_proyek: { target_bab: 12, kata_per_bab: 2000, tingkat_dramatisasi: 3, bahasa: 'id', bobot_sekunder: 0.3 },
     batas_percobaan: 2, // maksimal perbaikan per tahap sebelum MACET

@@ -4,6 +4,8 @@ from playwright.sync_api import sync_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FX = json.load(open(os.path.join(ROOT, 'tests', 'fixtures.json')))
+def NVkontras(wb):
+    h = wb['teks'].lstrip('#'); r, g, b = [int(h[i:i+2], 16) for i in (0, 2, 4)]; return (r + g + b) < 300
 OUT = '/tmp/novela_out'; os.makedirs(OUT, exist_ok=True)
 srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8765', '--directory', ROOT], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 time.sleep(1)
@@ -59,6 +61,15 @@ try:
         pg.click('[data-aksi=tab][data-t=kelengkapan]'); pg.wait_for_selector('#tempel-blurb')
         pg.fill('#tempel-blurb', FX['blurb']); pg.click('[data-aksi=tempel][data-key=blurb]'); pg.wait_for_selector('[data-aksi=kunci][data-key=blurb]'); pg.click('[data-aksi=kunci][data-key=blurb]')
         pg.wait_for_selector('[data-aksi=finalSampul]')
+        # konsep visual sampul: varian, palet, prompt
+        p0 = pg.input_value('#prompt-sampul'); assert 'KONSEP VISUAL' in p0
+        pg.click('[data-aksi=varianSampul]'); pg.wait_for_selector('[data-aksi=pakaiVarian]'); assert pg.locator('[data-aksi=pakaiVarian]').count() == 3
+        pg.click('[data-aksi=pakaiVarian][data-i="1"]'); time.sleep(.4)
+        pg.select_option('select[data-ks=palet]', 'plum'); time.sleep(.5)
+        assert '#8E4162' in pg.input_value('#prompt-sampul'), 'palet harus masuk prompt'
+        pg.select_option('select[data-ks=gaya]', 'risograph'); time.sleep(.4); assert 'risograph' in pg.input_value('#prompt-sampul')
+        pg.click('[data-aksi=modeSampul][value=tipografi]'); time.sleep(.5)
+        pg.wait_for_selector('[data-aksi=finalSampul]')
         # tata letak judul: font, ukuran, posisi, seret
         pg.select_option('#tata-font', 'Abril Fatface'); time.sleep(.3); pg.select_option('#tata-posisi', '0.66'); time.sleep(.3)
         pg.fill('#tata-ukuran', '1.2'); pg.dispatch_event('#tata-ukuran', 'input'); time.sleep(.4)
@@ -70,7 +81,12 @@ try:
         pg.click('[data-aksi=pratinjauPromo]'); time.sleep(1)
         pg.fill('#persembahan', 'Untuk Ibu, yang selalu menghitung dengan sabar.'); pg.click('[data-aksi=simpanPersembahan]')
         pg.click('[data-aksi=pratinjauBelakang]'); time.sleep(1)
+        # warna sampul belakang: latar terang -> teks otomatis gelap
+        pg.uncheck('#bl-oto'); pg.fill('#bl-latar', '#f5f2ea'); pg.dispatch_event('#bl-latar', 'change'); time.sleep(.8)
+        wb = pg.evaluate('async () => { const all = await NVStore.semuaProyek(); return NVEkspor.warnaBelakang(all.find(x => x.sampul && x.sampul.warna_belakang)); }')
+        assert wb['latar'].lower() == '#f5f2ea' and NVkontras(wb), wb
         pg.screenshot(path=OUT + '/04-kelengkapan.png', full_page=True)
+        pg.locator('#pratinjau-belakang').screenshot(path=OUT + '/04b-belakang-terang.png')
         # PROMOSI
         pg.click('[data-aksi=tab][data-t=promosi]'); pg.wait_for_selector('#tempel-promosi')
         pg.fill('#tempel-promosi', FX['promosi']); pg.click('[data-aksi=tempel][data-key=promosi]'); pg.wait_for_selector('[data-aksi=kunci][data-key=promosi]'); pg.click('[data-aksi=kunci][data-key=promosi]')

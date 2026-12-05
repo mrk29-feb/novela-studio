@@ -150,3 +150,8 @@ Ringkasan perubahan terhadap bagian di atas; rincian ada di CHANGELOG.
 - Kode isu baru: `poros_romance`, `tidak_relatable` (`KONFIG.dunia_khusus`, dikecualikan bila kata itu ada di arah rasa).
 - `NV.minSimpulUang`: lapisan = 2; inti = max(3, N/3). Aspek kritik konsep `simpul_uang` → `poros_genre` pada lapisan.
 - Riset: `angle.peran` (aman/variasi/berani, ketiganya berbeda), `angle.dinamika`, `angle.lapisan_uang`; mekanisme uang hanya wajib dan dibandingkan bila inti.
+
+## 17. Perubahan v1.4 (5 Desember 2026)
+- `KATALOG.sampul` {komposisi (dengan sudut yang cocok), gaya, cahaya, sudut} dan `KATALOG.palet` ([terang, aksen, gelap, aksen2]).
+- `p.sampul.konsep` {gaya, komposisi, cahaya, sudut, palet, simbol}; `NV.acakKonsepSampul`, `NV.variasiSampul(p, 3)`, `NV.kandidatSimbol`, `NV.promptSampul(p, konsep?)`. Sidik arsip memuat `sampul` (karya lama ditebak dari gaya bawaan genre).
+- `NVEkspor.palet(p)`, `rasioKontras`, `warnaTerbaca` (WCAG), `warnaBelakang(p)`; `p.sampul.warna_belakang`, `warna_teks_belakang`, `warna_pena` (opsional).

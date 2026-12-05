@@ -83,3 +83,6 @@ code{background:#f1ede6;padding:1px 5px;border-radius:4px}
 .modal-kepala{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .angle-daftar{display:grid;gap:10px}.kartu.angle{display:block;cursor:pointer;padding:10px 12px}
 .pratinjau.seret{cursor:move;touch-action:none;user-select:none}
+
+/* v1.4: palet */
+.swatch{display:inline-flex;gap:2px;vertical-align:middle;margin-left:6px}.swatch i{display:inline-block;width:16px;height:16px;border-radius:3px;border:1px solid rgba(0,0,0,.15)}
