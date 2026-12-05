@@ -47,18 +47,27 @@
   // ======================================================================
   const RE_PENANDA = /^[ \t]*={3,}[ \t]*([A-Z_]+)(?:[ \t]+([0-9]+|BONUS))?[ \t]*={3,}[ \t]*$/gm;
   NV.buangPagar = (s) => NV.norm(s).split('\n').filter((b) => !/^\s*```[a-zA-Z]*\s*$/.test(b)).join('\n');
+  // Rapikan penanda yang "rusak" saat disalin dari antarmuka chat: di-escape (\=), ditebalkan (**...**),
+  // dijadikan judul (# ...), huruf kecil, tanda = lebar penuh, atau menempel di baris yang sama dengan isi.
+  NV.rapikanPenanda = (s) => {
+    let t = NV.norm(s).replace(/＝/g, '=').replace(/[\ue000-\uf8ff]/g, '');
+    t = t.replace(/\\=/g, '=').replace(/\\_/g, '_');
+    const RE = /[*_`#> \t]*={3,}[ \t]*([A-Za-z_]+)(?:[ \t]+([0-9]+|BONUS|bonus))?[ \t]*={3,}[*_` \t]*/g;
+    t = t.replace(RE, (m, nama, arg) => `\n===${nama.toUpperCase()}${arg ? ' ' + arg.toUpperCase() : ''}===\n`);
+    return t.replace(/\n{3,}/g, '\n\n');
+  };
 
   /** @returns {{ok:boolean, bagian:Object, urutan:string[], isu:Array}} */
-  NV.uraiJawaban = (mentah, wajib) => {
-    const isu = [];
-    const teks = NV.buangPagar(mentah).trim();
+  NV.uraiJawaban = (mentah, wajib, opsi) => {
+    const isu = []; opsi = opsi || {};
+    const teks = NV.buangPagar(NV.rapikanPenanda(mentah)).trim();
     if (!teks) return { ok: false, bagian: {}, urutan: [], isu: [NV.isu('GAGAL', 'kosong', 'Jawaban kosong. Tempel seluruh jawaban AI.')] };
     const temu = [];
     let m; RE_PENANDA.lastIndex = 0;
     while ((m = RE_PENANDA.exec(teks))) temu.push({ nama: m[1], arg: m[2] || null, mulai: m.index, isiMulai: m.index + m[0].length });
     if (!temu.length) return { ok: false, bagian: {}, urutan: [], isu: [NV.isu('GAGAL', 'format', 'Tidak ditemukan penanda ===...=== sama sekali. AI tidak mengikuti format jawaban.')] };
     const sebelum = teks.slice(0, temu[0].mulai).trim();
-    if (sebelum) isu.push(NV.isu('GAGAL', 'teks_luar', 'Ada teks di luar format (sebelum penanda pertama).', NV.potong(sebelum, 25)));
+    if (sebelum) isu.push(NV.isu(opsi.longgar ? 'PERINGATAN' : 'GAGAL', 'teks_luar', 'Ada teks di luar format (sebelum penanda pertama).', NV.potong(sebelum, 25)));
     const bagian = {}; const urutan = [];
     temu.forEach((t, i) => {
       const akhir = i + 1 < temu.length ? temu[i + 1].mulai : teks.length;
@@ -68,8 +77,8 @@
       urutan.push(t.nama);
     });
     if (bagian.GALAT) isu.push(NV.isu('GAGAL', 'galat_ai', 'AI melaporkan GALAT: ' + NV.potong(bagian.GALAT.isi, 60)));
-    if (!bagian.SELESAI) isu.push(NV.isu('GAGAL', 'terpotong', 'Penanda ===SELESAI=== tidak ada. Jawaban AI kemungkinan terpotong. Minta AI melanjutkan/mengulang utuh.'));
-    else if (bagian.SELESAI.isi.trim()) isu.push(NV.isu('GAGAL', 'teks_luar', 'Ada teks setelah ===SELESAI===.', NV.potong(bagian.SELESAI.isi, 25)));
+    if (!bagian.SELESAI) isu.push(NV.isu(opsi.longgar ? 'PERINGATAN' : 'GAGAL', 'terpotong', 'Penanda ===SELESAI=== tidak ada. Jawaban AI kemungkinan terpotong. Minta AI melanjutkan/mengulang utuh.'));
+    else if (bagian.SELESAI.isi.trim()) isu.push(NV.isu(opsi.longgar ? 'PERINGATAN' : 'GAGAL', 'teks_luar', 'Ada teks setelah ===SELESAI===.', NV.potong(bagian.SELESAI.isi, 25)));
     (wajib || []).forEach((w) => { if (!bagian[w]) isu.push(NV.isu('GAGAL', 'bagian_hilang', `Bagian ===${w}=== tidak ada.`)); });
     const diizinkan = new Set([...(wajib || []), 'SELESAI', 'GALAT']);
     urutan.forEach((u) => { if (!diizinkan.has(u)) isu.push(NV.isu('GAGAL', 'bagian_asing', `Bagian tak dikenal: ===${u}===.`)); });
@@ -628,7 +637,8 @@ ${ars ? `\n[KARYA byLia SEBELUMNYA: ANGLE WAJIB BERBEDA]\n${ars}\nJangan memakai
 ${misteri ? `- jenis_teka_teki: ${kat.jenis_teka_teki.map((m) => `${m.id} (${m.label})`).join('; ')}` : '- jenis_teka_teki: isi "" (genre ini tanpa teka-teki)'}
 
 [ATURAN JAWABAN]
-- Jawab HANYA dengan format di bawah, tanpa salam, penjelasan, catatan kaki, atau sitasi di luar JSON. Jangan bungkus dengan \`\`\`.
+- Tulis SELURUH jawaban di dalam SATU blok kode (\`\`\`), dimulai baris ===RISET=== dan diakhiri baris ===SELESAI===, supaya penulis bisa menyalinnya utuh dengan tombol salin blok kode. Jangan menulis apa pun di luar blok kode itu.
+- Jika kamu memakai mode riset mendalam yang menghasilkan laporan, laporan boleh ada, tetapi AKHIRI dengan blok kode berformat di bawah.
 - JSON valid dengan kutip lurus ". Tautan ditulis lengkap (https://...), satu tautan per isian, tanpa format markdown.
 - Jangan memakai tanda pisah panjang (—) atau en dash (–).
 - Batas panjang (hitungan kata): pembaca_sasaran 8-40; pembanding.judul maks 10; alasan 8-40; tren.tren 2-30; tren.bukti 8-40; jenuh maks 20 per butir; angle.nama maks 6; premis 15-50; profesi_protagonis maks 6; latar maks 12; keunikan 8-40; arahan 15-60.
@@ -638,10 +648,42 @@ ${misteri ? `- jenis_teka_teki: ${kat.jenis_teka_teki.map((m) => `${m.id} (${m.l
 {"pembaca_sasaran":"...","pembanding":[{"judul":"...","penulis":"...","platform":"...","alasan":"...","tautan":"https://..."}],"tren":[{"tren":"...","bukti":"...","tautan":"https://...","tanggal":"${bulan}"}],"jenuh":["..."],"angle":[{"nama":"...","premis":"...","profesi_protagonis":"...","mekanisme_uang":"${kat.mekanisme_uang[0].id}","jenis_latar":"${kat.jenis_latar[0]}","latar":"...","jenis_teka_teki":"${misteri ? kat.jenis_teka_teki[0].id : ''}","trope":["${trope[0] ? trope[0].id : ''}"],"keunikan":"...","arahan":"..."}]}
 ===SELESAI===`;
   };
+  // Bersihkan artefak antarmuka chat: penanda sitasi, tautan markdown [teks](url), <url>
+  NV.bersihkanSitasi = (s) => String(s).replace(/[\ue000-\uf8ff]/g, '').replace(/【[^】]*】/g, '').replace(/\bcite(?:turn\d+\w*)+/g, '').replace(/\[([^\[\]\n]*)\]\((https?:\/\/[^)\s]+)\)/g, '$2').replace(/<(https?:\/\/[^>\s]+)>/g, '$1');
+  // Ambil objek JSON terluar yang memuat kunci tertentu (bila AI tidak memakai penanda)
+  NV.cariObjekJSON = (teks, kunci) => {
+    const t = NV.buangPagar(teks); let i = t.indexOf('{');
+    while (i >= 0) {
+      let d = 0, str = false, esc = false;
+      for (let j = i; j < t.length; j++) {
+        const c = t[j];
+        if (str) { if (esc) esc = false; else if (c === '\\') esc = true; else if (c === '"') str = false; continue; }
+        if (c === '"') str = true; else if (c === '{') d++; else if (c === '}') { d--; if (d === 0) { const pot = t.slice(i, j + 1); if (pot.includes(`"${kunci}"`)) { try { return JSON.parse(pot); } catch (e) { /* lanjut */ } } break; } }
+      }
+      i = t.indexOf('{', i + 1);
+    }
+    return null;
+  };
+  // Pesan lanjutan bila AI menjawab dalam bentuk laporan biasa: minta ubah ke format baku
+  NV.promptRisetFormat = (PAKET, input, arsip, acuan) => {
+    const full = NV.promptRiset(PAKET, input, arsip, acuan); const i = full.indexOf('[PILIHAN YANG SAH');
+    return `Terima kasih. Sekarang ubah SELURUH hasil risetmu di atas menjadi data terstruktur sesuai aturan di bawah. Jangan menambah penjelasan. Pakai hanya judul, tren, dan tautan yang memang sudah kamu temukan; bila ada isian yang kurang, telusuri lagi seperlunya.\n\n${full.slice(i)}`;
+  };
   NV.validasiRiset = (PAKET, input, mentah, arsip, sekarang) => {
-    const u = NV.uraiJawaban(mentah, ['RISET']); let isu = [...u.isu]; let r = null;
+    const bersih = NV.bersihkanSitasi(mentah);
+    const u = NV.uraiJawaban(bersih, ['RISET'], { longgar: true }); let isu = []; let r = null;
     if (u.bagian.RISET) {
-      const j = NV.uraiJSON(u.bagian.RISET.isi, 'RISET'); isu = isu.concat(j.isu); r = j.nilai;
+      isu = [...u.isu];
+      let j = NV.uraiJSON(u.bagian.RISET.isi, 'RISET');
+      if (!j.nilai) { const o = NV.cariObjekJSON(u.bagian.RISET.isi, 'angle'); if (o) j = { nilai: o, isu: [] }; }
+      j.isu.forEach((x) => { if (x.kode === 'json_kotor') x.tingkat = 'PERINGATAN'; });
+      isu = isu.concat(j.isu); r = j.nilai;
+    } else {
+      r = NV.cariObjekJSON(bersih, 'angle');
+      if (r) isu.push(NV.isu('PERINGATAN', 'format', 'Penanda ===RISET=== tidak ditemukan, tetapi data JSON riset berhasil diambil dari jawaban.'));
+      else isu = [...u.isu, NV.isu('GAGAL', 'format_riset', 'Data riset (JSON berisi "angle") tidak ditemukan. Salin prompt "Ubah ke format" lalu kirim ke chat yang sama, kemudian tempel jawabannya di sini.')];
+    }
+    {
       if (r) {
         const o = NV.perbaikiObjek(r); r = o.nilai;
         NV.cekSkema(r, NV.skemaRiset(PAKET, input), 'riset', isu);

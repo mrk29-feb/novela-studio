@@ -1,5 +1,10 @@
 # Changelog — Novela Studio byLia
 
+## v1.2.1 (2026-12-05)
+- Riset pasar tidak lagi macet di "Tidak ditemukan penanda": penanda yang rusak saat disalin dari ChatGPT/Gemini/Claude (di-escape `\=`, ditebalkan, dijadikan judul, huruf kecil, menempel satu baris) dirapikan otomatis untuk semua tahap.
+- Riset: bila penanda tetap tidak ada, data JSON berisi "angle" diambil langsung dari jawaban; teks di luar format hanya peringatan; sitasi chat dan tautan markdown dibersihkan.
+- Prompt riset meminta jawaban di dalam satu blok kode (salin dengan tombol Copy), plus tombol baru "Ubah ke format" untuk pesan lanjutan bila AI menjawab berupa laporan.
+
 ## v1.2.0 (2026-12-05)
 Berdasarkan uji novel kedua: Gemini mengulang cerita dan tokoh novel pertama.
 

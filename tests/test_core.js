@@ -193,5 +193,21 @@ uji('prompt riset memuat pilihan sah & arsip', () => { const t = NV.promptRiset(
 uji('jawaban riset sah lolos & bisa diterapkan', () => { const r = NV.validasiRiset(PAKET, inpR, jawabR(risetSah), arsipLama, '2026-12-05'); assert.deepStrictEqual(kodeGagal(r.isu), []); const st = NV.setelanDariRiset(r.riset, 1); assert.strictEqual(st.benih.mekanisme_uang, 'warisan_rumah'); assert.strictEqual(st.pembanding[0], 'Judul A (KaryaKarsa)'); });
 uji('riset: tautan tidak sah & mekanisme arsip ditolak', () => { const x = JSON.parse(JSON.stringify(risetSah)); x.pembanding[0].tautan = 'karyakarsa.com/a'; x.angle[0].mekanisme_uang = 'selisih_kas_usaha'; const kode = kodeGagal(NV.validasiRiset(PAKET, inpR, jawabR(x), arsipLama, '2026-12-05').isu); assert.ok(kode.includes('skema') && kode.includes('mirip_mekanisme'), kode); });
 uji('riset: angle kembar ditolak', () => { const x = JSON.parse(JSON.stringify(risetSah)); x.angle[2].mekanisme_uang = 'arisan_macet'; assert.ok(kodeGagal(NV.validasiRiset(PAKET, inpR, jawabR(x), [], '2026-12-05').isu).includes('riset_angle')); });
+uji('riset: penanda rusak dari antarmuka chat tetap terbaca', () => {
+  const j = JSON.stringify(risetSah);
+  const variasi = [
+    `Berikut hasilnya:\n\`\`\`\n===RISET===\n${j}\n===SELESAI===\n\`\`\`\nSemoga membantu!`,
+    `\\=\\=\\=RISET\\=\\=\\=\n${j}\n\\=\\=\\=SELESAI\\=\\=\\=`,
+    `**===RISET===**\n${j}\n**===SELESAI===**`,
+    `===RISET=== ${j} ===SELESAI===`,
+    `### ===riset===\n${j}\n### ===selesai===`,
+    `Laporan panjang tanpa penanda... sumber【4†web】\n\`\`\`json\n${j}\n\`\`\``
+  ];
+  variasi.forEach((v, i) => { const r = NV.validasiRiset(PAKET, inpR, v, arsipLama, '2026-12-05'); assert.deepStrictEqual(kodeGagal(r.isu), [], 'variasi ' + i + ': ' + JSON.stringify(r.isu)); assert.ok(r.riset && r.riset.angle.length === 3); });
+});
+uji('riset: tautan markdown dibersihkan', () => { const x = JSON.parse(JSON.stringify(risetSah)); x.pembanding[0].tautan = '[KaryaKarsa](https://karyakarsa.com/a)'; const r = NV.validasiRiset(PAKET, inpR, jawabR(x), [], '2026-12-05'); assert.deepStrictEqual(kodeGagal(r.isu), []); assert.strictEqual(r.riset.pembanding[0].tautan, 'https://karyakarsa.com/a'); });
+uji('riset: jawaban tanpa data sama sekali ditolak dengan petunjuk', () => { assert.ok(kodeGagal(NV.validasiRiset(PAKET, inpR, 'Maaf, saya tidak bisa.', [], '2026-12-05').isu).includes('format_riset')); });
+uji('parser bab tetap ketat: penanda inline dirapikan, teks luar tetap ditolak', () => { const u = NV.uraiJawaban('Ini dia: ===KONSEP=== {"a":1} ===SELESAI===', ['KONSEP']); assert.ok(kodeGagal(u.isu).includes('teks_luar')); assert.ok(u.bagian.KONSEP); });
+uji('prompt ubah ke format memuat format riset', () => { const t = NV.promptRisetFormat(PAKET, inpR, arsipLama); assert.ok(t.includes('===RISET===') && t.includes('PILIHAN YANG SAH')); });
 
 console.log(`\n${lulus} uji lulus${process.exitCode ? ' — ADA YANG GAGAL' : ''}.`);
