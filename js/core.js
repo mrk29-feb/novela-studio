@@ -37,7 +37,7 @@
   NV.akhirTeks = (s, nKata) => { const k = NV.norm(s).split(/\s+/).filter(Boolean); return k.slice(Math.max(0, k.length - nKata)).join(' '); };
 
   // Rapikan tanda kutip lurus menjadi kutip lengkung, per paragraf.
-  NV.rapikanKutip = (t) => NV.norm(t).split('\n').map((baris) => {
+  NV.rapikanKutip = (t) => NV.norm(t).replace(/(^|[\s(])'([^'\n]{2,200}?)'(?=[\s.,!?;:)]|$)/gm, '$1"$2"').split('\n').map((baris) => {
     let buka = true;
     return baris.replace(/"/g, () => { const c = buka ? '“' : '”'; buka = !buka; return c; });
   }).join('\n');
@@ -88,13 +88,39 @@
     return { ok: !isu.some((x) => x.tingkat === 'GAGAL'), bagian, urutan, isu };
   };
 
+  // Perbaiki JSON yang rusak karena tanda kutip ganda di dalam teks (mis. kutipan dialog "..."),
+  // baris baru mentah di dalam string, atau koma berlebih sebelum } / ].
+  NV.perbaikiJSON = (t) => {
+    let out = ''; let str = false; let esc = false;
+    const lanjut = (i) => { let j = i; while (j < t.length && /\s/.test(t[j])) j++; return j; };
+    for (let i = 0; i < t.length; i++) {
+      const c = t[i];
+      if (!str) { if (c === '"') str = true; out += c; continue; }
+      if (esc) { out += c; esc = false; continue; }
+      if (c === '\\') { out += c; esc = true; continue; }
+      if (c === '\n') { out += '\\n'; continue; }
+      if (c === '\r' || c === '\t') { out += ' '; continue; }
+      if (c === '"') {
+        const j = lanjut(i + 1); const n = t[j];
+        let tutup = n === undefined || n === '}' || n === ']' || n === ':';
+        if (n === ',') { const k = lanjut(j + 1); tutup = k >= t.length || /["}\]{\[\d\-tfn]/.test(t[k]); }
+        if (tutup) { str = false; out += c; } else out += '\\"';
+        continue;
+      }
+      out += c;
+    }
+    return out.replace(/,\s*([}\]])/g, '$1');
+  };
   NV.uraiJSON = (s, label) => {
     const t = NV.buangPagar(s).trim();
     try { return { nilai: JSON.parse(t), isu: [] }; }
     catch (e) {
-      // coba ambil objek pertama {...} terluar
       const a = t.indexOf('{'), b = t.lastIndexOf('}');
-      if (a >= 0 && b > a) { try { return { nilai: JSON.parse(t.slice(a, b + 1)), isu: [NV.isu('GAGAL', 'json_kotor', `${label}: ada teks di sekitar JSON.`)] }; } catch (e2) { /* lanjut */ } }
+      const inti = a >= 0 && b > a ? t.slice(a, b + 1) : t; const kotor = a > 0 || (b >= 0 && b < t.length - 1);
+      const isuKotor = kotor ? [NV.isu('GAGAL', 'json_kotor', `${label}: ada teks di sekitar JSON.`)] : [];
+      try { return { nilai: JSON.parse(inti), isu: isuKotor }; } catch (e2) { /* lanjut */ }
+      // perbaikan otomatis tanda kutip di dalam teks
+      try { return { nilai: JSON.parse(NV.perbaikiJSON(inti)), isu: isuKotor.concat([NV.isu('PERINGATAN', 'json_diperbaiki', `${label}: tanda kutip ganda di dalam teks diperbaiki otomatis.`)]) }; } catch (e3) { /* lanjut */ }
       return { nilai: null, isu: [NV.isu('GAGAL', 'json', `${label}: JSON tidak valid (${e.message}).`)] };
     }
   };
@@ -1363,7 +1389,7 @@ ${NV.blokAturanJawaban()}
     const pb = (s.pembanding || []).filter(Boolean);
     return `[PASAR]\nPembaca sasaran: ${s.pembaca_sasaran}${pb.length ? `\nJudul pembanding yang sedang diminati (dari riset penulis): ${pb.join('; ')}` : ''}${s.catatan_tren ? `\nCatatan tren: ${s.catatan_tren}` : ''}${s.arah_rasa ? `\nArah rasa yang diinginkan penulis: ${s.arah_rasa}` : ''}${s.arahan ? `\nArahan khusus penulis: ${s.arahan}` : ''}${s.latar ? `\nLatar yang diminta: ${s.latar}` : '\nLatar: bebas (kota nyata di Indonesia, kota fiktif, atau tanpa nama kota), pilih yang paling melayani cerita.'}`;
   };
-  NV.blokAturanJawaban = () => `[ATURAN JAWABAN]\n- Jawab HANYA dengan format di bawah. Tidak boleh ada salam, penjelasan, catatan, atau teks apa pun di luar penanda.\n- Jangan bungkus jawaban dengan \`\`\`.\n- JSON harus valid (kutip lurus "). Jika nilai teks memuat tanda kutip ganda, tulis sebagai \\\" .\n- Jika ada data yang kurang sehingga tugas mustahil dikerjakan sesuai aturan, jawab hanya:\n===GALAT===\n(alasan singkat)\n===SELESAI===`;
+  NV.blokAturanJawaban = () => `[ATURAN JAWABAN]\n- Jawab HANYA dengan format di bawah. Tidak boleh ada salam, penjelasan, catatan, atau teks apa pun di luar penanda.\n- Jangan bungkus jawaban dengan \`\`\`.\n- JSON harus valid (kutip lurus "). Di dalam nilai teks JSON (termasuk kutipan dialog dari naskah), JANGAN memakai tanda kutip ganda; ganti dengan kutip tunggal (\'), mis. \'Aku pergi,\' katanya.\n- Jika ada data yang kurang sehingga tugas mustahil dikerjakan sesuai aturan, jawab hanya:\n===GALAT===\n(alasan singkat)\n===SELESAI===`;
 
   NV.promptKonsep = (p, perbaikan) => {
     const ge = NV.genreEfektif(p); const s = p.setelan;

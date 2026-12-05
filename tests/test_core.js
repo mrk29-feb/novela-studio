@@ -239,4 +239,9 @@ uji('kerangka: simpul uang min 2 & pasangan harus sering bersama', () => { const
 uji('acak benih lapisan: tanpa mekanisme & teka-teki uang, dengan dinamika', () => { for (let i = 0; i < 30; i++) { const b = NV.acakBenih(PAKET.KATALOG, [], { misteri: true, inti: false, romance: true }); assert.strictEqual(b.mekanisme_uang, ''); assert.ok(!NV.TEKA_UANG.has(b.jenis_teka_teki)); assert.ok(b.dinamika); } });
 
 uji('konsep v1.3: id tertukar dirapikan, bukan ditolak', () => { const pp = NV.buatProyek(setRom, PAKET).proyek; const k = JSON.parse(JSON.stringify(kRom)); k.dinamika_hubungan.jenis = 'rekan_kerja'; k.jenis_teka_teki = 'surat_lama'; k.trope_dipakai = ['rekan_kerja', 'surat_lama', 'tetangga_baru', 'cinta_diam_diam']; const r = NV.validasiKonsep(pp, jawabKonsep(k)); assert.deepStrictEqual(kodeGagal(r.isu), []); assert.strictEqual(r.konsep.dinamika_hubungan.jenis, 'rival_jadi_rekan'); assert.strictEqual(r.konsep.trope_dipakai.length, 3); });
+console.log('v1.3.2: JSON dengan kutip ganda di dalam teks');
+uji('JSON kritikus dengan kutipan dialog mentah diperbaiki otomatis', () => { const t = '{"skor":{"hook":8},"temuan":[{"kutipan":""Aku pergi," katanya pelan.","catatan":"kata "x", lalu y"}],}'; const r = NV.uraiJSON(t, 'NILAI'); assert.ok(r.nilai, JSON.stringify(r.isu)); assert.strictEqual(r.nilai.temuan[0].kutipan, '"Aku pergi," katanya pelan.'); assert.deepStrictEqual(kodeGagal(r.isu), []); });
+uji('JSON dengan baris baru mentah diperbaiki', () => { const r = NV.uraiJSON('{"a":"baris1\nbaris2"}', 'X'); assert.strictEqual(r.nilai.a, 'baris1\nbaris2'); });
+uji('kutip tunggal dialog dirapikan jadi kutip lengkung', () => { assert.strictEqual(NV.rapikanKutip("'Aku pergi,' katanya."), '“Aku pergi,” katanya.'); });
+
 console.log(`\n${lulus} uji lulus${process.exitCode ? ' — ADA YANG GAGAL' : ''}.`);

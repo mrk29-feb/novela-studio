@@ -1,5 +1,9 @@
 # Changelog — Novela Studio byLia
 
+## v1.3.2 (2026-12-05)
+- JSON yang rusak karena tanda kutip ganda di dalam teks (paling sering: kritikus mengutip dialog naskah), baris baru mentah, atau koma berlebih kini diperbaiki otomatis di semua tahap (peringatan `json_diperbaiki`), tidak lagi "TIDAK SAH".
+- Prompt dan skill meminta kutip tunggal (') di dalam nilai JSON; pencocokan kutipan mengabaikan jenis tanda kutip; kutip tunggal dialog dirapikan menjadi kutip lengkung di kartu promosi.
+
 ## v1.3.1 (2026-12-05)
 Prinsip: yang ketat adalah batas konten dan kualitas naskah, bukan hal teknis di riset.
 - Riset pasar tidak lagi ditolak karena hal teknis. Isian terlalu panjang, trope lebih dari 3, id yang tertukar antardaftar (dinamika/trope/rahasia/latar), peran angle, kemiripan profesi, dan dunia khusus kini dirapikan otomatis atau cukup menjadi catatan. Riset hanya ditolak bila datanya tidak ada sama sekali atau melanggar batas konten mutlak.
