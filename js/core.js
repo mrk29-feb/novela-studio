@@ -422,7 +422,10 @@
       const j = NV.uraiJSON(u.bagian.KONSEP.isi, 'KONSEP'); isu = isu.concat(j.isu); konsep = j.nilai;
       if (konsep) {
         if (NV.adaKatalog(p)) konsep = NV.perbaikiObjek(konsep).nilai;
-        NV.cekSkema(konsep, NV.skemaKonsep(p), 'konsep', isu);
+        if (NV.v13(p)) NV.rapikanKonsep(p, konsep).forEach((x) => isu.push(NV.isu('PERINGATAN', 'dirapikan', x)));
+        const isuSkema = []; NV.cekSkema(konsep, NV.skemaKonsep(p), 'konsep', isuSkema);
+        if (NV.v13(p)) isuSkema.forEach((x) => { const m = /terlalu panjang \((\d+) kata, maks (\d+)\)/.exec(x.pesan); if (x.tingkat === 'GAGAL' && m && +m[1] <= Math.ceil(+m[2] * 1.3)) { x.tingkat = 'PERINGATAN'; x.kode = 'skema_lebih'; } });
+        isu.push(...isuSkema);
         const tk = Array.isArray(konsep.tokoh) ? konsep.tokoh : [];
         const prot = tk.filter((t) => t && t.peran === 'protagonis');
         if (prot.length !== 1) isu.push(NV.isu('GAGAL', 'tokoh', `Harus tepat 1 protagonis (ada ${prot.length}).`));
@@ -636,8 +639,8 @@
     const url = '^https?://[^\\s/]+\\.[^\\s]+$';
     const teka = kat.jenis_teka_teki.filter((x) => inti || !NV.TEKA_UANG.has(x.id)).map((x) => x.id);
     return { t: 'obj', props: {
-      pembaca_sasaran: { t: 'str', minK: 8, maxK: 40 },
-      pembanding: { t: 'arr', min: 2, max: 5, item: { t: 'obj', props: { judul: { t: 'str', maxK: 10 }, penulis: { t: 'str', maxK: 6, kosongBoleh: true, opt: true }, platform: { t: 'str', maxK: 5 }, alasan: { t: 'str', minK: 8, maxK: 40 }, tautan: { t: 'str', pola: url } } } },
+      pembaca_sasaran: { t: 'str', minK: 8, maxK: 60 },
+      pembanding: { t: 'arr', min: 2, max: 5, item: { t: 'obj', props: { judul: { t: 'str', maxK: 12 }, penulis: { t: 'str', maxK: 8, kosongBoleh: true, opt: true }, platform: { t: 'str', maxK: 8 }, alasan: { t: 'str', minK: 8, maxK: 40 }, tautan: { t: 'str', pola: url } } } },
       tren: { t: 'arr', min: 3, max: 6, item: { t: 'obj', props: { tren: { t: 'str', minK: 2, maxK: 30 }, bukti: { t: 'str', minK: 8, maxK: 40 }, tautan: { t: 'str', pola: url }, tanggal: { t: 'str', pola: '^\\d{4}-\\d{2}(-\\d{2})?$' } } } },
       jenuh: { t: 'arr', min: 2, max: 6, item: { t: 'str', maxK: 20 } },
       angle: { t: 'arr', min: 3, max: 3, item: { t: 'obj', props: {
@@ -647,7 +650,7 @@
         profesi_protagonis: { t: 'str', maxK: 6 },
         mekanisme_uang: inti ? { t: 'str', enum: kat.mekanisme_uang.map((x) => x.id) } : { t: 'str', opt: true, kosongBoleh: true, enum: ['', ...kat.mekanisme_uang.map((x) => x.id)] },
         lapisan_uang: { t: 'str', opt: true, kosongBoleh: true, maxK: 25 },
-        jenis_latar: { t: 'str', enum: kat.jenis_latar }, latar: { t: 'str', maxK: 12 },
+        jenis_latar: { t: 'str', enum: kat.jenis_latar }, latar: { t: 'str', maxK: 20 },
         jenis_teka_teki: { t: 'str', kosongBoleh: !misteri, enum: misteri ? teka : undefined, opt: !misteri },
         trope: { t: 'arr', min: 1, max: 3, unik: true, item: { t: 'str', enum: NV.trope2Genre(PAKET, input.genre_utama, input.genre_sekunder).map((x) => x.id) } },
         keunikan: { t: 'str', minK: 8, maxK: 40 }, arahan: { t: 'str', minK: 15, maxK: 60 } } } }
@@ -705,13 +708,48 @@ ${inti ? `- mekanisme_uang: ${kat.mekanisme_uang.map((m) => `${m.id} (${m.label}
 - Jika kamu memakai mode riset mendalam yang menghasilkan laporan, laporan boleh ada, tetapi AKHIRI dengan blok kode berformat di bawah.
 - JSON valid dengan kutip lurus ". Tautan ditulis lengkap (https://...), satu tautan per isian, tanpa format markdown.
 - Jangan memakai tanda pisah panjang (—) atau en dash (–).
-- Batas panjang (hitungan kata): pembaca_sasaran 8-40; pembanding.judul maks 10; alasan 8-40; tren.tren 2-30; tren.bukti 8-40; jenuh maks 20 per butir; angle.nama maks 6; premis 15-50; profesi_protagonis maks 6; latar maks 12; keunikan 8-40; arahan 15-60.
+- PENTING: dinamika, trope, jenis_teka_teki, dan jenis_latar adalah DAFTAR BERBEDA. Ambil id HANYA dari daftar masing-masing di [PILIHAN YANG SAH]. Trope maksimal 3.
+- Batas panjang (hitungan kata): pembaca_sasaran 8-60; pembanding.judul maks 12; platform maks 8 (cukup nama platform); alasan 8-40; tren.tren 2-30; tren.bukti 8-40; jenuh maks 20 per butir; angle.nama maks 6; premis 15-50; profesi_protagonis maks 6; latar maks 20; keunikan 8-40; arahan 15-60.
 
 [FORMAT JAWABAN, WAJIB PERSIS]
 ===RISET===
 {"pembaca_sasaran":"...","pembanding":[{"judul":"...","penulis":"...","platform":"...","alasan":"...","tautan":"https://..."}],"tren":[{"tren":"...","bukti":"...","tautan":"https://...","tanggal":"${bulan}"}],"jenuh":["..."],"angle":[{"peran":"aman","nama":"...","premis":"...","dinamika":"${rom ? kat.dinamika_hubungan[0].id : ''}","profesi_protagonis":"...","mekanisme_uang":"${inti ? kat.mekanisme_uang[0].id : ''}","lapisan_uang":"...","jenis_latar":"${kat.jenis_latar[0]}","latar":"...","jenis_teka_teki":"${misteri ? teka[0].id : ''}","trope":["${trope[0] ? trope[0].id : ''}"],"keunikan":"...","arahan":"..."}]}
 ===SELESAI===`;
   };
+  // ---------------- PERAPIAN ISIAN PILIHAN (AI sering tertukar antardaftar) ----------------
+  NV.ALIAS_DINAMIKA = { teman_jadi_cinta: 'teman_lama', rekan_kerja: 'rival_jadi_rekan', musuh_jadi_cinta: 'rival_jadi_rekan', dijodohkan_keluarga: 'dijodohkan', satu_atap_kerja: 'satu_proyek', bertemu_kembali: 'cinta_lama', beda_kelas: 'beda_dunia', kesempatan_kedua: 'kesempatan_kedua', tetangga_baru: 'tetangga_baru', jarak_jauh: 'jarak_jauh', pura_pura_pacaran: 'pura_pura_pacaran', cinta_diam_diam: 'cinta_diam_diam' };
+  NV.ALIAS_TROPE = { rival_jadi_rekan: 'rekan_kerja', cinta_lama: 'bertemu_kembali', teman_lama: 'teman_jadi_cinta', dijodohkan: 'dijodohkan_keluarga', atasan_bawahan: 'rekan_kerja', satu_proyek: 'satu_atap_kerja', beda_dunia: 'beda_kelas', mantan_klien: 'bertemu_kembali', penolong_misterius: 'pengirim_anonim', surat_misterius: 'surat_lama', masa_lalu: 'rahasia_masa_lalu', orang_hilang_kabar: 'orang_menghilang', identitas: 'identitas_dipinjam', ruang_terkunci: 'ruangan_terkunci', warisan_tersembunyi: 'warisan_misterius', buku_harian: 'surat_lama', pesan_misterius: 'pengirim_anonim' };
+  NV.ALIAS_TEKA = { surat_lama: 'surat_misterius', pengirim_anonim: 'surat_misterius', orang_menghilang: 'orang_hilang_kabar', rahasia_masa_lalu: 'masa_lalu', warisan_misterius: 'warisan_tersembunyi', identitas_dipinjam: 'identitas', ruangan_terkunci: 'ruang_terkunci', penolong_misterius: 'surat_misterius', foto_lama: 'rekaman_foto' };
+  NV.slugId = (v) => NV.slug(String(v || '')).replace(/^_+|_+$/g, '');
+  // Cocokkan nilai ke daftar sah: persis, lewat alias, lewat label, atau kosong. Mengembalikan [nilai, catatan]
+  NV.cocokPilihan = (v, sah, alias, label, lbl) => {
+    if (v == null || v === '') return ['', null];
+    const x = NV.slugId(v); if (sah.includes(v)) return [v, null]; if (sah.includes(x)) return [x, null];
+    if (alias && alias[x] && sah.includes(alias[x])) return [alias[x], `${lbl}: "${v}" diganti "${alias[x]}" (padanan terdekat).`];
+    if (label) { const t = label.find((m) => NV.normFrasa(m.label) === NV.normFrasa(v) || NV.normFrasa(m.label).includes(NV.normFrasa(v))); if (t && NV.normFrasa(v).length > 3) return [t.id, `${lbl}: "${v}" dicocokkan ke "${t.id}".`]; }
+    return ['', `${lbl}: "${v}" tidak ada di daftar, dikosongkan (bisa dipilih sendiri di formulir).`];
+  };
+  NV.rapikanTrope = (arr, sah, lbl, catat, cadangan) => {
+    let out = []; (Array.isArray(arr) ? arr : (arr ? [arr] : [])).forEach((v) => { const [n, c] = NV.cocokPilihan(v, sah, NV.ALIAS_TROPE, null, lbl); if (c) catat.push(c); if (n && !out.includes(n)) out.push(n); });
+    if (out.length > 3) { catat.push(`${lbl}: ${out.length} trope dipangkas menjadi 3.`); out = out.slice(0, 3); }
+    if (!out.length && cadangan && sah.includes(cadangan)) { out = [cadangan]; catat.push(`${lbl}: trope diisi "${cadangan}" dari dinamika hubungan.`); }
+    return out;
+  };
+
+  // Konsep: rapikan isian pilihan yang tertukar (v1.3). Mengembalikan catatan perbaikan.
+  NV.rapikanKonsep = (p, k) => {
+    const kat = p.snap.katalog; const catat = []; if (!kat || !k || typeof k !== 'object') return catat; let c;
+    const ge = NV.genreEfektif(p);
+    if (k.dinamika_hubungan && typeof k.dinamika_hubungan === 'object' && kat.dinamika_hubungan) { [k.dinamika_hubungan.jenis, c] = NV.cocokPilihan(k.dinamika_hubungan.jenis, kat.dinamika_hubungan.map((x) => x.id), NV.ALIAS_DINAMIKA, kat.dinamika_hubungan, 'dinamika_hubungan.jenis'); if (c) catat.push(c); if (!k.dinamika_hubungan.jenis && p.setelan.benih && p.setelan.benih.dinamika) { k.dinamika_hubungan.jenis = p.setelan.benih.dinamika; catat.push('dinamika_hubungan.jenis diisi dari kunci pembeda.'); } }
+    if (typeof k.jenis_teka_teki === 'string' && k.jenis_teka_teki) { [k.jenis_teka_teki, c] = NV.cocokPilihan(k.jenis_teka_teki, kat.jenis_teka_teki.map((x) => x.id), NV.ALIAS_TEKA, kat.jenis_teka_teki, 'jenis_teka_teki'); if (c) catat.push(c); }
+    if (typeof k.jenis_latar === 'string' && k.jenis_latar && !kat.jenis_latar.includes(k.jenis_latar)) { [k.jenis_latar, c] = NV.cocokPilihan(k.jenis_latar, kat.jenis_latar, null, kat.jenis_latar.map((x) => ({ id: x, label: x })), 'jenis_latar'); if (c) catat.push(c); if (!k.jenis_latar && p.setelan.benih && p.setelan.benih.jenis_latar) k.jenis_latar = p.setelan.benih.jenis_latar; }
+    if (k.trope_dipakai) k.trope_dipakai = NV.rapikanTrope(k.trope_dipakai, ge.trope.map((x) => x.id), 'trope_dipakai', catat, k.dinamika_hubungan ? NV.ALIAS_TROPE[k.dinamika_hubungan.jenis] : '');
+    if (Array.isArray(k.emosi_dijanjikan) && k.emosi_dijanjikan.length > 4) { k.emosi_dijanjikan = k.emosi_dijanjikan.slice(0, 4); catat.push('emosi_dijanjikan dipangkas menjadi 4.'); }
+    if (Array.isArray(k.judul_alternatif) && k.judul_alternatif.length > 4) { k.judul_alternatif = k.judul_alternatif.slice(0, 4); catat.push('judul_alternatif dipangkas menjadi 4.'); }
+    if (k.dinamika_hubungan && Array.isArray(k.dinamika_hubungan.momen_kunci) && k.dinamika_hubungan.momen_kunci.length > 6) { k.dinamika_hubungan.momen_kunci = k.dinamika_hubungan.momen_kunci.slice(0, 6); catat.push('momen_kunci dipangkas menjadi 6.'); }
+    return catat;
+  };
+
   // Bersihkan artefak antarmuka chat: penanda sitasi, tautan markdown [teks](url), <url>
   NV.bersihkanSitasi = (s) => String(s).replace(/[\ue000-\uf8ff]/g, '').replace(/【[^】]*】/g, '').replace(/\bcite(?:turn\d+\w*)+/g, '').replace(/\[([^\[\]\n]*)\]\((https?:\/\/[^)\s]+)\)/g, '$2').replace(/<(https?:\/\/[^>\s]+)>/g, '$1');
   // Ambil objek JSON terluar yang memuat kunci tertentu (bila AI tidak memakai penanda)
@@ -750,21 +788,44 @@ ${inti ? `- mekanisme_uang: ${kat.mekanisme_uang.map((m) => `${m.id} (${m.label}
     {
       if (r) {
         const o = NV.perbaikiObjek(r); r = o.nilai;
-        NV.cekSkema(r, NV.skemaRiset(PAKET, input), 'riset', isu);
+        // Riset hanyalah bahan isian formulir: semua yang bisa dirapikan dirapikan, sisanya cukup peringatan.
+        const kat = PAKET.KATALOG; const catat = []; const rom = NV.romanceDi(input); const inti = input.peran_uang === 'inti';
+        const tropeSah = NV.trope2Genre(PAKET, input.genre_utama, input.genre_sekunder).map((x) => x.id);
+        if (r.angle && !Array.isArray(r.angle)) r.angle = [r.angle];
+        r.angle = (Array.isArray(r.angle) ? r.angle : []).filter((a) => a && typeof a === 'object' && (a.premis || a.nama));
+        if (r.angle.length > 3) { catat.push(`${r.angle.length} angle dipangkas menjadi 3.`); r.angle = r.angle.slice(0, 3); }
+        r.angle.forEach((a, i) => {
+          const L = `angle[${i}]`; let c;
+          if (!a.nama) a.nama = NV.potong(a.premis, 5).replace(/…$/, '');
+          if (!a.premis) a.premis = a.nama;
+          [a.dinamika, c] = NV.cocokPilihan(a.dinamika, kat.dinamika_hubungan.map((x) => x.id), NV.ALIAS_DINAMIKA, kat.dinamika_hubungan, L + '.dinamika'); if (c) catat.push(c);
+          if (!a.dinamika && rom) { const dariTrope = (Array.isArray(a.trope) ? a.trope : []).map((t) => NV.ALIAS_DINAMIKA[NV.slugId(t)] || (kat.dinamika_hubungan.some((x) => x.id === NV.slugId(t)) ? NV.slugId(t) : '')).find(Boolean); if (dariTrope) { a.dinamika = dariTrope; catat.push(`${L}.dinamika diisi "${dariTrope}" dari trope.`); } }
+          [a.jenis_teka_teki, c] = NV.cocokPilihan(a.jenis_teka_teki, kat.jenis_teka_teki.map((x) => x.id), NV.ALIAS_TEKA, kat.jenis_teka_teki, L + '.jenis_teka_teki'); if (c) catat.push(c);
+          [a.jenis_latar, c] = NV.cocokPilihan(a.jenis_latar, kat.jenis_latar, null, kat.jenis_latar.map((x) => ({ id: x, label: x })), L + '.jenis_latar'); if (c) catat.push(c);
+          [a.mekanisme_uang, c] = NV.cocokPilihan(a.mekanisme_uang, kat.mekanisme_uang.map((x) => x.id), null, kat.mekanisme_uang, L + '.mekanisme_uang'); if (c && inti) catat.push(c);
+          a.trope = NV.rapikanTrope(a.trope, tropeSah, L + '.trope', catat, NV.ALIAS_TROPE[a.dinamika] || a.dinamika);
+          if (!['aman', 'variasi', 'berani'].includes(a.peran)) a.peran = ['aman', 'variasi', 'berani'][i] || 'variasi';
+        });
+        (r.pembanding || []).forEach((x) => { if (x && typeof x.tautan === 'string') x.tautan = x.tautan.trim().replace(/[).,;]+$/, ''); });
+        catat.forEach((x) => isu.push(NV.isu('PERINGATAN', 'dirapikan', x)));
+        if (!r.angle.length) isu.push(NV.isu('GAGAL', 'riset_angle', 'Tidak ada angle yang bisa dipakai. Kirim prompt "Ubah ke format" di chat yang sama.'));
+        const isuSkema = []; NV.cekSkema(r, NV.skemaRiset(PAKET, input), 'riset', isuSkema);
+        isuSkema.forEach((x) => { x.tingkat = 'PERINGATAN'; isu.push(x); });
         const kini = sekarang ? new Date(sekarang) : new Date();
         (r.tren || []).forEach((t, i) => { if (!t || !/^\d{4}-\d{2}/.test(t.tanggal || '')) return; const d = new Date(t.tanggal.length === 7 ? t.tanggal + '-01' : t.tanggal); const bln = (kini - d) / (30.44 * 864e5); if (bln > 18) isu.push(NV.isu('PERINGATAN', 'riset_lama', `tren[${i}] bersumber ${t.tanggal} (lebih dari 18 bulan lalu).`)); if (bln < -1) isu.push(NV.isu('GAGAL', 'riset_tanggal', `tren[${i}] bertanggal di masa depan (${t.tanggal}).`)); });
         const ang = Array.isArray(r.angle) ? r.angle.filter(Boolean) : [];
-        if (input.peran_uang === 'inti' && new Set(ang.map((a) => a.mekanisme_uang)).size !== ang.length) isu.push(NV.isu('GAGAL', 'riset_angle', 'Ketiga angle harus memakai mekanisme uang yang berbeda.'));
-        if (ang.length === 3 && new Set(ang.map((a) => a.peran)).size !== 3) isu.push(NV.isu('GAGAL', 'riset_angle', 'Ketiga angle harus berperan berbeda: aman, variasi, dan berani.'));
-        ang.forEach((g, i) => { isu = isu.concat(NV.cekDuniaKhusus(null, [g.profesi_protagonis, g.latar, g.premis, g.lapisan_uang].join(' '), `angle[${i}]`, input.arah_rasa || '', PAKET.KONFIG.dunia_khusus)); });
-        if (new Set(ang.map((a) => NV.normFrasa(a.profesi_protagonis))).size !== ang.length) isu.push(NV.isu('GAGAL', 'riset_angle', 'Ketiga angle harus memakai profesi protagonis yang berbeda.'));
+        if (input.peran_uang === 'inti' && new Set(ang.map((a) => a.mekanisme_uang)).size !== ang.length) isu.push(NV.isu('PERINGATAN', 'riset_angle', 'Ketiga angle harus memakai mekanisme uang yang berbeda.'));
+        if (ang.length === 3 && new Set(ang.map((a) => a.peran)).size !== 3) isu.push(NV.isu('PERINGATAN', 'riset_angle', 'Ketiga angle harus berperan berbeda: aman, variasi, dan berani.'));
+        ang.forEach((g, i) => { NV.cekDuniaKhusus(null, [g.profesi_protagonis, g.latar, g.premis, g.lapisan_uang].join(' '), `angle[${i}]`, input.arah_rasa || '', PAKET.KONFIG.dunia_khusus).forEach((x) => { x.tingkat = 'PERINGATAN'; g.catatan = (g.catatan || []).concat(x.pesan); isu.push(x); }); });
+        if (new Set(ang.map((a) => NV.normFrasa(a.profesi_protagonis))).size !== ang.length) isu.push(NV.isu('PERINGATAN', 'riset_angle', 'Ketiga angle harus memakai profesi protagonis yang berbeda.'));
         (arsip || []).forEach((a) => ang.forEach((g, i) => {
-          if (input.peran_uang === 'inti' && a.mekanisme_uang && g.mekanisme_uang === a.mekanisme_uang) isu.push(NV.isu('GAGAL', 'mirip_mekanisme', `angle[${i}] memakai mekanisme uang yang sama dengan "${a.judul}".`));
-          if (a.profesi && NV.normFrasa(g.profesi_protagonis) === NV.normFrasa(a.profesi)) isu.push(NV.isu('GAGAL', 'mirip_profesi', `angle[${i}] memakai profesi protagonis yang sama dengan "${a.judul}".`));
+          if (input.peran_uang === 'inti' && a.mekanisme_uang && g.mekanisme_uang === a.mekanisme_uang) isu.push(NV.isu('PERINGATAN', 'mirip_mekanisme', `angle[${i}] memakai mekanisme uang yang sama dengan "${a.judul}".`));
+          if (a.profesi && NV.normFrasa(g.profesi_protagonis) === NV.normFrasa(a.profesi)) isu.push(NV.isu('PERINGATAN', 'mirip_profesi', `angle[${i}] memakai profesi protagonis yang sama dengan "${a.judul}".`));
         }));
-        isu = isu.concat(NV.cekBatasKonten(NV.teksDariObjek(r), PAKET.DNA, []));
+        NV.cekBatasKonten(NV.teksDariObjek(r), PAKET.DNA, []).forEach((x) => { if (x.tingkat !== 'GAGAL') x.tingkat = 'PERINGATAN'; isu.push(x); });
       }
     }
+    isu.forEach((x) => { if (x.kode === 'riset_tanggal') x.tingkat = 'PERINGATAN'; });
     return { riset: r, isu };
   };
   // Terapkan angle terpilih menjadi isian setelan proyek baru
@@ -775,7 +836,7 @@ ${inti ? `- mekanisme_uang: ${kat.mekanisme_uang.map((m) => `${m.id} (${m.label}
       catatan_tren: (r.tren || []).map((t) => `${t.tren} (${t.tanggal})`).join('; ') + ((r.jenuh || []).length ? `. Hindari yang mulai jenuh: ${r.jenuh.join('; ')}` : ''),
       arahan: `Angle "${a.nama}" (${a.peran || '-'}): ${a.premis} Keunikan: ${a.keunikan} ${a.arahan}${a.lapisan_uang ? ` Lapisan uang: ${a.lapisan_uang}` : ''}${a.trope && a.trope.length ? ` Trope yang disarankan: ${a.trope.join(', ')}.` : ''}`,
       latar: a.latar,
-      benih: { profesi: a.profesi_protagonis, mekanisme_uang: a.mekanisme_uang || '', jenis_latar: a.jenis_latar, jenis_teka_teki: a.jenis_teka_teki || '', dinamika: a.dinamika || '' }
+      benih: { profesi: NV.kata(a.profesi_protagonis || '').slice(0, 6).join(' '), mekanisme_uang: a.mekanisme_uang || '', jenis_latar: a.jenis_latar, jenis_teka_teki: a.jenis_teka_teki || '', dinamika: a.dinamika || '' }
     };
   };
 

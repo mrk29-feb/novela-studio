@@ -1,5 +1,12 @@
 # Changelog — Novela Studio byLia
 
+## v1.3.1 (2026-12-05)
+Prinsip: yang ketat adalah batas konten dan kualitas naskah, bukan hal teknis di riset.
+- Riset pasar tidak lagi ditolak karena hal teknis. Isian terlalu panjang, trope lebih dari 3, id yang tertukar antardaftar (dinamika/trope/rahasia/latar), peran angle, kemiripan profesi, dan dunia khusus kini dirapikan otomatis atau cukup menjadi catatan. Riset hanya ditolak bila datanya tidak ada sama sekali atau melanggar batas konten mutlak.
+- Pencocok padanan: rekan_kerja→rival_jadi_rekan, surat_lama→surat_misterius, penolong_misterius→pengirim_anonim, dll.; nilai yang tidak dikenal dikosongkan dan bisa dipilih di formulir.
+- Konsep v1.3: id tertukar dan daftar kelebihan butir juga dirapikan otomatis; isian kelebihan panjang ≤30% hanya peringatan.
+- Batas panjang riset dilonggarkan (pembaca sasaran 60 kata, latar 20, platform 8) dan prompt menegaskan setiap daftar pilihan terpisah.
+
 ## v1.3.0 (2026-12-05)
 Genre menjadi poros cerita; uang menjadi lapisan.
 - DNA byLia v1.2: pilar "simpul uang" diganti "genre adalah poros, uang lapisan realistis".
