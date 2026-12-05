@@ -14,6 +14,7 @@ const konsep = {
   akhir: 'Keluarga menjual sebagian tanah, melunasi utang bersama, dan belajar terbuka soal uang.',
   punchline_akhir: 'Rumah bukan sertifikat, tetapi orang yang mau pulang.',
   tingkat_dramatisasi: 3,
+  profesi_protagonis: 'pegawai bank', mekanisme_uang: 'sertifikat_digadai', jenis_latar: 'gang padat di kota besar', jenis_teka_teki: '',
   tokoh: [
     { id: 'rina', nama: 'Rina Kartika', sapaan: ['Rin'], peran: 'protagonis', usia: 32, keinginan: 'menjaga rumah keluarga tetap aman', kebutuhan: 'berhenti menanggung semuanya sendirian', luka: 'merasa selalu dianggap anak yang kuat', rahasia: 'diam-diam melamar kerja di kota lain', penanda_suara: ['bicara singkat dan rapi', 'suka menghitung dengan suara pelan'], deskripsi_fisik: 'rambut diikat, kacamata tipis, seragam kantor' },
     { id: 'bagas', nama: 'Bagas Pratama', sapaan: ['Mas Bagas'], peran: 'antagonis', usia: 38, keinginan: 'menutup utang lama tanpa ketahuan', kebutuhan: 'mengakui kesalahan kepada keluarganya', luka: 'selalu dibandingkan dengan almarhum ayah', rahasia: 'menebus utang ayah', penanda_suara: ['bercanda saat terdesak', 'memanggil semua orang Bos'], deskripsi_fisik: 'badan besar, jaket ojek pudar' },

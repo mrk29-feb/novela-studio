@@ -1,4 +1,4 @@
-# Novela Studio · byLia (v1.1.0)
+# Novela Studio · byLia (v1.2.0)
 
 Dashboard penulisan novela **tanpa AI** untuk GitHub Pages. Prinsipnya: **AI menulis, dashboard mengatur.** Gemini (skill **/penulis-bylia**) menulis kalimat; dashboard menyusun paket prompt yang ketat, memeriksa setiap jawaban baris demi baris, menjaga Story Bible, lalu memproduksi buku siap jual.
 

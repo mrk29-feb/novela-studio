@@ -15,28 +15,30 @@
   // ----------------------------------------------------------------------
   // STRUKTUR BUKU (dipakai semua format)
   // ----------------------------------------------------------------------
+  // Semua teks keluaran dibersihkan dari tanda pisah panjang (berlaku juga untuk novel lama)
+  E.bersih = (t) => NV.perbaikiTanda(t).teks;
   E.susunBuku = (p, opsi) => {
     opsi = Object.assign({ bonus: true, pernyataan_ai: true, rentang: null }, opsi || {});
     const k = p.konsep.final; const dna = p.snap.dna; const b = p.blurb.final || {};
     const judul = (p.sampul && p.sampul.teks && p.sampul.teks.judul) || k.judul;
     const bagian = [];
     const babs = NV.pastikanBab(p).filter((x) => x.status === 'terkunci' && x.final).filter((x) => !opsi.rentang || (x.no >= opsi.rentang[0] && x.no <= opsi.rentang[1]));
-    babs.forEach((x) => bagian.push({ id: 'bab' + String(x.no).padStart(2, '0'), label: `Bab ${x.no}`, judul: p.kerangka.final.bab[x.no - 1].judul, jenis: 'bab', isi: x.final.naskah }));
-    if (opsi.bonus && !opsi.rentang && p.bonus && p.bonus.status === 'terkunci' && p.bonus.final) bagian.push({ id: 'epilog', label: 'Epilog', judul: 'Bonus Edisi Lengkap', jenis: 'bab', isi: p.bonus.final.naskah });
+    babs.forEach((x) => bagian.push({ id: 'bab' + String(x.no).padStart(2, '0'), label: `Bab ${x.no}`, judul: E.bersih(p.kerangka.final.bab[x.no - 1].judul), jenis: 'bab', isi: E.bersih(x.final.naskah) }));
+    if (opsi.bonus && !opsi.rentang && p.bonus && p.bonus.status === 'terkunci' && p.bonus.final) bagian.push({ id: 'epilog', label: 'Epilog', judul: 'Bonus Edisi Lengkap', jenis: 'bab', isi: E.bersih(p.bonus.final.naskah) });
     const hakcipta = [
       `${judul}`, `© ${opsi.tahun || tahunIni()} ${dna.pen_name}. Hak cipta dilindungi undang-undang.`,
       'Dilarang memperbanyak sebagian atau seluruh isi buku ini dalam bentuk apa pun tanpa izin tertulis dari penulis.',
       'Buku ini adalah karya fiksi. Nama, tokoh, tempat, dan peristiwa merupakan hasil imajinasi; kemiripan dengan kejadian atau orang nyata adalah kebetulan belaka.'
     ];
     if (opsi.pernyataan_ai) hakcipta.push(NV.pernyataanAI(p, 'singkat'));
-    if (opsi.rentang) hakcipta.push(`Ini adalah sampel bacaan (Bab ${opsi.rentang[0]}–${opsi.rentang[1]}).`);
+    if (opsi.rentang) hakcipta.push(`Ini adalah sampel bacaan (Bab ${opsi.rentang[0]}-${opsi.rentang[1]}).`);
     const belakang = [];
-    if (b.catatan_penulis && !opsi.rentang) belakang.push({ id: 'catatan', label: 'Catatan Penulis', isi: b.catatan_penulis });
+    if (b.catatan_penulis && !opsi.rentang) belakang.push({ id: 'catatan', label: 'Catatan Penulis', isi: E.bersih(b.catatan_penulis) });
     if (opsi.rentang) belakang.push({ id: 'lanjut', label: 'Lanjutkan Membaca', isi: `Cerita ini berlanjut di edisi lengkap "${judul}".\n\n${opsi.tautan_lengkap || dna.tautan_toko || ''}` });
     belakang.push({ id: 'tentang', label: `Tentang ${dna.pen_name}`, isi: dna.bio });
     if (opsi.karya_lain && opsi.karya_lain.length) belakang.push({ id: 'karya', label: `Karya Lain ${dna.pen_name}`, isi: opsi.karya_lain.map((x) => '• ' + x).join('\n') });
     const persembahan = String(p.persembahan || '').trim();
-    return { judul, pen: dna.pen_name, bahasa: p.snap.bahasa.id, deskripsi: b.blurb_panjang || k.logline, kata_kunci: b.kata_kunci || [], hakcipta, persembahan, bagian, belakang, id: p.id };
+    return { judul, pen: dna.pen_name, bahasa: p.snap.bahasa.id, deskripsi: E.bersih(b.blurb_panjang || k.logline), kata_kunci: b.kata_kunci || [], hakcipta, persembahan, bagian, belakang, id: p.id };
   };
 
   const paragrafDari = (isi) => NV.norm(isi).split(/\n\s*\n/).map((x) => x.replace(/\s*\n\s*/g, ' ').trim()).filter(Boolean);
@@ -79,7 +81,7 @@ p.adegan{text-indent:0;text-align:center;margin:1.2em 0;} p.adegan img{width:5em
     tambah('judulbuku', 'judul.xhtml', B.judul, `<div class="judulbuku"><p class="monogram"><img src="images/monogram.png" alt="${escX(B.pen)}"/></p><h1>${escX(B.judul)}</h1><p>${escX(B.pen)}</p></div>`, false);
     tambah('hakcipta', 'hakcipta.xhtml', 'Hak Cipta', `<div class="hakcipta">${B.hakcipta.map((x) => `<p>${escX(x)}</p>`).join('')}</div>`, false);
     if (B.persembahan) tambah('persembahan', 'persembahan.xhtml', 'Persembahan', `<div class="persembahan">${paragrafDari(B.persembahan).map((x) => `<p>${escX(x)}</p>`).join('')}</div>`, false);
-    B.bagian.forEach((bg) => tambah(bg.id, bg.id + '.xhtml', `${bg.label} — ${bg.judul}`, htmlBab(bg), true));
+    B.bagian.forEach((bg) => tambah(bg.id, bg.id + '.xhtml', `${bg.label}: ${bg.judul}`, htmlBab(bg), true));
     B.belakang.forEach((bg) => tambah(bg.id, bg.id + '.xhtml', bg.label, `<section><h1>${escX(bg.label)}</h1>${paragrafDari(bg.isi).map((x) => `<p class="awal">${escX(x).replace(/\n/g, '<br/>')}</p>`).join('')}</section>`, true));
     if (opsi && opsi.sampul_belakang_epub) tambah('belakang', 'belakang.xhtml', 'Sampul belakang', '<div class="sampul"><img src="images/belakang.jpg" alt="Sampul belakang"/></div>', false);
     const navHtml = `<nav epub:type="toc" id="toc"><h1>Daftar Isi</h1><ol>${nav.map((n) => `<li><a href="${n.href}">${escX(n.judul)}</a></li>`).join('')}</ol></nav>`;
@@ -120,7 +122,7 @@ ${item.join('\n')}
     body.push(par(B.judul, 'Title'), par(B.pen, 'Subtitle'), putus);
     B.hakcipta.forEach((x) => body.push(par(x, 'Kecil'))); body.push(putus);
     if (B.persembahan) { paragrafDari(B.persembahan).forEach((x) => body.push(par(x, 'Subtitle'))); body.push(putus); }
-    body.push(par('Daftar Isi', 'Heading1')); [...B.bagian.map((x) => `${x.label} — ${x.judul}`), ...B.belakang.map((x) => x.label)].forEach((x) => body.push(par(x, 'AwalParagraf')));
+    body.push(par('Daftar Isi', 'Heading1')); [...B.bagian.map((x) => `${x.label}: ${x.judul}`), ...B.belakang.map((x) => x.label)].forEach((x) => body.push(par(x, 'AwalParagraf')));
     B.bagian.forEach((bg) => {
       body.push(putus, par(bg.label, 'Heading1'), par(bg.judul, 'Heading2'));
       let awal = true; paragrafDari(bg.isi).forEach((x) => { if (adalahPemisah(x)) { body.push(par('* * *', 'Pemisah')); awal = true; return; } body.push(par(x, awal ? 'AwalParagraf' : null)); awal = false; });
@@ -242,7 +244,13 @@ ${gaya('Kecil', 'Teks Kecil', '<w:spacing w:after="160"/><w:ind w:firstLine="0"/
   // ----------------------------------------------------------------------
   // GRAFIS: sampul, kartu promo, mockup
   // ----------------------------------------------------------------------
-  const muatGambar = (src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
+  const CACHE_GAMBAR = new Map();
+  const muatGambar = (src) => { if (CACHE_GAMBAR.has(src)) return CACHE_GAMBAR.get(src); const pr = new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = (e) => { CACHE_GAMBAR.delete(src); rej(e); }; i.src = src; }); if (CACHE_GAMBAR.size > 6) CACHE_GAMBAR.clear(); CACHE_GAMBAR.set(src, pr); return pr; };
+  // Tata letak judul sampul (v1.2). Tanpa tata = "Gaya byLia" bawaan (font genre, judul di atas, rata tengah).
+  E.TATA_BAWAAN = { font_judul: '', ukuran: 1, x: 0.5, y: 0.1, rata: 'center', bayangan: 'otomatis', garis_tepi: false };
+  E.tataSampul = (p) => Object.assign({}, E.TATA_BAWAAN, (p.sampul && p.sampul.tata) || {});
+  E.fontJudul = (p) => E.tataSampul(p).font_judul || NV.genreEfektif(p).sampul.font_judul;
+  E.promosiBersih = (p) => { const pr = NV.salin(p.promosi.final); const tg = pr.tagar; const out = NV.perbaikiObjek(pr).nilai; out.tagar = tg; return out; };
   const muatFont = async (fonts) => { try { await Promise.all(fonts.map((f) => document.fonts.load(`64px "${f}"`))); await document.fonts.ready; } catch (e) { /* lanjut dengan fallback */ } };
   const bungkusTeks = (ctx, teks, lebar) => {
     const kata = String(teks || '').split(/\s+/).filter(Boolean); const baris = []; let b = '';
@@ -262,7 +270,8 @@ ${gaya('Kecil', 'Teks Kecil', '<w:spacing w:after="160"/><w:ind w:firstLine="0"/
     const k = p.konsep.final || {}; const pal = ge.palet;
     const judul = t.judul || k.judul || p.setelan.judul_kerja; const tagline = t.tagline != null ? t.tagline : ((p.blurb.final && p.blurb.final.tagline) || '');
     const pen = p.snap.dna.pen_name;
-    await muatFont([ge.font_judul, ge.font_sub]);
+    const tata = E.tataSampul(p); const fontJ = tata.font_judul || ge.font_judul;
+    await muatFont([fontJ, ge.font_sub]);
     const c = document.createElement('canvas'); c.width = w; c.height = h; const ctx = c.getContext('2d');
     const pakaiGambar = s.mode !== 'tipografi' && s.ilustrasi;
     if (pakaiGambar) {
@@ -276,16 +285,32 @@ ${gaya('Kecil', 'Teks Kecil', '<w:spacing w:after="160"/><w:ind w:firstLine="0"/
       ctx.strokeStyle = hexKeRgba(pal[2], 0.25); ctx.lineWidth = Math.max(2, w * 0.004); ctx.strokeRect(w * 0.05, h * 0.035, w * 0.9, h * 0.93);
     }
     const warnaJudul = s.warna_judul || (pakaiGambar ? '#FFFFFF' : pal[2]);
-    const lebar = w * 0.84; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-    const fj = pasTeks(ctx, judul, `{u}px "${ge.font_judul}", Georgia, serif`, lebar, Math.round(h * 0.085), 3, Math.round(h * 0.035));
-    let y = h * 0.1; ctx.fillStyle = warnaJudul;
-    if (pakaiGambar) { ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = h * 0.01; }
-    fj.baris.forEach((b) => { ctx.font = `${fj.u}px "${ge.font_judul}", Georgia, serif`; ctx.fillText(b, w / 2, y); y += fj.u * 1.08; });
+    const lebar = w * 0.84 * Math.min(1, 0.6 + 0.4 / Math.max(0.6, tata.ukuran)); ctx.textAlign = tata.rata; ctx.textBaseline = 'top';
+    const fontStr = `{u}px "${fontJ}", Georgia, serif`;
+    const ukuranAwal = Math.round(h * 0.085 * tata.ukuran), ukuranMin = Math.round(h * 0.03 * tata.ukuran);
+    let fj;
+    if (/\n/.test(judul)) {
+      const brs = judul.split(/\n/).map((x) => x.trim()).filter(Boolean); let u = ukuranAwal;
+      while (u > ukuranMin) { ctx.font = fontStr.replace('{u}', u); if (Math.max(...brs.map((x) => ctx.measureText(x).width)) <= lebar) break; u -= 2; }
+      fj = { baris: brs, u };
+    } else fj = pasTeks(ctx, judul, fontStr, lebar, ukuranAwal, 3, ukuranMin);
+    // posisi: x = titik jangkar (tengah/kiri/kanan) relatif lebar, y = tepi atas blok judul relatif tinggi
+    const tinggiBlok = fj.baris.length * fj.u * 1.08 + (tagline ? h * 0.06 : 0);
+    let y = Math.max(h * 0.02, Math.min(h * 0.9 - tinggiBlok, h * tata.y));
+    const xJangkar = tata.rata === 'left' ? Math.max(w * 0.06, w * tata.x - lebar / 2) : tata.rata === 'right' ? Math.min(w * 0.94, w * tata.x + lebar / 2) : Math.max(lebar / 2 + w * 0.02, Math.min(w - lebar / 2 - w * 0.02, w * tata.x));
+    ctx.fillStyle = warnaJudul;
+    const bayang = tata.bayangan === 'kuat' ? 0.6 : tata.bayangan === 'tidak' ? 0 : (pakaiGambar ? 0.35 : 0);
+    if (bayang) { ctx.shadowColor = `rgba(0,0,0,${bayang})`; ctx.shadowBlur = h * (tata.bayangan === 'kuat' ? 0.016 : 0.01); }
+    fj.baris.forEach((b) => {
+      ctx.font = fontStr.replace('{u}', fj.u);
+      if (tata.garis_tepi) { const sb = ctx.shadowBlur; ctx.shadowBlur = 0; ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(2, fj.u * 0.08); ctx.strokeStyle = pakaiGambar ? 'rgba(0,0,0,.55)' : hexKeRgba(pal[0], 0.9); ctx.strokeText(b, xJangkar, y); ctx.shadowBlur = sb; }
+      ctx.fillText(b, xJangkar, y); y += fj.u * 1.08;
+    });
     if (tagline) {
       y += h * 0.015; const ft = pasTeks(ctx, tagline, `italic {u}px "${ge.font_sub}", Georgia, serif`, lebar * 0.9, Math.round(h * 0.026), 2, Math.round(h * 0.016));
-      ft.baris.forEach((b) => { ctx.font = `italic ${ft.u}px "${ge.font_sub}", Georgia, serif`; ctx.fillText(b, w / 2, y); y += ft.u * 1.3; });
+      ft.baris.forEach((b) => { ctx.font = `italic ${ft.u}px "${ge.font_sub}", Georgia, serif`; ctx.fillText(b, xJangkar, y); y += ft.u * 1.3; });
     }
-    ctx.shadowBlur = 0; ctx.textBaseline = 'alphabetic';
+    ctx.shadowBlur = 0; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'center';
     const up = Math.round(h * 0.03); ctx.font = `600 ${up}px "${ge.font_sub}", Georgia, serif`; ctx.fillStyle = pakaiGambar ? '#FFFFFF' : pal[2];
     ctx.fillText(pen, w / 2, h * 0.93);
     return c;
@@ -318,7 +343,7 @@ ${gaya('Kecil', 'Teks Kecil', '<w:spacing w:after="160"/><w:ind w:firstLine="0"/
 
   // ---------- kartu teks generik (promo, carousel, teaser) ----------
   E.kartuTeks = async (p, w, h, o) => {
-    o = o || {}; const ge = NV.genreEfektif(p).sampul; const pal = ge.palet; await muatFont([ge.font_judul, ge.font_sub, 'DM Serif Display']);
+    o = o || {}; const ge = Object.assign({}, NV.genreEfektif(p).sampul, { font_judul: E.fontJudul(p) }); const pal = ge.palet; await muatFont([ge.font_judul, ge.font_sub, 'DM Serif Display']);
     const c = document.createElement('canvas'); c.width = w; c.height = h; const ctx = c.getContext('2d');
     ctx.fillStyle = o.latar || pal[2]; ctx.fillRect(0, 0, w, h);
     // dekorasi sudut, jauh dari area teks
@@ -380,7 +405,7 @@ ${gaya('Kecil', 'Teks Kecil', '<w:spacing w:after="160"/><w:ind w:firstLine="0"/
 
   // ---------- paket promosi ----------
   E.gambarPromosi = async (p) => {
-    const pr = p.promosi && p.promosi.final; if (!pr) throw new Error('Paket promosi belum dikunci.');
+    if (!(p.promosi && p.promosi.final)) throw new Error('Paket promosi belum dikunci.'); const pr = E.promosiBersih(p);
     const k = p.konsep.final; const out = []; const W = 1080, Hf = 1350, Hs = 1920; const N = (pr.kutipan || []).length;
     const tambah = async (nama, c) => out.push({ nama, kanvas: c });
     await tambah('carousel/01-hook.png', await E.kartuTeks(p, W, Hf, { label: k.judul, teks: pr.hook, judulGaya: true, miring: false, ukuran: 0.075, petunjuk: 'Geser →' }));
@@ -391,21 +416,96 @@ ${gaya('Kecil', 'Teks Kecil', '<w:spacing w:after="160"/><w:ind w:firstLine="0"/
     await tambah('story/story-sampul.png', await E.kartuTeks(p, W, Hs, { label: k.judul, teks: pr.hook, ukuran: 0.06, sampulMini: true, sampulBesar: true, subteks: pr.cta }));
     const jadwal = (p.rilis && p.rilis.jadwal_teks) || {};
     for (const t of pr.teaser_bab || []) await tambah(`teaser-per-bab/bab-${String(t.bab).padStart(2, '0')}.png`, await E.kartuTeks(p, W, Hf, { label: `Bab ${t.bab} · ${p.kerangka.final.bab[t.bab - 1].judul}`, teks: NV.rapikanKutip(t.kutipan), kutip: true, sampulMini: true, kaki: `${k.judul} · ${p.snap.dna.pen_name}${jadwal[t.bab] ? ' · ' + jadwal[t.bab] : ''}` }));
+    if (pr.teaser_epilog) await tambah('teaser-per-bab/epilog.png', await E.kartuTeks(p, W, Hf, { label: 'Epilog · eksklusif edisi lengkap', teks: NV.rapikanKutip(pr.teaser_epilog.kutipan), kutip: true, sampulMini: true, kaki: `${k.judul} · ${p.snap.dna.pen_name}` }));
     return out;
   };
   E.teksPromosi = (p) => {
-    const pr = p.promosi.final; const k = p.konsep.final; const tag = (pr.tagar || []).join(' ');
+    const pr = E.promosiBersih(p); const k = p.konsep.final; const tag = (pr.tagar || []).join(' ');
     const jadwal = (p.rilis && p.rilis.jadwal_teks) || {};
-    return [`MATERI PROMOSI — ${k.judul} (${p.snap.dna.pen_name})`, '',
+    return [`MATERI PROMOSI: ${k.judul} (${p.snap.dna.pen_name})`, '',
       '=== CAPTION INSTAGRAM (carousel) ===', pr.caption_ig, '', tag, '',
       '=== UTAS THREADS ===', ...(pr.threads || []).map((t, i) => `${i + 1}/${pr.threads.length}\n${t}\n`), '',
       '=== CAPTION TIKTOK ===', pr.caption_tiktok, tag, '',
-      '=== TEASER PER BAB ===', ...(pr.teaser_bab || []).map((t) => `Bab ${t.bab}${jadwal[t.bab] ? ' (' + jadwal[t.bab] + ')' : ''}\nKutipan: "${t.kutipan}"\nCaption: ${t.caption}\n${tag}\n`)].join('\n');
+      '=== TEASER PER BAB ===', ...(pr.teaser_bab || []).map((t) => `Bab ${t.bab}${jadwal[t.bab] ? ' (' + jadwal[t.bab] + ')' : ''}\nKutipan: "${t.kutipan}"\nCaption: ${t.caption}\n${tag}\n`), ...(pr.teaser_epilog ? [`Epilog\nKutipan: "${pr.teaser_epilog.kutipan}"\nCaption: ${pr.teaser_epilog.caption}\n${tag}\n`] : [])].join('\n');
   };
   E.zipPromosi = async (p) => {
     const zip = new root.JSZip(); const g = await E.gambarPromosi(p);
     for (const x of g) zip.file(x.nama, await kanvasKeBlob(x.kanvas, 'image/png'));
     zip.file('teks-promosi.txt', E.teksPromosi(p));
+    return zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
+  };
+
+  // ---------- paket unggah platform (KaryaKarsa & Novelah) ----------
+  E.GENRE_PLATFORM = { romance_realistis: 'Romansa', drama_keluarga: 'Drama', misteri_ringan: 'Misteri', religi_islami: 'Religi/Spiritual', horor_ringan: 'Horor', slice_of_life: 'Slice of Life' };
+  E.deskripsiBab = (p, no, pr) => {
+    const b = p.blurb.final || {};
+    if (no === 1) return `${E.bersih(b.blurb_pendek || p.konsep.final.logline)}\n\n${NV.pernyataanAI(p, 'singkat')}`;
+    if (no === 'BONUS') return pr && pr.teaser_epilog ? `"${pr.teaser_epilog.kutipan}"\n\n${pr.teaser_epilog.caption}` : 'Epilog eksklusif, hanya untuk pemilik paket lengkap.';
+    const t = pr && (pr.teaser_bab || []).find((x) => x.bab === no);
+    if (!t) return '(Belum ada teaser: kunci tahap Promosi dulu, atau tulis satu kalimat penggoda tanpa bocoran.)';
+    return NV.jumlahKata(t.kutipan) <= 30 ? `"${NV.rapikanKutip(t.kutipan)}"\n\n${t.caption}` : t.caption;
+  };
+  E.teksPlatform = (p, opsi) => {
+    opsi = Object.assign({ harga_bab: 40, harga_paket: 199, gratis: (p.rilis && Number.isInteger(p.rilis.gratis)) ? p.rilis.gratis : 3 }, opsi || {});
+    const k = p.konsep.final; const b = p.blurb.final || {}; const N = p.setelan.target_bab; const dna = p.snap.dna;
+    const pr = p.promosi && p.promosi.status === 'terkunci' && p.promosi.final ? E.promosiBersih(p) : null;
+    const judul = (p.sampul && p.sampul.teks && p.sampul.teks.judul ? p.sampul.teks.judul.replace(/\s*\n\s*/g, ' ') : '') || k.judul;
+    const adaBonus = !!(p.bonus && p.bonus.status === 'terkunci' && p.bonus.final);
+    const genre = E.GENRE_PLATFORM[p.snap.genre_utama.id] || p.snap.genre_utama.nama;
+    const tag = (b.kata_kunci || []).slice(0, 5);
+    const babs = NV.pastikanBab(p).filter((x) => x.status === 'terkunci' && x.final);
+    const totalKata = babs.reduce((s2, x) => s2 + NV.jumlahKata(x.final.naskah), 0);
+    const jadwal = (p.rilis && p.rilis.jadwal_teks) || {};
+    const pad = (n) => String(n).padStart(2, '0');
+    const jb = (no) => `Bab ${no}: ${E.bersih(p.kerangka.final.bab[no - 1].judul)}`;
+    const namaPaket = `${judul}: Lengkap${adaBonus ? ' + Epilog' : ''}`;
+    const berbayar = Math.max(0, N - opsi.gratis);
+    const f = [];
+    // ---- KaryaKarsa
+    f.push({ nama: 'karyakarsa/00-PANDUAN.txt', isi: [`PANDUAN UNGGAH KARYAKARSA: ${judul} (${dna.pen_name})`, '',
+      '1. Menu Seri > Buat Seri: isi dari 01-seri.txt dan unggah sampul-1200x1800.jpg. Status Seri: Berlanjut (ubah ke Tamat setelah bab terakhir terbit).',
+      '2. Menu Paket > Tambah: isi dari 02-paket.txt. Masa Berlaku WAJIB "Seumur Hidup". Simpan paket ini SEBELUM membuat bab berbayar.',
+      '3. Menu Karya > Tulisan, satu karya untuk setiap bab: isi Informasi Karya dari bab/NN-info.txt, klik Lanjut, lalu tempel isi bab/NN-naskah.txt di editor.',
+      `   Bab 1-${opsi.gratis}: Tipe "Gratis". Bab ${opsi.gratis + 1}-${N}: Tipe "Satuan dan Paket", harga ${opsi.harga_bab} Kakoin, pilih paket "${namaPaket}".${adaBonus ? ' Epilog: Tipe "Paket" saja.' : ''}`,
+      '4. Bab yang belum waktunya terbit: Review > Simpan sebagai draf. Terbitkan sesuai 03-jadwal.txt.', '',
+      `Pengaturan yang sama di setiap bab: Cover = sampul yang sama dengan seri; Genre = ${genre}; Seri = ${judul}; Komentar = nyala; Konten Dewasa = mati; Tag = ${tag.join(', ')}.`,
+      '', 'Catatan: KaryaKarsa belum punya fitur jadwal terbit otomatis (per Desember 2026), jadi bab diterbitkan manual dari draf.'].join('\n') });
+    f.push({ nama: 'karyakarsa/01-seri.txt', isi: `JUDUL SERI:\n${judul}\n\nDESKRIPSI SERI:\n${E.bersih(b.blurb_panjang || k.logline)}\n\n${NV.pernyataanAI(p, 'singkat')}\n\nGENRE SERI: ${genre}\nSTATUS SERI: Berlanjut (ubah ke Tamat setelah Bab ${N}${adaBonus ? ' dan epilog' : ''} terbit)\nKONTEN DEWASA: mati\n` });
+    f.push({ nama: 'karyakarsa/02-paket.txt', isi: `NAMA DUKUNGAN:\n${namaPaket}\n\nHARGA DUKUNGAN: ${opsi.harga_paket} Kakoin\n\nDESKRIPSI:\nAkses seumur hidup ke seluruh kisah ${judul}:\n• Bab ${opsi.gratis + 1}-${N} (Bab 1-${opsi.gratis} gratis)\n${adaBonus ? '• Epilog eksklusif, hanya tersedia di paket ini\n' : ''}• Lebih hemat dibanding membeli per bab (${berbayar} × ${opsi.harga_bab} = ${berbayar * opsi.harga_bab} Kakoin)\n\nBab baru langsung terbuka untuk pemilik paket begitu tayang.\n\nMASA BERLAKU: Seumur Hidup\nBATASAN KUANTITAS: Tidak Terbatas\nSTATUS: Aktif\n` });
+    const jadwalBaris = Object.keys(jadwal).length ? Array.from({ length: N }, (_, i) => `Bab ${i + 1}: ${jadwal[i + 1] || '-'}${i + 1 <= opsi.gratis ? ' (gratis)' : ''}`).join('\n') + (adaBonus ? `\nEpilog: bersama Bab ${N}` : '') : 'Jadwal belum diisi. Isi di tab 7 (Rilis & Statistik), lalu unduh ulang paket ini.';
+    f.push({ nama: 'karyakarsa/03-jadwal.txt', isi: `JADWAL TERBIT: ${judul}\n\n${jadwalBaris}\n\nSetiap hari terbit: buka draf > Review > Terbitkan, lalu unggah kartu teaser bab itu (promosi.zip) ke IG/Threads dengan tautan ke halaman seri KaryaKarsa.\n` });
+    const info = (no, jd, tipe, harga) => `JUDUL:\n${jd}\n\nDESKRIPSI:\n${E.deskripsiBab(p, no, pr)}\n\nTIPE: ${tipe}${harga ? `\nHARGA SATUAN: ${harga} Kakoin` : ''}${tipe !== 'Gratis' ? `\nPAKET: ${namaPaket}` : ''}\nGENRE: ${genre}\nSERI: ${judul}\nTAG: ${tag.join(', ')}\nKOMENTAR: nyala | KONTEN DEWASA: mati\n`;
+    babs.forEach((x) => {
+      const gratis = x.no <= opsi.gratis;
+      f.push({ nama: `karyakarsa/bab/${pad(x.no)}-info.txt`, isi: info(x.no, jb(x.no), gratis ? 'Gratis' : 'Satuan dan Paket', gratis ? 0 : opsi.harga_bab) });
+      f.push({ nama: `karyakarsa/bab/${pad(x.no)}-naskah.txt`, isi: E.bersih(x.final.naskah).trim() + '\n' });
+    });
+    if (adaBonus) {
+      f.push({ nama: 'karyakarsa/bab/99-epilog-info.txt', isi: info('BONUS', 'Epilog', 'Paket', 0) });
+      f.push({ nama: 'karyakarsa/bab/99-epilog-naskah.txt', isi: E.bersih(p.bonus.final.naskah).trim() + '\n' });
+    }
+    // ---- Novelah (FameInk)
+    const syaratBab = N >= 15, syaratKata = totalKata >= 20000;
+    f.push({ nama: 'novelah/00-PANDUAN.txt', isi: [`PANDUAN UNGGAH NOVELAH (aplikasi FameInk): ${judul}`, '',
+      'SYARAT PENGAJUAN KONTRAK (per pengecekan Desember 2026; cek ulang di FAQ FameInk):',
+      `- Minimal 15 bab: ${syaratBab ? 'TERPENUHI' : 'BELUM'} (${N} bab)`, `- Minimal 20.000 kata: ${syaratKata ? 'TERPENUHI' : 'BELUM'} (${totalKata.toLocaleString('id-ID')} kata)`, '',
+      'PENTING SEBELUM MENGUNGGAH:',
+      '- Ketentuan Novelah memberi lisensi permanen, non-eksklusif, dapat disublisensikan, termasuk hak menerjemahkan, untuk semua yang diunggah. Lisensi itu tetap berlaku setelah Anda berhenti.',
+      '- Kontrak eksklusif melarang terbit di platform lain (termasuk KaryaKarsa dan lynk). Pilih non-eksklusif bila tetap ingin di dua tempat.',
+      '- Kontrak memakai identitas KTP pemegang hak cipta; nama harus persis sama dengan KTP.', '',
+      'LANGKAH:', '1. Di FameInk: buat buku baru, isi dari 01-info-buku.txt, unggah sampul (cek ukuran yang diminta aplikasi; tersedia 1600x2560 dan 1200x1800).',
+      '2. Tambah bab satu per satu dari folder bab/ (judul di baris pertama, naskah di bawahnya).',
+      '3. Ajukan peninjauan/kontrak setelah syarat terpenuhi.', '', adaBonus ? 'Epilog sengaja tidak disertakan agar tetap eksklusif untuk paket KaryaKarsa dan edisi lengkap.' : ''].join('\n') });
+    f.push({ nama: 'novelah/01-info-buku.txt', isi: `JUDUL:\n${judul}\n\nPENULIS (nama pena): ${dna.pen_name}\n\nSINOPSIS:\n${E.bersih(b.blurb_panjang || k.logline)}\n\nTAGLINE: ${E.bersih(b.tagline || '')}\nGENRE: ${genre}\nTAG: ${(b.kata_kunci || []).join(', ')}\nSTATUS: Tamat\nJUMLAH BAB: ${N} | JUMLAH KATA: ${totalKata}\n\nPENGUNGKAPAN AI (cantumkan bila platform meminta):\n${NV.pernyataanAI(p, 'singkat')}\n` });
+    babs.forEach((x) => f.push({ nama: `novelah/bab/${pad(x.no)}.txt`, isi: `${jb(x.no)}\n\n${E.bersih(x.final.naskah).trim()}\n` }));
+    return f;
+  };
+  E.zipPlatform = async (p, opsi) => {
+    const zip = new root.JSZip();
+    E.teksPlatform(p, opsi).forEach((x) => zip.file(x.nama, x.isi));
+    const s1 = await kanvasKeBlob(await E.gambarSampul(p, 1200, 1800), 'image/jpeg', 0.92);
+    zip.file('karyakarsa/sampul-1200x1800.jpg', s1); zip.file('novelah/sampul-1200x1800.jpg', s1);
+    zip.file('novelah/sampul-1600x2560.jpg', await E.sampulBlob(p, 1600, 2560));
     return zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
   };
 

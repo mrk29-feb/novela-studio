@@ -131,3 +131,15 @@ Ringkasan perubahan terhadap bagian di atas; rincian ada di CHANGELOG.
 - **§9 Prompt (P1.1)**: batas kata per isian konsep; `adegan` di kerangka; rencana adegan + anggaran kata + daftar periksa di prompt bab; perbaikan terarah berlabel paragraf.
 - **§4.1 Paket genre**: kunci opsional `pola_terlarang[{pola, pesan}]`. Paket baru: `religi_islami`, `horor_ringan`, `slice_of_life`.
 - **§10 Produksi**: PDF A5 via pdfmake (nomor halaman, daftar isi bernomor, kepala halaman, sampul depan & belakang); halaman persembahan opsional; monogram & ornamen byLia; sampul belakang (PDF bawaan, EPUB opsional); paket promosi (carousel, story, teaser per bab, teks caption). Kolofon tidak dipakai.
+
+## 15. Perubahan v1.2 (5 Desember 2026)
+- **Arsip & sidik karya**: `NV.sidikKarya` (judul, tokoh, profesi, mekanisme uang, jenis teka-teki/latar, latar, trope, logline, simpul uang, twist, hook). Arsip dipotret ke `p.arsip` saat proyek dibuat; tombol "Perbarui arsip" sebelum konsep dikunci.
+- **Katalog** (`PAKET.KATALOG`, dipotret ke `snap.katalog`): mekanisme uang (dengan kata kunci untuk penebakan), jenis teka-teki, profesi, jenis latar.
+- **Konsep P1.2** menambah isian wajib `profesi_protagonis`, `mekanisme_uang`, `jenis_latar`, `jenis_teka_teki`.
+- **`NV.cekKemiripan`**: GAGAL untuk `mirip_nama`, `mirip_profesi`, `mirip_mekanisme`, `mirip_latar`, `mirip_trope`, `mirip_judul`, `mirip_cerita` (Jaccard kata isi ≥ `KONFIG.kemiripan.batas_cerita` = 0,20), `benih`, `cameo`, `kontinuitas_nama`, `kontinuitas_usia`.
+- **Hubungan** (`setelan.hubungan.mode`: baru/semesta/lanjutan; `p.acuan` = `NV.snapAcuan`): blok prompt khusus di konsep, Story Bible, dan nama yang diizinkan.
+- **Riset pasar**: `NV.promptRiset`, `NV.validasiRiset` (skema, tautan https, tanggal ≤18 bulan = peringatan, tiga angle berbeda, tidak sama dengan arsip, batas konten), `NV.setelanDariRiset`. Riset terpilih disimpan di `setelan.riset`.
+- **Tanda pisah**: `NV.perbaikiTanda`/`NV.perbaikiObjek` (berpasangan → koma, dialog terputus → elipsis, rentang angka → tanda hubung); validator bab menolak sisa tanda pisah; ekspor membersihkan semua teks (`NVEkspor.bersih`).
+- **Platform**: `NVEkspor.teksPlatform`/`zipPlatform` (karyakarsa/, novelah/).
+- **Sampul**: `p.sampul.tata` {font_judul, ukuran, x, y, rata, bayangan, garis_tepi}; kosong = Gaya byLia.
+- Judul pembanding opsional (0-5).

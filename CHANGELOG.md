@@ -1,5 +1,25 @@
 # Changelog — Novela Studio byLia
 
+## v1.2.0 (2026-12-05)
+Berdasarkan uji novel kedua: Gemini mengulang cerita dan tokoh novel pertama.
+
+**Anti-kemiripan antarkarya**
+- Menu baru **Arsip Karya**: semua novel yang konsepnya terkunci otomatis masuk; karya dari perangkat lain bisa diimpor dari berkas proyek/cadangan. Profesi, mekanisme uang, dan jenis teka-teki karya lama ditebak dari teks konsep dan bisa dibetulkan.
+- **Katalog variasi**: 25 mekanisme uang, 12 jenis teka-teki, 32 profesi, 12 jenis latar. Contoh indra genre yang terlalu sempit (stempel, kuitansi) diperluas.
+- **Kunci pembeda (benih)**: profesi protagonis, mekanisme uang, jenis latar, dan jenis teka-teki dipilih acak dari yang belum dipakai (bisa diubah). Konsep wajib memakainya.
+- **Pemeriksa kemiripan**: konsep ditolak otomatis bila nama tokoh, profesi, mekanisme uang, latar, kombinasi trope, atau judul sama dengan arsip, atau inti cerita (logline, simpul uang, twist, hook) terlalu mirip (kemiripan kata ≥20%).
+- **Tiga mode hubungan**: karya baru; semesta yang sama (maks. 2 tokoh lama sebagai cameo, bukan protagonis/antagonis); lanjutan/volume berikutnya (tokoh dan fakta lama diimpor, nama harus persis, usia tidak boleh mundur, konflik uang baru).
+
+**Riset pasar (ChatGPT)**: tombol di formulir proyek baru membuat prompt riset dengan penelusuran web; jawaban `===RISET===` diperiksa (tautan, tanggal, pilihan katalog, kemiripan dengan arsip, batas konten), lalu satu dari tiga angle mengisi formulir otomatis.
+
+**Lain-lain**
+- Judul pembanding kini opsional.
+- Tanda pisah panjang (—) dan en dash (–) dilarang di prompt dan diganti otomatis di naskah, konsep, kerangka, blurb, promosi, dan semua ekspor (termasuk novel lama).
+- **Paket unggah platform** (KaryaKarsa & Novelah): panduan, teks seri/paket/bab siap salin (deskripsi bab dari teaser promosi), naskah per bab, jadwal, sampul 1200×1800, pemeriksaan syarat Novelah. Ikut di paket lengkap.
+- Promosi: teaser epilog (bila epilog terkunci).
+- Sampul: pilihan 10 font, ukuran, perataan, posisi atas/tengah/bawah, seret judul di pratinjau, bayangan, garis tepi, pindah baris manual; "Kembalikan ke Gaya byLia". Font juga dipakai di kartu promosi.
+- Proyek lama (v1.1) tetap berjalan dengan aturannya sendiri; pemeriksa kemiripan hanya aktif untuk proyek baru.
+
 ## v1.1.1 — 2026-12-05
 - Nomor halaman PDF kini dimulai dari Bab 1 (= halaman 1); sampul, halaman judul, hak cipta, persembahan, dan daftar isi tidak dinomori. Daftar isi mengikuti nomor yang sama.
 - Sampul belakang: tanpa tautan toko dan label genre; huruf "b" pada monogram kini terlihat di latar gelap.

@@ -21,7 +21,7 @@
     bio: 'byLia menulis cerita keluarga dan kehidupan sehari-hari: tentang uang, pilihan, dan orang-orang yang tetap pulang. Ceritanya tamat sekali duduk dan aman dibaca siapa saja. Temukan juga di @littlefindsbylia.',
     pilar: [
       'Simpul uang yang realistis: setiap cerita punya konflik yang berakar pada uang, keputusan finansial, dan konsekuensinya, digarap dengan logika yang masuk akal (utang, warisan, cicilan, usaha keluarga, nafkah, tabungan, pajak).',
-      'Tamat sekali duduk: novela utuh yang bisa dibaca dalam 1–2 jam, dengan akhir yang tuntas.',
+      'Tamat sekali duduk: novela utuh yang bisa dibaca dalam 1-2 jam, dengan akhir yang tuntas.',
       'Bersih tanpa kompromi: tidak ada konten dewasa negatif, baik eksplisit maupun implisit.',
       'Gaya suara byLia: hangat, jernih, membumi; emosi ditunjukkan lewat tindakan dan detail kecil, bukan lewat kata sifat berlebihan.'
     ],
@@ -88,13 +88,14 @@
   // ------------------------------------------------------------------------
   const BAHASA = {
     id: {
-      id: 'id', versi: '1.1', nama: 'Bahasa Indonesia',
+      id: 'id', versi: '1.2', nama: 'Bahasa Indonesia',
       singkatan: ['KPR', 'KTA', 'BPKB', 'STNK', 'SHM', 'SHGB', 'AJB', 'PBB', 'NJOP', 'PPh', 'PPN', 'SPT', 'THR', 'UMR', 'UMK', 'PHK', 'BPJS', 'OJK', 'BI', 'BRI', 'BNI', 'BCA', 'BSI', 'BTN', 'DP', 'CV', 'PT', 'UD', 'UMKM', 'BUMN', 'ASN', 'PNS', 'TNI', 'POLRI', 'RSUD', 'IGD', 'ICU', 'PAUD', 'TK', 'SD', 'SMP', 'SMA', 'SMK', 'KUA', 'KK', 'KTP', 'NIK', 'NPWP', 'ATM', 'QRIS', 'PIN', 'OTP', 'CEO', 'HRD', 'CCTV', 'WA', 'HP', 'TV', 'AC', 'RT', 'RW', 'MRT', 'KRL', 'LRT', 'BBM', 'SPBU', 'PDAM', 'PLN', 'PR', 'UAS', 'UTS', 'IPK', 'KKN', 'SKS', 'S1', 'S2', 'S3', 'DPR', 'DPRD', 'KPK', 'PN', 'PA', 'LBH', 'APBD', 'RAB', 'SOP', 'PDF', 'OK'],
       instruksi: [
         'Tulis dalam bahasa Indonesia sesuai PUEBI/KBBI untuk narasi; dialog boleh santai dan tidak baku sesuai karakter.',
         'Dialog memakai tanda kutip ganda dan setiap kutipan dibuka serta ditutup dengan benar.',
         'Jangan memakai istilah bahasa Inggris bila padanan Indonesianya lazim, kecuali dalam dialog tokoh yang memang begitu bicaranya.',
-        'Angka dan nominal uang ditulis wajar dalam prosa (contoh: dua juta rupiah, Rp2.000.000 hanya untuk dokumen/nota di dalam cerita).'
+        'Angka dan nominal uang ditulis wajar dalam prosa (contoh: dua juta rupiah, Rp2.000.000 hanya untuk dokumen/nota di dalam cerita).',
+        'DILARANG memakai tanda pisah panjang (—) maupun en dash (–) di teks apa pun. Pakai koma, titik, titik dua, atau elipsis (...) untuk kalimat yang terputus.'
       ],
       kata_ganti: { orang_pertama: ['aku', 'saya', 'ku'], narasi_orang_pertama: 'aku' },
       kapital_diizinkan: ['Tuhan', 'Allah', 'Ibu', 'Bapak', 'Bu', 'Pak', 'Mas', 'Mbak', 'Kak', 'Kakak', 'Dik', 'Adik', 'Nak', 'Om', 'Tante', 'Nenek', 'Kakek', 'Mama', 'Papa', 'Ayah', 'Bunda', 'Umi', 'Abah', 'Abi', 'Eyang', 'Mbah', 'Bang', 'Abang', 'Teh', 'Aa', 'Uda', 'Uni', 'Koh', 'Cik', 'Ci',
@@ -143,7 +144,7 @@
   const GENRE = {};
 
   GENRE.drama_keluarga = {
-    id: 'drama_keluarga', versi: '1.0', nama: 'Drama Keluarga',
+    id: 'drama_keluarga', versi: '1.1', nama: 'Drama Keluarga',
     deskripsi: 'Konflik keluarga dan rumah tangga yang realistis: warisan, utang, generasi sandwich, ipar, usaha keluarga, nafkah. Emosi kuat, logika kuat, akhir yang tuntas dan memulihkan.',
     beat: [
       { id: 'luka_awal', label: 'Luka awal / dunia normal yang retak', posisi: [0.0, 0.15], keterangan: 'Perkenalkan protagonis, keluarganya, dan masalah uang yang sudah ada.' },
@@ -171,7 +172,7 @@
     tempo: { kata_per_bab: [1700, 2400], adegan_per_bab: [2, 4] },
     pov_bawaan: 'orang_ketiga_terbatas', pov_diizinkan: ['orang_ketiga_terbatas', 'orang_pertama'],
     rasio_dialog: [0.25, 0.55],
-    indra: ['bau dapur dan rumah', 'suara rumah (pintu, televisi, motor di depan)', 'benda kenangan keluarga', 'nota, kuitansi, buku tabungan'],
+    indra: ['bau dapur dan rumah', 'suara rumah (pintu, televisi, motor di depan)', 'benda kenangan keluarga', 'catatan uang keluarga (amplop, buku tabungan, daftar belanja)'],
     klise_genre: { dilarang: ['dasar menantu tidak tahu diri', 'dasar anak durhaka', 'kau bukan anakku lagi'], batas: { 'menangis': 3, 'terisak': 1 } },
     cliffhanger: [
       { id: 'pengungkapan', label: 'Pengungkapan fakta baru' }, { id: 'keputusan_menggantung', label: 'Keputusan yang belum diambil' },
@@ -231,7 +232,7 @@
   };
 
   GENRE.misteri_ringan = {
-    id: 'misteri_ringan', versi: '1.0', nama: 'Misteri Ringan',
+    id: 'misteri_ringan', versi: '1.1', nama: 'Misteri Ringan',
     deskripsi: 'Teka-teki sehari-hari tanpa kekerasan grafis: uang yang hilang, dokumen palsu, penipuan, rahasia keluarga. Petunjuk adil (fair-play), pembaca bisa menebak.',
     beat: [
       { id: 'kejanggalan', label: 'Kejanggalan', posisi: [0.0, 0.15], keterangan: 'Sesuatu tidak beres: uang hilang, dokumen aneh, orang berbohong.' },
@@ -253,7 +254,7 @@
     tempo: { kata_per_bab: [1700, 2400], adegan_per_bab: [2, 4] },
     pov_bawaan: 'orang_pertama', pov_diizinkan: ['orang_pertama', 'orang_ketiga_terbatas'],
     rasio_dialog: [0.25, 0.55],
-    indra: ['detail dokumen (stempel, tanda tangan, tanggal)', 'jejak transaksi', 'suara dan kebiasaan orang', 'benda yang berpindah tempat'],
+    indra: ['detail kecil yang janggal (benda, jadwal, kebiasaan, pesan)', 'jejak yang ditinggalkan orang (rute, waktu, barang)', 'suara dan kebiasaan orang', 'benda yang berpindah tempat'],
     klise_genre: { dilarang: ['tiba-tiba semuanya menjadi jelas', 'ternyata selama ini', 'aku punya firasat buruk'], batas: { 'curiga': 3, 'mencurigakan': 2 } },
     cliffhanger: [
       { id: 'petunjuk_baru', label: 'Petunjuk baru' }, { id: 'tersangka_baru', label: 'Tersangka baru' },
@@ -401,12 +402,57 @@
     kata_kunci: ['slice of life', 'healing fiction', 'novel inspiratif', 'novela', 'cerita hangat', 'novel bersih']
   };
 
+
+  // ------------------------------------------------------------------------
+  // KATALOG VARIASI (anti-kemiripan antarkarya). Benih dipilih dari sini.
+  // ------------------------------------------------------------------------
+  const KATALOG = {
+    versi: '1.0',
+    mekanisme_uang: [
+      { id: 'warisan_rumah', label: 'Warisan rumah/tanah yang diperebutkan atau ternyata bermasalah', kunci: ['warisan', 'ahli waris', 'pembagian harta'] },
+      { id: 'sertifikat_digadai', label: 'Sertifikat rumah digadaikan diam-diam', kunci: ['sertifikat', 'digadaikan', 'agunan', 'jaminan pinjaman'] },
+      { id: 'arisan_macet', label: 'Arisan yang macet atau dibawa kabur bandar', kunci: ['arisan', 'bandar arisan'] },
+      { id: 'investasi_bodong', label: 'Investasi bodong yang menyeret keluarga', kunci: ['investasi bodong', 'skema ponzi', 'investasi abal'] },
+      { id: 'pinjol_atas_nama', label: 'Pinjaman daring atas nama orang lain', kunci: ['pinjol', 'pinjaman daring', 'pinjaman online'] },
+      { id: 'utang_usaha_keluarga', label: 'Utang usaha keluarga yang hampir bangkrut', kunci: ['usaha keluarga', 'bangkrut', 'toko keluarga'] },
+      { id: 'biaya_pengobatan', label: 'Biaya pengobatan anggota keluarga yang membengkak', kunci: ['biaya pengobatan', 'biaya rumah sakit', 'operasi'] },
+      { id: 'biaya_pendidikan', label: 'Biaya kuliah/sekolah dan beasiswa yang terancam', kunci: ['biaya kuliah', 'uang kuliah', 'beasiswa', 'uang sekolah'] },
+      { id: 'biaya_pernikahan', label: 'Biaya pernikahan dan tuntutan gengsi keluarga', kunci: ['biaya pernikahan', 'resepsi', 'biaya nikah'] },
+      { id: 'cicilan_kendaraan', label: 'Cicilan kendaraan yang menunggak dan terancam ditarik', kunci: ['cicilan motor', 'cicilan mobil', 'leasing', 'debt collector'] },
+      { id: 'kredit_rumah', label: 'Cicilan rumah (KPR) yang menekan', kunci: ['kpr', 'cicilan rumah'] },
+      { id: 'tabungan_haji_umrah', label: 'Tabungan haji/umrah keluarga yang terpakai', kunci: ['tabungan haji', 'umrah', 'ongkos haji'] },
+      { id: 'dana_kas_komunitas', label: 'Uang kas komunitas (RT, masjid, kelompok, koperasi) yang raib', kunci: ['uang kas', 'kas rt', 'kas masjid', 'dana koperasi'] },
+      { id: 'selisih_kas_usaha', label: 'Selisih kas atau pembukuan usaha yang janggal', kunci: ['selisih kas', 'pembukuan', 'audit', 'kuitansi fiktif', 'nota fiktif'] },
+      { id: 'penipuan_pemasok', label: 'Pemasok/klien yang menipu usaha kecil', kunci: ['pemasok', 'supplier', 'klien menipu'] },
+      { id: 'sewa_lapak', label: 'Sewa lapak/kios/ruko yang dinaikkan atau digusur', kunci: ['sewa lapak', 'sewa kios', 'ruko', 'penggusuran'] },
+      { id: 'gaji_ditahan', label: 'Gaji ditahan, PHK, atau pesangon yang tak dibayar', kunci: ['gaji ditahan', 'phk', 'pesangon'] },
+      { id: 'pajak_tertunggak', label: 'Tunggakan pajak usaha atau PBB yang mendadak ditagih', kunci: ['tunggakan pajak', 'pbb', 'denda pajak'] },
+      { id: 'asuransi_klaim', label: 'Klaim asuransi yang ditolak atau dipermainkan', kunci: ['asuransi', 'klaim'] },
+      { id: 'jual_beli_tanah', label: 'Jual beli tanah dengan surat yang meragukan', kunci: ['jual beli tanah', 'girik', 'akta jual beli', 'sengketa tanah'] },
+      { id: 'jaminan_teman', label: 'Menjadi penjamin utang teman/saudara', kunci: ['penjamin', 'menjamin utang'] },
+      { id: 'uang_kiriman_perantau', label: 'Uang kiriman perantau yang tidak sampai/dipakai', kunci: ['kiriman', 'perantau', 'tki', 'pekerja migran'] },
+      { id: 'modal_usaha_rintisan', label: 'Modal usaha rintisan yang dipertaruhkan', kunci: ['modal usaha', 'rintisan', 'startup'] },
+      { id: 'mahar_seserahan', label: 'Mahar, seserahan, atau hantaran yang memberatkan', kunci: ['mahar', 'seserahan', 'hantaran', 'uang panai'] },
+      { id: 'tabungan_pensiun', label: 'Tabungan pensiun orang tua yang habis diam-diam', kunci: ['tabungan pensiun', 'uang pensiun', 'dana pensiun'] }
+    ],
+    jenis_teka_teki: [
+      { id: 'uang_hilang', label: 'Uang yang hilang' }, { id: 'dokumen_palsu', label: 'Dokumen/surat palsu' },
+      { id: 'identitas', label: 'Identitas yang dipinjam atau disamarkan' }, { id: 'benda_hilang', label: 'Benda berharga yang hilang' },
+      { id: 'pesan_misterius', label: 'Pesan/surat misterius' }, { id: 'jadwal_janggal', label: 'Jadwal atau alibi yang janggal' },
+      { id: 'warisan_tersembunyi', label: 'Warisan atau wasiat yang disembunyikan' }, { id: 'orang_hilang_kabar', label: 'Orang yang menghilang tanpa kabar (bukan kejahatan berat)' },
+      { id: 'rekaman_foto', label: 'Foto/rekaman lama yang mengubah cerita' }, { id: 'resep_rahasia', label: 'Resep/rahasia usaha yang dicuri' },
+      { id: 'ruang_terkunci', label: 'Ruang/lemari/kotak terkunci' }, { id: 'transaksi_aneh', label: 'Transaksi aneh di rekening/aplikasi' }
+    ],
+    profesi: ['guru les', 'perawat puskesmas', 'pemilik katering rumahan', 'penjahit', 'barista', 'kurir paket', 'apoteker', 'bidan desa', 'pegawai kelurahan', 'fotografer pernikahan', 'pemilik laundry', 'penjual kue daring', 'pustakawan sekolah', 'agen properti', 'montir bengkel', 'pengemudi ojek daring', 'admin toko daring', 'desainer grafis lepas', 'pengrajin tenun', 'pemandu wisata', 'petani hidroponik', 'operator warnet', 'pegawai koperasi', 'penerjemah lepas', 'guru PAUD', 'penyiar radio lokal', 'staf hotel', 'pemilik warung makan', 'dokter hewan', 'teknisi listrik', 'akuntan', 'pegawai bank'],
+    jenis_latar: ['kota pesisir', 'kampung nelayan', 'kota kecil di kaki gunung', 'kompleks perumahan baru di pinggir kota', 'pasar tradisional dan sekitarnya', 'kota pelajar', 'kawasan rumah toko (ruko) di kota besar', 'desa wisata', 'pulau kecil', 'kota tambang atau perkebunan', 'gang padat di kota besar', 'kota kabupaten yang tenang']
+  };
+
   // ------------------------------------------------------------------------
   // KONFIGURASI UMUM
   // ------------------------------------------------------------------------
   const KONFIG = {
-    versi_aplikasi: '1.1.1',
-    versi_prompt: 'P1.1',
+    versi_aplikasi: '1.2.0',
+    versi_prompt: 'P1.2',
     bawaan_proyek: { target_bab: 12, kata_per_bab: 2000, tingkat_dramatisasi: 3, bahasa: 'id', bobot_sekunder: 0.3 },
     batas_percobaan: 2, // maksimal perbaikan per tahap sebelum MACET
     kritikus: { skor_min: 7, aspek: [
@@ -421,7 +467,7 @@
     ] },
     kritikus_konsep: { skor_min: 7, aspek: [
       { id: 'hook', label: 'Daya tarik premis dan logline' },
-      { id: 'kebaruan', label: 'Kesegaran/kebaruan dibanding judul pembanding' },
+      { id: 'kebaruan', label: 'Kesegaran/kebaruan dibanding judul pembanding dan karya byLia sebelumnya' },
       { id: 'pasar', label: 'Kecocokan dengan pembaca sasaran dan tren' },
       { id: 'simpul_uang', label: 'Kekuatan dan kelogisan simpul uang' },
       { id: 'tokoh', label: 'Kedalaman tokoh (keinginan, kebutuhan, luka, rahasia)' },
@@ -434,10 +480,13 @@
       { id: 'feed', label: 'Kartu feed IG 1080×1350', w: 1080, h: 1350 },
       { id: 'story', label: 'Story/Reels/TikTok 1080×1920', w: 1080, h: 1920 }
     ],
-    peran_tokoh: ['protagonis', 'antagonis', 'deuteragonis', 'pendukung', 'mentor', 'figuran_penting']
+    peran_tokoh: ['protagonis', 'antagonis', 'deuteragonis', 'pendukung', 'mentor', 'figuran_penting'],
+    // Pemeriksa kemiripan antarkarya (konsep baru dibanding arsip karya byLia)
+    kemiripan: { batas_cerita: 0.2, maks_cameo: 2 },
+    font_sampul: ['Playfair Display', 'DM Serif Display', 'Cormorant Garamond', 'Libre Baskerville', 'Abril Fatface', 'Cinzel', 'Lora', 'Josefin Sans', 'Montserrat', 'Dancing Script']
   };
 
-  const PAKET = { DNA, BAHASA, GENRE, KONFIG };
+  const PAKET = { DNA, BAHASA, GENRE, KONFIG, KATALOG };
   if (typeof module !== 'undefined' && module.exports) module.exports = PAKET;
   else root.NOVELA_PAKET = PAKET;
 })(typeof window !== 'undefined' ? window : globalThis);
