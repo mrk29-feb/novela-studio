@@ -14,13 +14,13 @@
   // DNA PENULIS — byLia
   // ------------------------------------------------------------------------
   const DNA = {
-    versi: '1.1',
+    versi: '1.2',
     pen_name: 'byLia',
     handle: '@littlefindsbylia',
     tautan_toko: 'https://lynk.id/kap29',
     bio: 'byLia menulis cerita keluarga dan kehidupan sehari-hari: tentang uang, pilihan, dan orang-orang yang tetap pulang. Ceritanya tamat sekali duduk dan aman dibaca siapa saja. Temukan juga di @littlefindsbylia.',
     pilar: [
-      'Simpul uang yang realistis: setiap cerita punya konflik yang berakar pada uang, keputusan finansial, dan konsekuensinya, digarap dengan logika yang masuk akal (utang, warisan, cicilan, usaha keluarga, nafkah, tabungan, pajak).',
+      'Genre adalah poros cerita: romance berporos pada hubungan dua tokoh, misteri pada rahasia dan rasa penasaran, keluarga pada ikatan keluarga. Uang hadir sebagai lapisan realistis (kondisi dan keputusan finansial tokoh yang masuk akal dan ikut memberi tekanan), bukan sebagai pusat cerita, kecuali proyek menetapkan peran uang sebagai inti.',
       'Tamat sekali duduk: novela utuh yang bisa dibaca dalam 1-2 jam, dengan akhir yang tuntas.',
       'Bersih tanpa kompromi: tidak ada konten dewasa negatif, baik eksplisit maupun implisit.',
       'Gaya suara byLia: hangat, jernih, membumi; emosi ditunjukkan lewat tindakan dan detail kecil, bukan lewat kata sifat berlebihan.'
@@ -32,7 +32,7 @@
         'Dialog terdengar seperti orang sungguhan: boleh santai dan tidak baku, tetapi narasi memakai bahasa baku yang luwes.',
         'Humor ringan dan kering, muncul dari situasi atau karakter, bukan lelucon yang dipaksakan.',
         'Setiap adegan punya detail konkret yang spesifik (nominal uang, merek generik, benda rumah tangga, kebiasaan kecil), bukan deskripsi umum.',
-        'Logika uang harus benar: angka, bunga, cicilan, dan konsekuensi hukum/finansial masuk akal dan konsisten antarbab.',
+        'Bila uang muncul, logikanya harus benar: angka dan konsekuensinya masuk akal dan konsisten antarbab.',
         'Tokoh antagonis punya motif yang bisa dipahami; tidak ada tokoh jahat tanpa alasan.'
       ],
       humor: 'ringan, kering, situasional'
@@ -191,14 +191,14 @@
   };
 
   GENRE.romance_realistis = {
-    id: 'romance_realistis', versi: '1.0', nama: 'Romance Realistis',
-    deskripsi: 'Kisah cinta yang membumi dan bersih: dua orang dengan beban hidup dan uang masing-masing, hubungan tumbuh lewat kepercayaan dan pilihan. Tanpa sentuhan selain bergandengan tangan.',
+    id: 'romance_realistis', versi: '1.1', nama: 'Romance Realistis',
+    deskripsi: 'Kisah cinta yang membumi dan bersih. Poros cerita adalah hubungan dua tokoh utama: tarikan, chemistry, halangan, dan pilihan mereka. Hubungan tumbuh lewat kepercayaan dan momen-momen kecil yang berkesan. Tanpa sentuhan selain bergandengan tangan.',
     beat: [
       { id: 'dunia_sendiri', label: 'Dunia masing-masing', posisi: [0.0, 0.15], keterangan: 'Kedua tokoh utama dan beban hidupnya.' },
       { id: 'pertemuan', label: 'Pertemuan', posisi: [0.05, 0.2], keterangan: 'Pertemuan yang wajar, bukan kebetulan ajaib.' },
-      { id: 'tarik_ulur', label: 'Tarik-ulur', posisi: [0.2, 0.5], keterangan: 'Kedekatan tumbuh, perbedaan nilai/uang terlihat.' },
+      { id: 'tarik_ulur', label: 'Tarik-ulur', posisi: [0.2, 0.5], keterangan: 'Kedekatan tumbuh lewat momen-momen kecil; perbedaan sifat atau nilai terlihat.' },
       { id: 'titik_tengah', label: 'Komitmen kecil / titik tengah', posisi: [0.4, 0.6], keterangan: 'Mereka memilih saling percaya pada satu hal penting.' },
-      { id: 'retak', label: 'Retak', posisi: [0.55, 0.8], keterangan: 'Rahasia, keluarga, atau uang memisahkan mereka.' },
+      { id: 'retak', label: 'Retak', posisi: [0.55, 0.8], keterangan: 'Rahasia, salah paham yang logis, keluarga, atau keadaan memisahkan mereka.' },
       { id: 'pilihan', label: 'Pilihan besar', posisi: [0.7, 0.9], keterangan: 'Salah satu atau keduanya berkorban/berubah.' },
       { id: 'bersatu', label: 'Bersatu atau berpisah dengan damai', posisi: [0.85, 1.0], keterangan: 'Akhir yang tuntas dan memuaskan.' }
     ],
@@ -207,7 +207,9 @@
       { id: 'teman_jadi_cinta', label: 'Teman lama menjadi cinta' }, { id: 'beda_kelas', label: 'Beda latar ekonomi' },
       { id: 'kesempatan_kedua', label: 'Kesempatan kedua' }, { id: 'rekan_kerja', label: 'Rekan kerja' },
       { id: 'dijodohkan_keluarga', label: 'Dijodohkan keluarga (tanpa paksaan kejam)' }, { id: 'tetangga_baru', label: 'Tetangga baru' },
-      { id: 'jarak_jauh', label: 'Hubungan jarak jauh' }, { id: 'musuh_jadi_cinta', label: 'Saling tidak suka menjadi cinta' }
+      { id: 'jarak_jauh', label: 'Hubungan jarak jauh' }, { id: 'musuh_jadi_cinta', label: 'Saling tidak suka menjadi cinta' },
+      { id: 'pura_pura_pacaran', label: 'Pura-pura pacaran (bersih) yang jadi sungguhan' }, { id: 'satu_atap_kerja', label: 'Terpaksa bekerja sama dalam satu proyek' },
+      { id: 'cinta_diam_diam', label: 'Cinta diam-diam yang lama dipendam' }, { id: 'bertemu_kembali', label: 'Bertemu kembali setelah bertahun-tahun' }
     ],
     trope_terlarang: ['cinta segitiga yang melibatkan perselingkuhan', 'obsesi/posesif yang diromantisasi', 'pemaksaan'],
     tempo: { kata_per_bab: [1700, 2400], adegan_per_bab: [2, 4] },
@@ -227,19 +229,19 @@
       font_judul: 'Playfair Display', font_sub: 'Lora',
       prompt_ilustrasi: 'Ilustrasi sampul novel romance bergaya flat modern dengan warna pastel, dua sosok dewasa berpakaian sopan terlihat dari kejauhan atau dari belakang tanpa wajah jelas dan tanpa bersentuhan, atau dua benda berpasangan (dua cangkir, dua payung), suasana kota Indonesia, komposisi vertikal dengan ruang kosong di sepertiga atas untuk judul.'
     },
-    blurb_rumus: 'Kalimat 1: tokoh A dan bebannya. Kalimat 2: tokoh B dan pertemuan. Kalimat 3: apa yang menghalangi mereka (uang/keluarga/nilai). Kalimat 4: pertanyaan yang menggantung.',
+    blurb_rumus: 'Kalimat 1: tokoh A dan bebannya. Kalimat 2: tokoh B dan pertemuan. Kalimat 3: apa yang menghalangi mereka (rahasia/keluarga/nilai/keadaan). Kalimat 4: pertanyaan yang menggantung.',
     kata_kunci: ['romance', 'novel romantis bersih', 'kisah cinta', 'novela', 'romance realistis', 'clean romance']
   };
 
   GENRE.misteri_ringan = {
-    id: 'misteri_ringan', versi: '1.1', nama: 'Misteri Ringan',
-    deskripsi: 'Teka-teki sehari-hari tanpa kekerasan grafis: uang yang hilang, dokumen palsu, penipuan, rahasia keluarga. Petunjuk adil (fair-play), pembaca bisa menebak.',
+    id: 'misteri_ringan', versi: '1.2', nama: 'Misteri Ringan',
+    deskripsi: 'Teka-teki manusiawi sehari-hari tanpa kekerasan grafis: rahasia masa lalu, surat atau pesan misterius, identitas, orang yang menghilang, benda yang berpindah. Petunjuk adil (fair-play), pembaca bisa menebak.',
     beat: [
-      { id: 'kejanggalan', label: 'Kejanggalan', posisi: [0.0, 0.15], keterangan: 'Sesuatu tidak beres: uang hilang, dokumen aneh, orang berbohong.' },
+      { id: 'kejanggalan', label: 'Kejanggalan', posisi: [0.0, 0.15], keterangan: 'Sesuatu tidak beres: pesan aneh, benda hilang, orang berbohong, kebiasaan yang berubah.' },
       { id: 'terlibat', label: 'Protagonis terlibat', posisi: [0.05, 0.25], keterangan: 'Alasan pribadi kenapa protagonis harus mencari tahu.' },
       { id: 'penyelidikan', label: 'Penyelidikan', posisi: [0.2, 0.5], keterangan: 'Petunjuk dan tersangka; setiap bab memberi satu petunjuk nyata.' },
       { id: 'pembalikan', label: 'Pembalikan', posisi: [0.4, 0.65], keterangan: 'Dugaan utama ternyata keliru.' },
-      { id: 'terpojok', label: 'Terpojok', posisi: [0.6, 0.85], keterangan: 'Protagonis dalam posisi terdesak (dituduh, kehilangan, diancam secara finansial).' },
+      { id: 'terpojok', label: 'Terpojok', posisi: [0.6, 0.85], keterangan: 'Protagonis dalam posisi terdesak (dituduh, kehilangan kepercayaan, kehilangan sesuatu yang berharga).' },
       { id: 'pengungkapan', label: 'Pengungkapan', posisi: [0.75, 0.95], keterangan: 'Kebenaran terungkap lewat petunjuk yang sudah ditanam.' },
       { id: 'penutup', label: 'Penutup', posisi: [0.85, 1.0], keterangan: 'Konsekuensi dan pemulihan.' }
     ],
@@ -248,7 +250,9 @@
       { id: 'uang_hilang', label: 'Uang yang hilang' }, { id: 'dokumen_palsu', label: 'Dokumen/surat palsu' },
       { id: 'penipuan_investasi', label: 'Penipuan investasi' }, { id: 'arisan_bermasalah', label: 'Arisan bermasalah' },
       { id: 'warisan_misterius', label: 'Warisan misterius' }, { id: 'identitas_dipinjam', label: 'Identitas yang dipinjam/dicuri' },
-      { id: 'detektif_amatir', label: 'Detektif amatir (tetangga/kerabat)' }, { id: 'ruangan_terkunci', label: 'Teka-teki ruang/benda terkunci' }
+      { id: 'detektif_amatir', label: 'Detektif amatir (tetangga/kerabat)' }, { id: 'ruangan_terkunci', label: 'Teka-teki ruang/benda terkunci' },
+      { id: 'surat_lama', label: 'Surat atau buku harian lama' }, { id: 'pengirim_anonim', label: 'Pesan/hadiah dari pengirim tanpa nama' },
+      { id: 'orang_menghilang', label: 'Seseorang menghilang tanpa kabar (bukan kejahatan berat)' }, { id: 'rahasia_masa_lalu', label: 'Rahasia masa lalu yang terungkap' }
     ],
     trope_terlarang: ['pembunuhan yang digambarkan', 'penyiksaan', 'pelaku ternyata orang yang tidak pernah muncul'],
     tempo: { kata_per_bab: [1700, 2400], adegan_per_bab: [2, 4] },
@@ -407,7 +411,7 @@
   // KATALOG VARIASI (anti-kemiripan antarkarya). Benih dipilih dari sini.
   // ------------------------------------------------------------------------
   const KATALOG = {
-    versi: '1.0',
+    versi: '1.1',
     mekanisme_uang: [
       { id: 'warisan_rumah', label: 'Warisan rumah/tanah yang diperebutkan atau ternyata bermasalah', kunci: ['warisan', 'ahli waris', 'pembagian harta'] },
       { id: 'sertifikat_digadai', label: 'Sertifikat rumah digadaikan diam-diam', kunci: ['sertifikat', 'digadaikan', 'agunan', 'jaminan pinjaman'] },
@@ -436,23 +440,34 @@
       { id: 'tabungan_pensiun', label: 'Tabungan pensiun orang tua yang habis diam-diam', kunci: ['tabungan pensiun', 'uang pensiun', 'dana pensiun'] }
     ],
     jenis_teka_teki: [
-      { id: 'uang_hilang', label: 'Uang yang hilang' }, { id: 'dokumen_palsu', label: 'Dokumen/surat palsu' },
-      { id: 'identitas', label: 'Identitas yang dipinjam atau disamarkan' }, { id: 'benda_hilang', label: 'Benda berharga yang hilang' },
-      { id: 'pesan_misterius', label: 'Pesan/surat misterius' }, { id: 'jadwal_janggal', label: 'Jadwal atau alibi yang janggal' },
-      { id: 'warisan_tersembunyi', label: 'Warisan atau wasiat yang disembunyikan' }, { id: 'orang_hilang_kabar', label: 'Orang yang menghilang tanpa kabar (bukan kejahatan berat)' },
-      { id: 'rekaman_foto', label: 'Foto/rekaman lama yang mengubah cerita' }, { id: 'resep_rahasia', label: 'Resep/rahasia usaha yang dicuri' },
-      { id: 'ruang_terkunci', label: 'Ruang/lemari/kotak terkunci' }, { id: 'transaksi_aneh', label: 'Transaksi aneh di rekening/aplikasi' }
+      { id: 'surat_misterius', label: 'Surat, pesan, atau hadiah misterius' }, { id: 'identitas', label: 'Identitas yang disamarkan atau dipinjam' },
+      { id: 'masa_lalu', label: 'Rahasia masa lalu seseorang' }, { id: 'orang_hilang_kabar', label: 'Orang yang menghilang tanpa kabar (bukan kejahatan berat)' },
+      { id: 'benda_hilang', label: 'Benda berharga/kenangan yang hilang' }, { id: 'rekaman_foto', label: 'Foto atau rekaman lama yang mengubah cerita' },
+      { id: 'alibi_janggal', label: 'Jadwal atau alasan yang janggal' }, { id: 'buku_harian', label: 'Buku harian atau catatan lama' },
+      { id: 'ruang_terkunci', label: 'Ruang, lemari, atau kotak terkunci' }, { id: 'warisan_tersembunyi', label: 'Wasiat atau warisan yang disembunyikan' },
+      { id: 'resep_rahasia', label: 'Resep atau rahasia usaha yang dicuri' }, { id: 'uang_hilang', label: 'Uang yang hilang' }, { id: 'dokumen_palsu', label: 'Dokumen/surat palsu' },
+      { id: 'pesan_misterius', label: 'Pesan misterius' }, { id: 'jadwal_janggal', label: 'Jadwal janggal' }, { id: 'transaksi_aneh', label: 'Transaksi aneh' }
     ],
-    profesi: ['guru les', 'perawat puskesmas', 'pemilik katering rumahan', 'penjahit', 'barista', 'kurir paket', 'apoteker', 'bidan desa', 'pegawai kelurahan', 'fotografer pernikahan', 'pemilik laundry', 'penjual kue daring', 'pustakawan sekolah', 'agen properti', 'montir bengkel', 'pengemudi ojek daring', 'admin toko daring', 'desainer grafis lepas', 'pengrajin tenun', 'pemandu wisata', 'petani hidroponik', 'operator warnet', 'pegawai koperasi', 'penerjemah lepas', 'guru PAUD', 'penyiar radio lokal', 'staf hotel', 'pemilik warung makan', 'dokter hewan', 'teknisi listrik', 'akuntan', 'pegawai bank'],
-    jenis_latar: ['kota pesisir', 'kampung nelayan', 'kota kecil di kaki gunung', 'kompleks perumahan baru di pinggir kota', 'pasar tradisional dan sekitarnya', 'kota pelajar', 'kawasan rumah toko (ruko) di kota besar', 'desa wisata', 'pulau kecil', 'kota tambang atau perkebunan', 'gang padat di kota besar', 'kota kabupaten yang tenang']
+    // Dinamika hubungan (poros genre romance)
+    dinamika_hubungan: [
+      { id: 'rival_jadi_rekan', label: 'Rival di kantor/kampus yang terpaksa jadi rekan' }, { id: 'cinta_lama', label: 'Cinta lama yang bertemu kembali' },
+      { id: 'teman_lama', label: 'Sahabat lama yang perlahan berubah jadi cinta' }, { id: 'pura_pura_pacaran', label: 'Pura-pura pacaran (bersih) demi sebuah alasan' },
+      { id: 'tetangga_baru', label: 'Tetangga baru yang menyebalkan sekaligus menolong' }, { id: 'dijodohkan', label: 'Dijodohkan keluarga, saling menolak lalu saling mengenal' },
+      { id: 'atasan_bawahan', label: 'Atasan dan bawahan yang saling menghormati (tanpa penyalahgunaan kuasa)' }, { id: 'satu_proyek', label: 'Dua orang asing terjebak dalam satu proyek/acara' },
+      { id: 'penolong_misterius', label: 'Penolong tanpa nama yang ternyata dekat' }, { id: 'beda_dunia', label: 'Dua orang dari dunia yang berbeda (sifat, kota, kebiasaan)' },
+      { id: 'cinta_diam_diam', label: 'Cinta diam-diam yang lama dipendam' }, { id: 'jarak_jauh', label: 'Hubungan jarak jauh yang diuji' },
+      { id: 'mantan_klien', label: 'Pelanggan setia dan pemilik usaha kecil' }, { id: 'kesempatan_kedua', label: 'Kesempatan kedua setelah perpisahan' }
+    ],
+    profesi: ['staf kantor pemasaran', 'desainer grafis', 'barista', 'pemilik toko kue', 'guru SD', 'dosen muda', 'perawat', 'apoteker', 'arsitek', 'editor buku', 'penerjemah', 'fotografer', 'perencana acara pernikahan', 'admin media sosial', 'programmer', 'dokter hewan', 'pustakawan', 'penyiar radio', 'staf HRD', 'pemilik toko bunga', 'koki restoran', 'jurnalis', 'pemilik kafe', 'penata rias', 'pegawai bank', 'akuntan', 'mahasiswa tingkat akhir', 'pengajar les musik', 'pemandu museum', 'konsultan interior'],
+    jenis_latar: ['kantor di kota besar', 'kafe dan sekitarnya', 'kompleks perumahan', 'rumah kos atau apartemen sederhana', 'kampus', 'toko kecil di pusat kota', 'kota kecil yang tenang', 'kota wisata', 'acara keluarga atau pernikahan', 'rumah sakit atau klinik', 'sekolah', 'gang padat di kota besar', 'kota pesisir']
   };
 
   // ------------------------------------------------------------------------
   // KONFIGURASI UMUM
   // ------------------------------------------------------------------------
   const KONFIG = {
-    versi_aplikasi: '1.2.1',
-    versi_prompt: 'P1.2',
+    versi_aplikasi: '1.3.0',
+    versi_prompt: 'P1.3',
     bawaan_proyek: { target_bab: 12, kata_per_bab: 2000, tingkat_dramatisasi: 3, bahasa: 'id', bobot_sekunder: 0.3 },
     batas_percobaan: 2, // maksimal perbaikan per tahap sebelum MACET
     kritikus: { skor_min: 7, aspek: [
@@ -483,6 +498,8 @@
     peran_tokoh: ['protagonis', 'antagonis', 'deuteragonis', 'pendukung', 'mentor', 'figuran_penting'],
     // Pemeriksa kemiripan antarkarya (konsep baru dibanding arsip karya byLia)
     kemiripan: { batas_cerita: 0.2, maks_cameo: 2 },
+    // Dunia yang terlalu khusus untuk pembaca umum romance (hanya boleh bila diminta di arah rasa)
+    dunia_khusus: ['tambang', 'sawit', 'perkebunan', 'tambak', 'asuransi', 'pekerja migran', 'tki', 'tkw', 'kapal tongkang', 'batu bara', 'smelter', 'penilai'],
     font_sampul: ['Playfair Display', 'DM Serif Display', 'Cormorant Garamond', 'Libre Baskerville', 'Abril Fatface', 'Cinzel', 'Lora', 'Josefin Sans', 'Montserrat', 'Dancing Script']
   };
 

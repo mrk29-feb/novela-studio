@@ -1,5 +1,15 @@
 # Changelog — Novela Studio byLia
 
+## v1.3.0 (2026-12-05)
+Genre menjadi poros cerita; uang menjadi lapisan.
+- DNA byLia v1.2: pilar "simpul uang" diganti "genre adalah poros, uang lapisan realistis".
+- Pengaturan proyek **Peran uang**: Lapisan (bawaan) atau Inti. Pada lapisan: simpul uang cukup 5-40 kata dan bergerak di minimal 2 bab, mekanisme uang tidak wajib dan tidak dibandingkan dengan arsip, kritikus konsep menilai "poros genre" alih-alih "simpul uang".
+- Romance: konsep wajib berisi **dinamika hubungan** (jenis, pasangan, tarikan, halangan, momen kunci); kerangka ditolak bila pasangan utama tampil bersama di kurang dari 60% bab; Story Bible menonjolkan poros hubungan di setiap bab.
+- Misteri diarahkan ke rahasia manusiawi (surat, identitas, masa lalu, orang menghilang, benda kenangan); trope baru di romance dan misteri.
+- Katalog v1.1: 14 dinamika hubungan, profesi dan jenis latar yang akrab (kantor, kafe, kampus, kos, keluarga), jenis rahasia.
+- **Dunia khusus** (tambang, sawit, tambak, asuransi, pekerja migran, dll.) ditolak di konsep dan riset kecuali ditulis di **Arah rasa** (kolom baru).
+- Riset pasar dirombak: mulai dari apa yang dicari pembaca, poros genre, lalu rahasia, lalu uang (opsional); tiga angle berperan **aman / variasi / berani**; disarankan memakai chat sementara agar memori ChatGPT tidak memengaruhi.
+
 ## v1.2.1 (2026-12-05)
 - Riset pasar tidak lagi macet di "Tidak ditemukan penanda": penanda yang rusak saat disalin dari ChatGPT/Gemini/Claude (di-escape `\=`, ditebalkan, dijadikan judul, huruf kecil, menempel satu baris) dirapikan otomatis untuk semua tahap.
 - Riset: bila penanda tetap tidak ada, data JSON berisi "angle" diambil langsung dari jawaban; teks di luar format hanya peringatan; sitasi chat dan tautan markdown dibersihkan.

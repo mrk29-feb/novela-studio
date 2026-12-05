@@ -87,6 +87,8 @@
     <label>Kata per bab<input id="np-kata" type="number" min="1000" max="4000" step="100" value="${D.kata_per_bab}"></label>
     <label>Bahasa<select id="np-bahasa">${Object.values(PAKET.BAHASA).map((b) => `<option value="${b.id}">${h(b.nama)}</option>`).join('')}</select></label></div>
     ${formHubungan()}
+    <div class="baris"><label>Peran uang dalam cerita<select id="np-uang"><option value="lapisan" selected>Lapisan (bawaan): genre jadi poros, uang sekadar realistis</option><option value="inti">Inti: konflik utama berakar pada uang</option></select></label>
+    <label>Arah rasa (opsional)<input id="np-arah" placeholder="mis. office romance, second chance, tetangga baru"></label></div>
     <div class="panel sorot"><b>Riset pasar (opsional, disarankan)</b><p class="kecil">Isi genre, jumlah bab, dan kata per bab di atas, lalu buat prompt riset untuk ChatGPT (dengan penelusuran web). Hasilnya ditempel kembali dan mengisi kotak-kotak di bawah secara otomatis.</p><button data-aksi="bukaRiset">Buat prompt riset pasar (ChatGPT)</button>${S.risetTerapan ? `<p class="kecil hijau">Riset diterapkan: angle "${h(S.risetTerapan.riset.angle[S.risetTerapan.angle].nama)}".</p>` : ''}</div>
     <label>Latar (opsional; kosongkan = bebas)<input id="np-latar" placeholder="mis. kota pesisir fiktif, masa kini"></label>
     <label>Pembaca sasaran<input id="np-sasaran" placeholder="mis. ibu muda dan pekerja 25-40 tahun yang suka drama keluarga"></label>
@@ -109,24 +111,25 @@
     <p class="kecil">Arsip karya byLia saat ini: ${arsipSekarang(null).length} karya (kelola di menu <b>Arsip Karya</b>). Konsep baru otomatis dibandingkan dengan arsip ini.</p>`;
   }
   function formBenih() {
-    const K = PAKET.KATALOG; if (!S.benihDraf) S.benihDraf = NV.acakBenih(K, arsipSekarang(null), { misteri: true });
+    const K = PAKET.KATALOG; if (!S.benihDraf) S.benihDraf = NV.acakBenih(K, arsipSekarang(null), { misteri: true, inti: false, romance: true });
     const b = S.benihDraf;
-    return `<fieldset><legend>Kunci pembeda (benih variasi)</legend><p class="kecil">Dipilih acak dari katalog yang belum dipakai karya sebelumnya. Gemini wajib memakai ketiganya; mesin memeriksa. Kosongkan bila ingin bebas.</p>
+    return `<fieldset><legend>Kunci pembeda (benih variasi)</legend><p class="kecil">Dipilih acak dari katalog yang belum dipakai karya sebelumnya. Gemini wajib memakai yang diisi; mesin memeriksa. Kosongkan bila ingin bebas.</p>
+    <label>Dinamika hubungan (untuk romance)<select id="nb-dinamika"><option value="">(bebas)</option>${K.dinamika_hubungan.map((m) => `<option value="${m.id}" ${b.dinamika === m.id ? 'selected' : ''}>${h(m.label)}</option>`).join('')}</select></label>
     <div class="baris"><label>Profesi protagonis<input id="nb-profesi" list="dl-profesi" value="${h(b.profesi)}"><datalist id="dl-profesi">${K.profesi.map((x) => `<option value="${h(x)}">`).join('')}</datalist></label>
-    <label>Mekanisme uang<select id="nb-mekanisme"><option value="">(bebas)</option>${K.mekanisme_uang.map((m) => `<option value="${m.id}" ${b.mekanisme_uang === m.id ? 'selected' : ''}>${h(m.label)}</option>`).join('')}</select></label></div>
+    <label>Mekanisme uang (hanya bila peran uang = inti)<select id="nb-mekanisme"><option value="">(bebas)</option>${K.mekanisme_uang.map((m) => `<option value="${m.id}" ${b.mekanisme_uang === m.id ? 'selected' : ''}>${h(m.label)}</option>`).join('')}</select></label></div>
     <div class="baris"><label>Jenis latar<select id="nb-latar"><option value="">(bebas)</option>${K.jenis_latar.map((x) => `<option ${b.jenis_latar === x ? 'selected' : ''}>${h(x)}</option>`).join('')}</select></label>
-    <label>Jenis teka-teki (untuk genre misteri/horor)<select id="nb-teka"><option value="">(tidak ada/bebas)</option>${K.jenis_teka_teki.map((m) => `<option value="${m.id}" ${b.jenis_teka_teki === m.id ? 'selected' : ''}>${h(m.label)}</option>`).join('')}</select></label></div>
+    <label>Jenis rahasia/teka-teki (untuk misteri/horor)<select id="nb-teka"><option value="">(tidak ada/bebas)</option>${K.jenis_teka_teki.map((m) => `<option value="${m.id}" ${b.jenis_teka_teki === m.id ? 'selected' : ''}>${h(m.label)}</option>`).join('')}</select></label></div>
     <button class="sekunder kecil" data-aksi="acakBenih">Acak lagi</button></fieldset>`;
   }
-  const bacaBenih = () => ({ profesi: nilai('nb-profesi').trim(), mekanisme_uang: nilai('nb-mekanisme'), jenis_latar: nilai('nb-latar'), jenis_teka_teki: nilai('nb-teka') });
-  const inputRiset = () => ({ genre_utama: nilai('np-genre'), genre_sekunder: nilai('np-genre2'), bobot_sekunder: +nilai('np-bobot'), target_bab: +nilai('np-bab'), kata_per_bab: +nilai('np-kata'), hubungan: { mode: nilai('np-hubungan') || 'baru', acuan_id: nilai('np-acuan') } });
+  const bacaBenih = () => ({ profesi: nilai('nb-profesi').trim(), mekanisme_uang: nilai('np-uang') === 'inti' ? nilai('nb-mekanisme') : '', jenis_latar: nilai('nb-latar'), jenis_teka_teki: nilai('nb-teka'), dinamika: nilai('nb-dinamika') });
+  const inputRiset = () => ({ peran_uang: nilai('np-uang') || 'lapisan', arah_rasa: nilai('np-arah').trim(), genre_utama: nilai('np-genre'), genre_sekunder: nilai('np-genre2'), bobot_sekunder: +nilai('np-bobot'), target_bab: +nilai('np-bab'), kata_per_bab: +nilai('np-kata'), hubungan: { mode: nilai('np-hubungan') || 'baru', acuan_id: nilai('np-acuan') } });
 
   // ---------- modal riset pasar
   function renderModal() {
     let el = document.getElementById('modal'); if (!el) { el = document.createElement('div'); el.id = 'modal'; document.body.appendChild(el); }
     if (S.modal !== 'riset' || !S.riset) { el.innerHTML = ''; el.className = ''; return; }
     const R = S.riset; const hasil = R.hasil;
-    const daftarAngle = hasil && hasil.riset && !NV.adaGagal(hasil.isu) ? hasil.riset.angle.map((a, i) => `<label class="kartu angle"><input type="radio" name="angle" value="${i}" ${i === (R.pilih || 0) ? 'checked' : ''}> <b>${h(a.nama)}</b><br><span class="kecil">${h(a.premis)}</span><br><span class="kecil">Protagonis: ${h(a.profesi_protagonis)} · Uang: ${h(NV.labelMekanisme(PAKET.KATALOG, a.mekanisme_uang))} · Latar: ${h(a.latar)} (${h(a.jenis_latar)})${a.jenis_teka_teki ? ' · Teka-teki: ' + h(NV.labelTekaTeki(PAKET.KATALOG, a.jenis_teka_teki)) : ''}</span><br><span class="kecil"><i>Keunikan:</i> ${h(a.keunikan)}</span></label>`).join('') : '';
+    const daftarAngle = hasil && hasil.riset && !NV.adaGagal(hasil.isu) ? hasil.riset.angle.map((a, i) => `<label class="kartu angle"><input type="radio" name="angle" value="${i}" ${i === (R.pilih || 0) ? 'checked' : ''}> <b>${h(a.nama)}</b><br><span class="kecil">${h(a.premis)}</span><br><span class="kecil">${a.peran ? `<b>${h(a.peran.toUpperCase())}</b> · ` : ''}${a.dinamika ? 'Dinamika: ' + h(NV.labelDinamika(PAKET.KATALOG, a.dinamika)) + ' · ' : ''}Protagonis: ${h(a.profesi_protagonis)}${a.mekanisme_uang ? ' · Uang: ' + h(NV.labelMekanisme(PAKET.KATALOG, a.mekanisme_uang)) : ''}${a.lapisan_uang ? ' · Lapisan uang: ' + h(a.lapisan_uang) : ''} · Latar: ${h(a.latar)} (${h(a.jenis_latar)})${a.jenis_teka_teki ? ' · Teka-teki: ' + h(NV.labelTekaTeki(PAKET.KATALOG, a.jenis_teka_teki)) : ''}</span><br><span class="kecil"><i>Keunikan:</i> ${h(a.keunikan)}</span></label>`).join('') : '';
     const sumber = hasil && hasil.riset ? `<details><summary>Pembanding & tren (cek tautannya)</summary><ul class="rapat">${(hasil.riset.pembanding || []).map((x) => `<li><b>${h(x.judul)}</b> (${h(x.platform)}): ${h(x.alasan)} <a href="${h(x.tautan)}" target="_blank" rel="noopener">sumber</a></li>`).join('')}${(hasil.riset.tren || []).map((x) => `<li>Tren: ${h(x.tren)} (${h(x.tanggal)}) <a href="${h(x.tautan)}" target="_blank" rel="noopener">sumber</a></li>`).join('')}</ul></details>` : '';
     el.className = 'modal-latar';
     el.innerHTML = `<div class="modal"><div class="modal-kepala"><h2>Riset pasar (ChatGPT)</h2><button class="sekunder kecil" data-aksi="tutupModal">Tutup</button></div>
@@ -253,7 +256,7 @@
   function viewKonsep(k) {
     if (!k) return '';
     return `<dl class="dl"><dt>Judul</dt><dd><b>${h(k.judul)}</b> <span class="kecil">(alt: ${h((k.judul_alternatif || []).join('; '))})</span></dd><dt>Logline</dt><dd>${h(k.logline)}</dd><dt>Janji pembaca</dt><dd>${h(k.janji_pembaca)}</dd>
-    <dt>Emosi · Trope</dt><dd>${h((k.emosi_dijanjikan || []).join(', '))} · ${h((k.trope_dipakai || []).join(', '))}</dd><dt>Simpul uang</dt><dd>${h(k.simpul_uang)}</dd><dt>Latar</dt><dd>${h(k.latar && `${k.latar.tempat}, ${k.latar.waktu}. ${k.latar.deskripsi}`)}</dd>${k.profesi_protagonis ? `<dt>Kunci pembeda</dt><dd>Protagonis: ${h(k.profesi_protagonis)} · Uang: ${h(NV.labelMekanisme(PAKET.KATALOG, k.mekanisme_uang))} · Latar: ${h(k.jenis_latar)}${k.jenis_teka_teki ? ' · Teka-teki: ' + h(NV.labelTekaTeki(PAKET.KATALOG, k.jenis_teka_teki)) : ''}</dd>` : ''}
+    <dt>Emosi · Trope</dt><dd>${h((k.emosi_dijanjikan || []).join(', '))} · ${h((k.trope_dipakai || []).join(', '))}</dd><dt>Simpul uang</dt><dd>${h(k.simpul_uang)}</dd><dt>Latar</dt><dd>${h(k.latar && `${k.latar.tempat}, ${k.latar.waktu}. ${k.latar.deskripsi}`)}</dd>${k.dinamika_hubungan ? `<dt>Poros hubungan</dt><dd><b>${h(NV.labelDinamika(PAKET.KATALOG, k.dinamika_hubungan.jenis))}</b> (${h(k.dinamika_hubungan.pasangan.join(' & '))}). Tarikan: ${h(k.dinamika_hubungan.tarikan)} Halangan: ${h(k.dinamika_hubungan.halangan)}<br><span class="kecil">Momen kunci: ${h(k.dinamika_hubungan.momen_kunci.join('; '))}</span></dd>` : ''}${k.profesi_protagonis ? `<dt>Kunci pembeda</dt><dd>Protagonis: ${h(k.profesi_protagonis)}${k.mekanisme_uang ? ' · Uang: ' + h(NV.labelMekanisme(PAKET.KATALOG, k.mekanisme_uang)) : ''} · Latar: ${h(k.jenis_latar)}${k.jenis_teka_teki ? ' · Teka-teki: ' + h(NV.labelTekaTeki(PAKET.KATALOG, k.jenis_teka_teki)) : ''}</dd>` : ''}
     <dt>Hook</dt><dd>${h(k.hook_pembuka)}</dd><dt>Titik tengah</dt><dd>${h(k.titik_tengah)}</dd><dt>Twist</dt><dd>${h(k.twist)}</dd><dt>Akhir</dt><dd>${h(k.akhir)}</dd><dt>Punchline</dt><dd>${h(k.punchline_akhir)}</dd></dl>
     <table class="tabel"><tr><th>Tokoh</th><th>Peran</th><th>Keinginan / Kebutuhan</th><th>Luka / Rahasia</th><th>Suara</th></tr>${(k.tokoh || []).map((t) => `<tr><td><b>${h(t.nama)}</b><br><span class="kecil">${h(t.id)}, ${h(t.usia)} th</span></td><td>${h(t.peran)}</td><td>${h(t.keinginan)}<br><span class="kecil">${h(t.kebutuhan)}</span></td><td>${h(t.luka)}<br><span class="kecil">${h(t.rahasia)}</span></td><td class="kecil">${h((t.penanda_suara || []).join('; '))}</td></tr>`).join('')}</table>`;
   }
@@ -271,7 +274,8 @@
     const K = p.snap.katalog; const b = p.setelan.benih || {}; const mode = NV.modeHubungan(p);
     const label = { baru: 'Karya baru (wajib berbeda)', semesta: 'Semesta yang sama', lanjutan: 'Lanjutan / volume berikutnya' }[mode];
     return `<div class="panel"><h3>Pembeda & hubungan karya</h3><ul class="rapat"><li>Hubungan: <b>${h(label)}</b>${p.acuan ? ` dengan "${h(p.acuan.judul)}"` : ''}</li>
-    <li>Kunci pembeda: protagonis <b>${h(b.profesi || 'bebas')}</b> · uang <b>${h(b.mekanisme_uang ? NV.labelMekanisme(K, b.mekanisme_uang) : 'bebas')}</b> · latar <b>${h(b.jenis_latar || 'bebas')}</b>${b.jenis_teka_teki ? ` · teka-teki <b>${h(NV.labelTekaTeki(K, b.jenis_teka_teki))}</b>` : ''}</li>
+    <li>Peran uang: <b>${NV.peranUang(p) === 'lapisan' ? 'lapisan (genre jadi poros)' : 'inti'}</b>${p.setelan.arah_rasa ? ` · Arah rasa: <b>${h(p.setelan.arah_rasa)}</b>` : ''}</li>
+    <li>Kunci pembeda: ${b.dinamika ? `dinamika <b>${h(NV.labelDinamika(K, b.dinamika))}</b> · ` : ''}protagonis <b>${h(b.profesi || 'bebas')}</b>${NV.peranUang(p) === 'inti' ? ` · uang <b>${h(b.mekanisme_uang ? NV.labelMekanisme(K, b.mekanisme_uang) : 'bebas')}</b>` : ''} · latar <b>${h(b.jenis_latar || 'bebas')}</b>${b.jenis_teka_teki ? ` · teka-teki <b>${h(NV.labelTekaTeki(K, b.jenis_teka_teki))}</b>` : ''}</li>
     <li>Arsip yang dibandingkan: ${(p.arsip || []).length ? (p.arsip || []).map((a) => `"${h(a.judul)}"`).join(', ') : '(kosong)'}</li></ul>
     ${p.konsep.status !== 'terkunci' ? '<button class="sekunder kecil" data-aksi="perbaruiArsip">Perbarui arsip dari data terbaru</button>' : ''}</div>`;
   }
@@ -519,7 +523,7 @@
         case 'tab': S.tab = el.dataset.t; if (S.tab === 'bab' && p) { const b = NV.pastikanBab(p).find((x) => x.status !== 'terkunci'); S.babPilih = b ? b.no : p.setelan.target_bab; } render(); window.scrollTo(0, 0); break;
         case 'pilihBab': S.babPilih = +el.dataset.n; render(); break;
         case 'buatProyek': return buatProyek();
-        case 'acakBenih': S.benihDraf = NV.acakBenih(PAKET.KATALOG, arsipSekarang(null), { misteri: true }); { const b = S.benihDraf; const set = (id, v) => { const x = document.getElementById(id); if (x) x.value = v; }; set('nb-profesi', b.profesi); set('nb-mekanisme', b.mekanisme_uang); set('nb-latar', b.jenis_latar); set('nb-teka', NV.adaMisteri(nilai('np-genre'), nilai('np-genre2')) ? b.jenis_teka_teki : ''); } break;
+        case 'acakBenih': S.benihDraf = NV.acakBenih(PAKET.KATALOG, arsipSekarang(null), { misteri: true, inti: nilai('np-uang') === 'inti', romance: true }); { const b = S.benihDraf; const set = (id, v) => { const x = document.getElementById(id); if (x) x.value = v; }; set('nb-profesi', b.profesi); set('nb-mekanisme', b.mekanisme_uang); set('nb-dinamika', [nilai('np-genre'), nilai('np-genre2')].includes('romance_realistis') ? b.dinamika : ''); set('nb-latar', b.jenis_latar); set('nb-teka', NV.adaMisteri(nilai('np-genre'), nilai('np-genre2')) ? b.jenis_teka_teki : ''); } break;
         case 'bukaRiset': { const inp = inputRiset(); const ac = inp.hubungan.acuan_id ? S.proyek.find((x) => x.id === inp.hubungan.acuan_id) : null; S.riset = { input: inp, prompt: NV.promptRiset(PAKET, inp, arsipSekarang(null), ac ? { judul: ac.konsep.final.judul } : null), mentah: '', hasil: null, pilih: 0 }; S.modal = 'riset'; renderModal(); break; }
         case 'tutupModal': S.modal = null; renderModal(); break;
         case 'salinRiset': if (await salinTeks(S.riset.prompt)) toast('Prompt riset disalin. Tempel ke ChatGPT dengan penelusuran web aktif.', 'ok'); break;
@@ -527,7 +531,7 @@
         case 'periksaRiset': { S.riset.mentah = nilai('riset-tempel'); if (!S.riset.mentah.trim()) return toast('Tempel jawaban ChatGPT dulu.', 'peringatan'); S.riset.hasil = NV.validasiRiset(PAKET, S.riset.input, S.riset.mentah, arsipSekarang(null)); renderModal(); break; }
         case 'terapkanRiset': { const r = S.riset.hasil.riset; const pilih = document.querySelector('input[name="angle"]:checked'); const i = pilih ? +pilih.value : 0; const st = NV.setelanDariRiset(r, i); const set = (id, v) => { const x = document.getElementById(id); if (x) x.value = v || ''; };
           set('np-sasaran', st.pembaca_sasaran); set('np-banding1', st.pembanding[0]); set('np-banding2', st.pembanding[1]); set('np-banding3', st.pembanding[2]); set('np-tren', st.catatan_tren); set('np-arahan', st.arahan); set('np-latar', st.latar);
-          S.benihDraf = st.benih; set('nb-profesi', st.benih.profesi); set('nb-mekanisme', st.benih.mekanisme_uang); set('nb-latar', st.benih.jenis_latar); set('nb-teka', st.benih.jenis_teka_teki);
+          S.benihDraf = st.benih; set('nb-profesi', st.benih.profesi); set('nb-mekanisme', st.benih.mekanisme_uang); set('nb-latar', st.benih.jenis_latar); set('nb-teka', st.benih.jenis_teka_teki); set('nb-dinamika', st.benih.dinamika);
           S.risetTerapan = { waktu: new Date().toISOString(), input: S.riset.input, riset: r, angle: i }; S.modal = null; renderModal(); toast(`Angle "${r.angle[i].nama}" diterapkan. Periksa isian, lalu Buat proyek.`, 'ok'); break; }
         case 'perbaruiArsip': { p.arsip = arsipSekarang(p.id); NV.catatLog(p, 'Konsep', 'perbarui_arsip', `${p.arsip.length} karya`); await simpan(p); toast(`Arsip diperbarui: ${p.arsip.length} karya.`, 'ok'); render(); break; }
         case 'simpanArsip': { document.querySelectorAll('[data-arsip]').forEach((el2) => { const id = el2.dataset.arsip; S.arsipManual[id] = S.arsipManual[id] || {}; S.arsipManual[id][el2.dataset.f] = el2.value.trim(); if (!S.arsipManual[id][el2.dataset.f]) delete S.arsipManual[id][el2.dataset.f]; }); await Store.simpan('arsip_manual', S.arsipManual); toast('Arsip disimpan. Berlaku untuk proyek baru (atau tombol "Perbarui arsip" di tab Konsep).', 'ok'); render(); break; }
@@ -661,8 +665,9 @@
       tingkat_dramatisasi: +nilai('np-drama'), pov: nilai('np-pov'), target_bab: +nilai('np-bab'), kata_per_bab: +nilai('np-kata'), bahasa: nilai('np-bahasa'),
       latar: nilai('np-latar').trim(), pembaca_sasaran: nilai('np-sasaran').trim(), pembanding: [nilai('np-banding1'), nilai('np-banding2'), nilai('np-banding3')].map((x) => x.trim()).filter(Boolean),
       catatan_tren: nilai('np-tren').trim(), arahan: nilai('np-arahan').trim(),
-      hubungan: { mode: nilai('np-hubungan') || 'baru', acuan_id: nilai('np-acuan') }, benih: bacaBenih()
+      hubungan: { mode: nilai('np-hubungan') || 'baru', acuan_id: nilai('np-acuan') }, benih: bacaBenih(), peran_uang: nilai('np-uang') || 'lapisan', arah_rasa: nilai('np-arah').trim()
     };
+    if (![setelan.genre_utama, setelan.genre_sekunder].includes('romance_realistis')) setelan.benih.dinamika = '';
     if (setelan.hubungan.mode === 'baru') setelan.hubungan.acuan_id = '';
     if (!NV.adaMisteri(setelan.genre_utama, setelan.genre_sekunder)) setelan.benih.jenis_teka_teki = '';
     if (S.risetTerapan) setelan.riset = S.risetTerapan;

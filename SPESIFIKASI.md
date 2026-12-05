@@ -143,3 +143,10 @@ Ringkasan perubahan terhadap bagian di atas; rincian ada di CHANGELOG.
 - **Platform**: `NVEkspor.teksPlatform`/`zipPlatform` (karyakarsa/, novelah/).
 - **Sampul**: `p.sampul.tata` {font_judul, ukuran, x, y, rata, bayangan, garis_tepi}; kosong = Gaya byLia.
 - Judul pembanding opsional (0-5).
+
+## 16. Perubahan v1.3 (5 Desember 2026)
+- `setelan.peran_uang` ('lapisan' bawaan | 'inti'); `NV.peranUang(p)` (proyek < P1.3 = 'inti'). `setelan.arah_rasa`. `benih.dinamika`.
+- Konsep P1.3: `dinamika_hubungan` {jenis, pasangan[2], tarikan, halangan, momen_kunci[3-6]} wajib bila romance terlibat; `simpul_uang` 5-40 kata dan `mekanisme_uang` boleh "" pada mode lapisan.
+- Kode isu baru: `poros_romance`, `tidak_relatable` (`KONFIG.dunia_khusus`, dikecualikan bila kata itu ada di arah rasa).
+- `NV.minSimpulUang`: lapisan = 2; inti = max(3, N/3). Aspek kritik konsep `simpul_uang` → `poros_genre` pada lapisan.
+- Riset: `angle.peran` (aman/variasi/berani, ketiganya berbeda), `angle.dinamika`, `angle.lapisan_uang`; mekanisme uang hanya wajib dan dibandingkan bila inti.

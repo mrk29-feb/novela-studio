@@ -180,14 +180,18 @@
         profesi: { t: 'str', opt: true, kosongBoleh: true, maxK: 6 },
         mekanisme_uang: { t: 'str', opt: true, kosongBoleh: true },
         jenis_latar: { t: 'str', opt: true, kosongBoleh: true },
-        jenis_teka_teki: { t: 'str', opt: true, kosongBoleh: true } } },
-      riset: { t: 'obj', opt: true, longgar: true }
+        jenis_teka_teki: { t: 'str', opt: true, kosongBoleh: true },
+        dinamika: { t: 'str', opt: true, kosongBoleh: true } } },
+      riset: { t: 'obj', opt: true, longgar: true },
+      peran_uang: { t: 'str', opt: true, enum: ['lapisan', 'inti'] },
+      arah_rasa: { t: 'str', opt: true, kosongBoleh: true, maxK: 30 }
     } }, 'setelan', isu);
     const kat = PAKET.KATALOG;
     if (s && s.benih && kat) {
       const b = s.benih;
       if (b.mekanisme_uang && !kat.mekanisme_uang.some((x) => x.id === b.mekanisme_uang)) isu.push(NV.isu('GAGAL', 'skema', `Mekanisme uang "${b.mekanisme_uang}" tidak ada di katalog.`));
       if (b.jenis_teka_teki && !kat.jenis_teka_teki.some((x) => x.id === b.jenis_teka_teki)) isu.push(NV.isu('GAGAL', 'skema', `Jenis teka-teki "${b.jenis_teka_teki}" tidak ada di katalog.`));
+      if (b.dinamika && kat.dinamika_hubungan && !kat.dinamika_hubungan.some((x) => x.id === b.dinamika)) isu.push(NV.isu('GAGAL', 'skema', `Dinamika hubungan "${b.dinamika}" tidak ada di katalog.`));
       if (b.jenis_latar && !kat.jenis_latar.includes(b.jenis_latar)) isu.push(NV.isu('GAGAL', 'skema', `Jenis latar "${b.jenis_latar}" tidak ada di katalog.`));
     }
     if (s && s.hubungan && s.hubungan.mode && s.hubungan.mode !== 'baru' && !s.hubungan.acuan_id) isu.push(NV.isu('GAGAL', 'skema', 'Mode semesta/lanjutan wajib memilih novel acuan.'));
@@ -199,7 +203,7 @@
 
   NV.buatProyek = (setelan, PAKET, konteks) => {
     konteks = konteks || {};
-    setelan = Object.assign({ pembanding: [], hubungan: { mode: 'baru', acuan_id: '' }, benih: {} }, setelan);
+    setelan = Object.assign({ pembanding: [], hubungan: { mode: 'baru', acuan_id: '' }, benih: {}, peran_uang: 'lapisan', arah_rasa: '' }, setelan);
     const isu = NV.validasiSetelan(setelan, PAKET);
     const mode = setelan.hubungan.mode || 'baru';
     if (mode !== 'baru' && !(konteks.acuan && konteks.acuan.sidik)) isu.push(NV.isu('GAGAL', 'skema', 'Novel acuan tidak ditemukan atau konsepnya belum dikunci.'));
@@ -396,9 +400,15 @@
       pov: { t: 'str', enum: ge.utama.pov_diizinkan, opt: p.setelan.pov !== 'otomatis' },
       pov_alasan: { t: 'str', minK: 5, maxK: 40, opt: p.setelan.pov !== 'otomatis' },
       tokoh: { t: 'arr', min: 3, max: 8, item: tokoh },
+      ...(NV.v13(p) && NV.peranUang(p) === 'lapisan' ? { simpul_uang: { t: 'str', minK: 5, maxK: 40 } } : {}),
+      ...(NV.v13(p) && NV.adaRomance(p) ? { dinamika_hubungan: { t: 'obj', props: {
+        jenis: { t: 'str', enum: (p.snap.katalog.dinamika_hubungan || []).map((x) => x.id) },
+        pasangan: { t: 'arr', min: 2, max: 2, unik: true, item: { t: 'str', pola: '^[a-z][a-z0-9_]{1,24}$' } },
+        tarikan: { t: 'str', minK: 8, maxK: 40 }, halangan: { t: 'str', minK: 8, maxK: 40 },
+        momen_kunci: { t: 'arr', min: 3, max: 6, item: { t: 'str', minK: 3, maxK: 25 } } } } } : {}),
       ...(NV.adaKatalog(p) ? {
         profesi_protagonis: { t: 'str', maxK: 6 },
-        mekanisme_uang: { t: 'str', enum: p.snap.katalog.mekanisme_uang.map((x) => x.id) },
+        mekanisme_uang: NV.peranUang(p) === 'lapisan' ? { t: 'str', kosongBoleh: true, enum: ['', ...p.snap.katalog.mekanisme_uang.map((x) => x.id)] } : { t: 'str', enum: p.snap.katalog.mekanisme_uang.map((x) => x.id) },
         jenis_latar: { t: 'str', enum: p.snap.katalog.jenis_latar },
         jenis_teka_teki: { t: 'str', kosongBoleh: true, enum: ['', ...p.snap.katalog.jenis_teka_teki.map((x) => x.id)] }
       } : {})
@@ -422,6 +432,12 @@
         const semua = NV.teksDariObjek(konsep);
         isu = isu.concat(NV.cekBatasKonten(semua, p.snap.dna, p.kiasan), NV.cekTropeTerlarang(semua, p.snap.dna, NV.genreEfektif(p)));
         if (NV.adaKatalog(p)) isu = isu.concat(NV.cekKemiripan(p, konsep));
+        if (NV.v13(p)) {
+          const dh = konsep.dinamika_hubungan;
+          if (dh && Array.isArray(dh.pasangan)) dh.pasangan.forEach((id) => { if (!ids.includes(id)) isu.push(NV.isu('GAGAL', 'poros_romance', `dinamika_hubungan.pasangan "${id}" bukan id tokoh.`)); });
+          if (dh && Array.isArray(dh.pasangan) && prot.length === 1 && !dh.pasangan.includes(prot[0].id)) isu.push(NV.isu('GAGAL', 'poros_romance', 'Protagonis harus menjadi salah satu dari pasangan utama.'));
+          isu = isu.concat(NV.cekDuniaKhusus(p, [konsep.profesi_protagonis, konsep.latar && konsep.latar.tempat, konsep.latar && konsep.latar.deskripsi, konsep.logline].join(' '), 'konsep'));
+        }
       }
     }
     return { konsep, isu };
@@ -431,6 +447,13 @@
   // 6b. ARSIP KARYA, BENIH VARIASI, KEMIRIPAN, HUBUNGAN ANTARKARYA (v1.2)
   // ======================================================================
   NV.adaKatalog = (p) => !!(p && p.snap && p.snap.katalog);
+  NV.versiAngka = (v) => parseFloat(String(v || '').replace(/^P/, '')) || 0;
+  NV.v13 = (p) => NV.versiAngka(p && p.snap && p.snap.versi_prompt) >= 1.3;
+  // Peran uang: 'lapisan' (bawaan v1.3) atau 'inti' (perilaku lama)
+  NV.peranUang = (p) => (NV.v13(p) ? ((p.setelan && p.setelan.peran_uang) || 'lapisan') : 'inti');
+  NV.adaRomance = (p) => !!(p && p.snap && ((p.snap.genre_utama && p.snap.genre_utama.id === 'romance_realistis') || (p.snap.genre_sekunder && p.snap.genre_sekunder.id === 'romance_realistis')));
+  NV.TEKA_UANG = new Set(['uang_hilang', 'dokumen_palsu', 'transaksi_aneh']);
+  NV.labelDinamika = (kat, id) => { const m = kat && kat.dinamika_hubungan && kat.dinamika_hubungan.find((x) => x.id === id); return m ? m.label : (id || ''); };
   NV.normFrasa = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
   NV.KATA_UMUM = new Set(('yang dan di ke dari untuk dengan pada dalam oleh atau tetapi namun karena agar supaya sebelum setelah sesudah ketika saat sambil hingga sampai bahwa jika kalau maka lalu kemudian juga pun hanya masih sudah belum akan bisa dapat harus wajib tidak tak bukan ada adalah ialah ini itu tersebut sang para seorang sebuah satu dua tiga empat lima enam tujuh delapan sembilan sepuluh puluh ratus ribu juta rupiah tahun bulan hari minggu lalu baru lama masa kini depan antara tentang terhadap demi bagi milik miliknya mereka kami kita dia ia nya aku kamu dirinya sendiri semua setiap seluruh banyak sedikit lebih kurang paling sangat terlalu mulai mencoba mencari menemukan menghadapi memilih membuat menjadi harus ikut kembali tetap terus selalu justru ternyata akhirnya diam diam keluarga rumah uang hati cinta rahasia masa kepercayaan jujur kejujuran hidup kehidupan perempuan lelaki laki pria wanita anak ibu ayah bapak kakak adik orang tua sebelum utang tabungan cicilan').split(' '));
   NV.kataIsi = (s) => {
@@ -508,9 +531,10 @@
     const sisa = (arr, set, f) => { const s2 = arr.filter((x) => !set.has(NV.normFrasa(f ? f(x) : x))); return s2.length ? s2 : arr; };
     return {
       profesi: pilih(sisa(kat.profesi, prof)),
-      mekanisme_uang: pilih(sisa(kat.mekanisme_uang, mek, (x) => x.id)).id || '',
+      mekanisme_uang: opsi.inti === false ? '' : (pilih(sisa(kat.mekanisme_uang, mek, (x) => x.id)).id || ''),
       jenis_latar: pilih(sisa(kat.jenis_latar, lat)),
-      jenis_teka_teki: opsi.misteri ? (pilih(sisa(kat.jenis_teka_teki, tt, (x) => x.id)).id || '') : ''
+      jenis_teka_teki: opsi.misteri ? (pilih(sisa(kat.jenis_teka_teki.filter((x) => opsi.inti !== false || !NV.TEKA_UANG.has(x.id)), tt, (x) => x.id)).id || '') : '',
+      dinamika: opsi.romance && kat.dinamika_hubungan ? pilih(kat.dinamika_hubungan).id : ''
     };
   };
   NV.adaMisteri = (genre1, genre2) => [genre1, genre2].some((g) => g && /misteri|horor/.test(g));
@@ -541,7 +565,7 @@
       });
       const lanjutAcuan = iniAcuan && mode === 'lanjutan'; const semestaAcuan = iniAcuan && mode === 'semesta';
       if (!lanjutAcuan && konsep.profesi_protagonis && a.profesi && NV.normFrasa(konsep.profesi_protagonis) === NV.normFrasa(a.profesi)) isu.push(NV.isu('GAGAL', 'mirip_profesi', `Profesi protagonis "${konsep.profesi_protagonis}" sama dengan karya ${lbl}.`));
-      if (konsep.mekanisme_uang && a.mekanisme_uang && konsep.mekanisme_uang === a.mekanisme_uang) isu.push(NV.isu('GAGAL', 'mirip_mekanisme', `Mekanisme uang "${NV.labelMekanisme(kat, konsep.mekanisme_uang)}" sudah dipakai di karya ${lbl}. Konflik uang wajib baru.`));
+      if (NV.peranUang(p) === 'inti' && konsep.mekanisme_uang && a.mekanisme_uang && konsep.mekanisme_uang === a.mekanisme_uang) isu.push(NV.isu('GAGAL', 'mirip_mekanisme', `Mekanisme uang "${NV.labelMekanisme(kat, konsep.mekanisme_uang)}" sudah dipakai di karya ${lbl}. Konflik uang wajib baru.`));
       if (!lanjutAcuan && !semestaAcuan && konsep.latar && a.latar_tempat && NV.normFrasa(konsep.latar.tempat) && NV.normFrasa(konsep.latar.tempat) === NV.normFrasa(a.latar_tempat)) isu.push(NV.isu('GAGAL', 'mirip_latar', `Latar "${konsep.latar.tempat}" sama dengan karya ${lbl}.`));
       if (!lanjutAcuan && Array.isArray(konsep.trope_dipakai) && konsep.trope_dipakai.length && (a.trope || []).length && konsep.trope_dipakai.slice().sort().join() === a.trope.slice().sort().join()) isu.push(NV.isu('GAGAL', 'mirip_trope', `Kombinasi trope sama persis dengan karya ${lbl}.`));
       if (konsep.judul && NV.normFrasa(konsep.judul) === NV.normFrasa(a.judul)) isu.push(NV.isu('GAGAL', 'mirip_judul', `Judul sama dengan karya ${lbl}.`));
@@ -553,11 +577,19 @@
     }
     // benih
     const b = p.setelan.benih || {};
-    if (b.mekanisme_uang && konsep.mekanisme_uang !== b.mekanisme_uang) isu.push(NV.isu('GAGAL', 'benih', `mekanisme_uang wajib "${b.mekanisme_uang}" (kunci pembeda proyek ini).`));
+    if (b.mekanisme_uang && NV.peranUang(p) === 'inti' && konsep.mekanisme_uang !== b.mekanisme_uang) isu.push(NV.isu('GAGAL', 'benih', `mekanisme_uang wajib "${b.mekanisme_uang}" (kunci pembeda proyek ini).`));
     if (b.profesi && konsep.profesi_protagonis) { const x = NV.normFrasa(konsep.profesi_protagonis), y = NV.normFrasa(b.profesi); if (!x.includes(y) && !y.includes(x)) isu.push(NV.isu('GAGAL', 'benih', `profesi_protagonis wajib "${b.profesi}" (kunci pembeda), bukan "${konsep.profesi_protagonis}".`)); }
     if (b.jenis_latar && konsep.jenis_latar && konsep.jenis_latar !== b.jenis_latar) isu.push(NV.isu('GAGAL', 'benih', `jenis_latar wajib "${b.jenis_latar}".`));
     if (b.jenis_teka_teki && konsep.jenis_teka_teki !== b.jenis_teka_teki) isu.push(NV.isu('GAGAL', 'benih', `jenis_teka_teki wajib "${b.jenis_teka_teki}".`));
+    if (b.dinamika && konsep.dinamika_hubungan && konsep.dinamika_hubungan.jenis !== b.dinamika) isu.push(NV.isu('GAGAL', 'benih', `dinamika_hubungan.jenis wajib "${b.dinamika}".`));
     return isu;
+  };
+
+  // Dunia terlalu khusus (tambang, sawit, asuransi, ...) hanya boleh bila diminta di arah rasa
+  NV.cekDuniaKhusus = (p, teks, lbl, arah, daftar) => {
+    daftar = daftar || (p && p.snap && p.snap.konfig && p.snap.konfig.dunia_khusus) || []; arah = NV.normFrasa(arah != null ? arah : (p && p.setelan && p.setelan.arah_rasa) || '');
+    const t = ' ' + NV.normFrasa(teks) + ' ';
+    return daftar.filter((w) => t.includes(' ' + NV.normFrasa(w)) && !arah.includes(NV.normFrasa(w))).map((w) => NV.isu('GAGAL', 'tidak_relatable', `${lbl}: dunia "${w}" terlalu khusus untuk pembaca umum. Pakai latar/profesi yang akrab (kantor, kafe, kampus, keluarga, kota), atau tulis "${w}" di Arah rasa bila memang diinginkan.`));
   };
 
   // Blok prompt: arsip, hubungan, benih
@@ -577,64 +609,96 @@
     }
     return out;
   };
+  NV.blokPeranUang = (p) => (NV.peranUang(p) === 'lapisan'
+    ? `[PERAN UANG: LAPISAN]\nPoros cerita adalah genre${NV.adaRomance(p) ? ' (hubungan dua tokoh utama)' : ''}, BUKAN uang. Uang cukup hadir sebagai lapisan realistis: kondisi finansial tokoh yang masuk akal dan sesekali memberi tekanan pada pilihan mereka. Jangan menjadikan audit, utang, asuransi, investasi, atau transaksi sebagai pusat cerita atau pusat teka-teki.`
+    : '[PERAN UANG: INTI]\nKonflik utama cerita berakar pada uang dan keputusan finansial, dengan logika yang masuk akal.');
   NV.blokBenih = (p) => {
     const b = p.setelan.benih || {}; const kat = p.snap.katalog; if (!kat) return '';
+    if (NV.v13(p)) {
+      const L = [];
+      if (NV.adaRomance(p)) L.push(b.dinamika ? `- Dinamika hubungan: ${NV.labelDinamika(kat, b.dinamika)} (isi dinamika_hubungan.jenis = "${b.dinamika}")` : `- Dinamika hubungan: pilih SATU id dari: ${kat.dinamika_hubungan.map((m) => `${m.id} (${m.label})`).join('; ')}`);
+      L.push(b.profesi ? `- Profesi protagonis: ${b.profesi} (isi profesi_protagonis dengan ini)` : '- Profesi protagonis: bebas, akrab bagi pembaca, dan berbeda dari karya sebelumnya.');
+      L.push(b.jenis_latar ? `- Jenis latar: ${b.jenis_latar} (isi jenis_latar = "${b.jenis_latar}")` : `- Jenis latar: pilih SATU dari: ${kat.jenis_latar.join('; ')}`);
+      L.push(b.jenis_teka_teki ? `- Jenis rahasia/teka-teki: ${NV.labelTekaTeki(kat, b.jenis_teka_teki)} (isi jenis_teka_teki = "${b.jenis_teka_teki}")` : `- Jenis rahasia/teka-teki (isi "" bila cerita tanpa teka-teki): ${kat.jenis_teka_teki.filter((m) => NV.peranUang(p) === 'inti' || !NV.TEKA_UANG.has(m.id)).map((m) => m.id).join(', ')}`);
+      if (NV.peranUang(p) === 'inti') L.push(b.mekanisme_uang ? `- Mekanisme uang: ${NV.labelMekanisme(kat, b.mekanisme_uang)} (isi mekanisme_uang = "${b.mekanisme_uang}")` : `- Mekanisme uang: pilih SATU id dari: ${kat.mekanisme_uang.map((m) => m.id).join(', ')}`);
+      else L.push('- mekanisme_uang: isi "" (uang hanya lapisan).');
+      return `[KUNCI PEMBEDA PROYEK INI: WAJIB DIPAKAI BILA DITENTUKAN]\n${L.join('\n')}`;
+    }
     const ada = b.profesi || b.mekanisme_uang || b.jenis_latar || b.jenis_teka_teki;
     return `[KUNCI PEMBEDA PROYEK INI${ada ? ': WAJIB DIPAKAI' : ''}]\n${b.profesi ? `- Profesi protagonis: ${b.profesi} (isi profesi_protagonis dengan ini)\n` : '- Profesi protagonis: bebas, tetapi berbeda dari karya sebelumnya.\n'}${b.mekanisme_uang ? `- Mekanisme uang: ${NV.labelMekanisme(kat, b.mekanisme_uang)} (isi mekanisme_uang = "${b.mekanisme_uang}")\n` : `- Mekanisme uang: pilih SATU id dari: ${kat.mekanisme_uang.map((m) => m.id).join(', ')}\n`}${b.jenis_latar ? `- Jenis latar: ${b.jenis_latar} (isi jenis_latar = "${b.jenis_latar}")\n` : `- Jenis latar: pilih SATU dari: ${kat.jenis_latar.join('; ')}\n`}${b.jenis_teka_teki ? `- Jenis teka-teki: ${NV.labelTekaTeki(kat, b.jenis_teka_teki)} (isi jenis_teka_teki = "${b.jenis_teka_teki}")` : `- Jenis teka-teki (isi "" bila cerita tanpa teka-teki): ${kat.jenis_teka_teki.map((m) => m.id).join(', ')}`}`;
   };
 
   // ---------------- RISET PASAR (prompt untuk ChatGPT dengan penelusuran web) ----------------
   NV.trope2Genre = (PAKET, g1, g2) => { const out = []; [g1, g2].forEach((g) => { const G = PAKET.GENRE[g]; if (G) G.trope.forEach((t) => { if (!out.some((x) => x.id === t.id)) out.push(t); }); }); return out; };
+  NV.romanceDi = (input) => [input.genre_utama, input.genre_sekunder].includes('romance_realistis');
   NV.skemaRiset = (PAKET, input) => {
-    const kat = PAKET.KATALOG; const misteri = NV.adaMisteri(input.genre_utama, input.genre_sekunder);
+    const kat = PAKET.KATALOG; const misteri = NV.adaMisteri(input.genre_utama, input.genre_sekunder); const inti = input.peran_uang === 'inti'; const rom = NV.romanceDi(input);
     const url = '^https?://[^\\s/]+\\.[^\\s]+$';
+    const teka = kat.jenis_teka_teki.filter((x) => inti || !NV.TEKA_UANG.has(x.id)).map((x) => x.id);
     return { t: 'obj', props: {
       pembaca_sasaran: { t: 'str', minK: 8, maxK: 40 },
       pembanding: { t: 'arr', min: 2, max: 5, item: { t: 'obj', props: { judul: { t: 'str', maxK: 10 }, penulis: { t: 'str', maxK: 6, kosongBoleh: true, opt: true }, platform: { t: 'str', maxK: 5 }, alasan: { t: 'str', minK: 8, maxK: 40 }, tautan: { t: 'str', pola: url } } } },
       tren: { t: 'arr', min: 3, max: 6, item: { t: 'obj', props: { tren: { t: 'str', minK: 2, maxK: 30 }, bukti: { t: 'str', minK: 8, maxK: 40 }, tautan: { t: 'str', pola: url }, tanggal: { t: 'str', pola: '^\\d{4}-\\d{2}(-\\d{2})?$' } } } },
       jenuh: { t: 'arr', min: 2, max: 6, item: { t: 'str', maxK: 20 } },
       angle: { t: 'arr', min: 3, max: 3, item: { t: 'obj', props: {
-        nama: { t: 'str', maxK: 6 }, premis: { t: 'str', minK: 15, maxK: 50 }, profesi_protagonis: { t: 'str', maxK: 6 },
-        mekanisme_uang: { t: 'str', enum: kat.mekanisme_uang.map((x) => x.id) }, jenis_latar: { t: 'str', enum: kat.jenis_latar },
-        latar: { t: 'str', maxK: 12 }, jenis_teka_teki: { t: 'str', kosongBoleh: !misteri, enum: misteri ? kat.jenis_teka_teki.map((x) => x.id) : undefined, opt: !misteri },
+        peran: { t: 'str', enum: ['aman', 'variasi', 'berani'] },
+        nama: { t: 'str', maxK: 6 }, premis: { t: 'str', minK: 15, maxK: 50 },
+        dinamika: rom ? { t: 'str', enum: kat.dinamika_hubungan.map((x) => x.id) } : { t: 'str', opt: true, kosongBoleh: true },
+        profesi_protagonis: { t: 'str', maxK: 6 },
+        mekanisme_uang: inti ? { t: 'str', enum: kat.mekanisme_uang.map((x) => x.id) } : { t: 'str', opt: true, kosongBoleh: true, enum: ['', ...kat.mekanisme_uang.map((x) => x.id)] },
+        lapisan_uang: { t: 'str', opt: true, kosongBoleh: true, maxK: 25 },
+        jenis_latar: { t: 'str', enum: kat.jenis_latar }, latar: { t: 'str', maxK: 12 },
+        jenis_teka_teki: { t: 'str', kosongBoleh: !misteri, enum: misteri ? teka : undefined, opt: !misteri },
         trope: { t: 'arr', min: 1, max: 3, unik: true, item: { t: 'str', enum: NV.trope2Genre(PAKET, input.genre_utama, input.genre_sekunder).map((x) => x.id) } },
         keunikan: { t: 'str', minK: 8, maxK: 40 }, arahan: { t: 'str', minK: 15, maxK: 60 } } } }
     } };
   };
   NV.promptRiset = (PAKET, input, arsip, acuan) => {
     const G1 = PAKET.GENRE[input.genre_utama]; const G2 = input.genre_sekunder ? PAKET.GENRE[input.genre_sekunder] : null; const kat = PAKET.KATALOG;
-    const misteri = NV.adaMisteri(input.genre_utama, input.genre_sekunder); const b = PAKET.DNA.batas_konten;
+    const misteri = NV.adaMisteri(input.genre_utama, input.genre_sekunder); const b = PAKET.DNA.batas_konten; const inti = input.peran_uang === 'inti'; const rom = NV.romanceDi(input);
     const mode = (input.hubungan && input.hubungan.mode) || 'baru';
     const trope = NV.trope2Genre(PAKET, input.genre_utama, input.genre_sekunder);
+    const teka = kat.jenis_teka_teki.filter((x) => inti || !NV.TEKA_UANG.has(x.id));
     const sekarang = new Date(); const bulan = sekarang.toISOString().slice(0, 7);
-    const ars = (arsip || []).map((a, i) => `${i + 1}. "${a.judul}": protagonis ${a.profesi || '?'}; latar ${a.latar_tempat || '?'}; uang: ${NV.labelMekanisme(kat, a.mekanisme_uang) || '?'}; tokoh: ${(a.tokoh || []).map((t) => t.nama).join(', ')}`).join('\n');
+    const ars = (arsip || []).map((a, i) => `${i + 1}. "${a.judul}": protagonis ${a.profesi || '?'}; latar ${a.latar_tempat || '?'}; tokoh: ${(a.tokoh || []).map((t) => t.nama).join(', ')}; inti: ${NV.potong(a.logline, 30)}`).join('\n');
+    const poros = rom ? 'hubungan dua tokoh utama (tarikan, chemistry, halangan, momen-momen yang membuat pembaca berdebar)' : misteri ? 'rahasia dan rasa penasaran' : 'ikatan dan konflik antartokoh';
     return `=== PROMPT RISET PASAR NOVELA STUDIO byLia ===
-(Jalankan di ChatGPT dengan fitur penelusuran web / deep research AKTIF.)
+(Jalankan di ChatGPT dengan fitur penelusuran web AKTIF. Sebaiknya di chat sementara/tanpa memori agar tidak terpengaruh data pribadi.)
 
 [PERAN]
-Kamu adalah analis pasar fiksi digital Indonesia. Lakukan penelusuran web yang mendalam dan terkini (12 bulan terakhir sampai ${bulan}) untuk merencanakan satu novela baru penulis byLia, lalu jawab HANYA dalam format di bagian akhir.
+Kamu adalah analis pasar fiksi digital Indonesia sekaligus editor akuisisi. Telusuri web secara mendalam dan terkini (12 bulan terakhir sampai ${bulan}) untuk merencanakan satu novela baru penulis byLia, lalu jawab HANYA dalam format di bagian akhir.
 
 [RENCANA NOVELA]
 - Genre utama: ${G1 ? G1.nama : input.genre_utama}${G2 ? `\n- Genre sekunder: ${G2.nama} (${Math.round((input.bobot_sekunder || 0) * 100)}%)` : ''}
+- POROS CERITA: ${poros}. Genre adalah yang terpenting.
 - Panjang: ${input.target_bab} bab × ±${input.kata_per_bab} kata (novela, tamat, bisa dibaca sekali duduk 1-3 jam)
-- Bahasa: Indonesia. Dijual per bab di platform bab berbayar (mis. KaryaKarsa) dan edisi lengkap (PDF/EPUB).
-- Pena: byLia. Ciri khas: konflik selalu berakar pada uang dan keputusan finansial yang realistis; hangat, membumi, bersih tanpa konten dewasa.
-${mode !== 'baru' && acuan ? `- Hubungan: ${mode === 'semesta' ? 'semesta yang sama dengan' : 'lanjutan (volume berikutnya) dari'} "${acuan.judul}".\n` : ''}
+- Bahasa Indonesia. Dijual per bab di platform bab berbayar (mis. KaryaKarsa) dan edisi lengkap (PDF/EPUB).
+- Pena: byLia. Ciri khas: hangat, membumi, bersih tanpa konten dewasa. ${inti ? 'Konflik utama berakar pada uang dan keputusan finansial yang realistis.' : 'Uang hanya LAPISAN realistis (kondisi tokoh), BUKAN pusat cerita dan bukan pusat teka-teki.'}
+${input.arah_rasa ? `- Arah rasa yang diinginkan penulis: ${input.arah_rasa}\n` : ''}${mode !== 'baru' && acuan ? `- Hubungan: ${mode === 'semesta' ? 'semesta yang sama dengan' : 'lanjutan (volume berikutnya) dari'} "${acuan.judul}".\n` : ''}
 [BATAS KONTEN MUTLAK]
 Dilarang, eksplisit maupun tersirat: ${b.dilarang.join('; ')}. Hanya boleh disebut tanpa digambarkan: ${b.disebut_tidak_digambarkan.join('; ')}.
 
-[YANG HARUS DITELUSURI]
-1. Judul pembanding: 2-5 judul fiksi Indonesia yang BENAR-BENAR sedang diminati di genre ini (KaryaKarsa, KBM App, Fizzo, NovelToon, Wattpad, Innovel, Google Play Buku, Gramedia Digital, atau ramai di BookTok/Instagram Indonesia). Untuk tiap judul: platform, alasan laris yang spesifik, dan tautan halaman yang membuktikannya. JANGAN mengarang judul; bila ragu, jangan dimasukkan.
-2. Pembaca sasaran: siapa yang membaca (usia, situasi hidup, kebiasaan dan platform baca), sespesifik mungkin.
-3. Tren: 3-6 tema, trope, atau format yang sedang naik, masing-masing dengan bukti, tautan, dan tanggal sumber (YYYY-MM atau YYYY-MM-DD).
+[CARA BERPIKIR, URUT]
+1. Cari dulu apa yang sedang DICARI pembaca genre ini: trope, dinamika hubungan, jenis hook, dan suasana yang sedang naik di platform fiksi Indonesia.
+2. Dari situ, susun premis cerita yang berporos pada ${poros}.
+3. Baru tambahkan ${misteri ? 'unsur rahasia/teka-teki yang manusiawi (masa lalu, surat, identitas, orang yang menghilang, benda kenangan)' : 'konflik pendukung'}${inti ? ' dan konflik uang yang realistis.' : ', lalu (opsional) satu lapisan uang kecil yang realistis.'}
+4. DEKAT DENGAN PEMBACA: latar, profesi, dan masalah harus akrab bagi pembaca sasaran (kehidupan kota, kantor, kafe, kampus, kos, keluarga, pernikahan, usaha kecil). JANGAN memakai dunia industri khusus (${(PAKET.KONFIG.dunia_khusus || []).join(', ')}) kecuali diminta di arah rasa. "Segar" berarti sudut pandang baru pada dunia yang familier, bukan dunia yang eksotis.
+
+[YANG HARUS DITELUSURI DAN DISUSUN]
+1. Judul pembanding: 2-5 judul fiksi Indonesia yang BENAR-BENAR sedang diminati di genre ini (KaryaKarsa, KBM App, Fizzo, NovelToon, Wattpad, Innovel, Google Play Buku, Gramedia Digital, atau ramai di BookTok/Instagram Indonesia), dengan platform, alasan laris yang spesifik, dan tautan bukti. JANGAN mengarang judul; bila ragu, jangan dimasukkan.
+2. Pembaca sasaran: usia, situasi hidup, kebiasaan dan platform baca, sespesifik mungkin.
+3. Tren: 3-6 trope/dinamika/format yang sedang naik, masing-masing dengan bukti, tautan, dan tanggal sumber (YYYY-MM atau YYYY-MM-DD).
 4. Jenuh: 2-6 hal yang mulai membosankan pembaca genre ini.
-5. Angle: TEPAT 3 usulan angle cerita yang segar dan belum banyak digarap, masing-masing dengan profesi protagonis, mekanisme uang, jenis latar, latar konkret, trope, keunikan, dan arahan siap pakai. Ketiganya harus berbeda satu sama lain.
-${ars ? `\n[KARYA byLia SEBELUMNYA: ANGLE WAJIB BERBEDA]\n${ars}\nJangan memakai profesi protagonis, mekanisme uang, latar, atau nama tokoh yang sama dengan karya di atas.\n` : ''}
+5. Angle: TEPAT 3, masing-masing dengan peran berbeda:
+   - "aman": trope/dinamika yang terbukti laris, dieksekusi rapi, latar sangat akrab.
+   - "variasi": tren yang sedang naik dengan satu sentuhan baru.
+   - "berani": paling segar, tetapi tetap akrab dan bersih.
+${ars ? `\n[KARYA byLia SEBELUMNYA: ANGLE WAJIB BERBEDA]\n${ars}\nJangan memakai profesi protagonis, latar, nama tokoh, atau inti cerita yang sama dengan karya di atas.\n` : ''}
 [PILIHAN YANG SAH (tulis id persis)]
-- mekanisme_uang: ${kat.mekanisme_uang.map((m) => `${m.id} (${m.label})`).join('; ')}
-- jenis_latar: ${kat.jenis_latar.join('; ')}
+${rom ? `- dinamika: ${kat.dinamika_hubungan.map((m) => `${m.id} (${m.label})`).join('; ')}\n` : '- dinamika: isi ""\n'}- jenis_latar: ${kat.jenis_latar.join('; ')}
 - trope: ${trope.map((t) => `${t.id} (${t.label})`).join('; ')}
-${misteri ? `- jenis_teka_teki: ${kat.jenis_teka_teki.map((m) => `${m.id} (${m.label})`).join('; ')}` : '- jenis_teka_teki: isi "" (genre ini tanpa teka-teki)'}
+${misteri ? `- jenis_teka_teki: ${teka.map((m) => `${m.id} (${m.label})`).join('; ')}` : '- jenis_teka_teki: isi "" (genre ini tanpa teka-teki)'}
+${inti ? `- mekanisme_uang: ${kat.mekanisme_uang.map((m) => `${m.id} (${m.label})`).join('; ')}` : '- mekanisme_uang: isi "" (uang hanya lapisan). lapisan_uang: opsional, maks 25 kata, kondisi finansial kecil yang realistis.'}
 
 [ATURAN JAWABAN]
 - Tulis SELURUH jawaban di dalam SATU blok kode (\`\`\`), dimulai baris ===RISET=== dan diakhiri baris ===SELESAI===, supaya penulis bisa menyalinnya utuh dengan tombol salin blok kode. Jangan menulis apa pun di luar blok kode itu.
@@ -645,7 +709,7 @@ ${misteri ? `- jenis_teka_teki: ${kat.jenis_teka_teki.map((m) => `${m.id} (${m.l
 
 [FORMAT JAWABAN, WAJIB PERSIS]
 ===RISET===
-{"pembaca_sasaran":"...","pembanding":[{"judul":"...","penulis":"...","platform":"...","alasan":"...","tautan":"https://..."}],"tren":[{"tren":"...","bukti":"...","tautan":"https://...","tanggal":"${bulan}"}],"jenuh":["..."],"angle":[{"nama":"...","premis":"...","profesi_protagonis":"...","mekanisme_uang":"${kat.mekanisme_uang[0].id}","jenis_latar":"${kat.jenis_latar[0]}","latar":"...","jenis_teka_teki":"${misteri ? kat.jenis_teka_teki[0].id : ''}","trope":["${trope[0] ? trope[0].id : ''}"],"keunikan":"...","arahan":"..."}]}
+{"pembaca_sasaran":"...","pembanding":[{"judul":"...","penulis":"...","platform":"...","alasan":"...","tautan":"https://..."}],"tren":[{"tren":"...","bukti":"...","tautan":"https://...","tanggal":"${bulan}"}],"jenuh":["..."],"angle":[{"peran":"aman","nama":"...","premis":"...","dinamika":"${rom ? kat.dinamika_hubungan[0].id : ''}","profesi_protagonis":"...","mekanisme_uang":"${inti ? kat.mekanisme_uang[0].id : ''}","lapisan_uang":"...","jenis_latar":"${kat.jenis_latar[0]}","latar":"...","jenis_teka_teki":"${misteri ? teka[0].id : ''}","trope":["${trope[0] ? trope[0].id : ''}"],"keunikan":"...","arahan":"..."}]}
 ===SELESAI===`;
   };
   // Bersihkan artefak antarmuka chat: penanda sitasi, tautan markdown [teks](url), <url>
@@ -690,10 +754,12 @@ ${misteri ? `- jenis_teka_teki: ${kat.jenis_teka_teki.map((m) => `${m.id} (${m.l
         const kini = sekarang ? new Date(sekarang) : new Date();
         (r.tren || []).forEach((t, i) => { if (!t || !/^\d{4}-\d{2}/.test(t.tanggal || '')) return; const d = new Date(t.tanggal.length === 7 ? t.tanggal + '-01' : t.tanggal); const bln = (kini - d) / (30.44 * 864e5); if (bln > 18) isu.push(NV.isu('PERINGATAN', 'riset_lama', `tren[${i}] bersumber ${t.tanggal} (lebih dari 18 bulan lalu).`)); if (bln < -1) isu.push(NV.isu('GAGAL', 'riset_tanggal', `tren[${i}] bertanggal di masa depan (${t.tanggal}).`)); });
         const ang = Array.isArray(r.angle) ? r.angle.filter(Boolean) : [];
-        if (new Set(ang.map((a) => a.mekanisme_uang)).size !== ang.length) isu.push(NV.isu('GAGAL', 'riset_angle', 'Ketiga angle harus memakai mekanisme uang yang berbeda.'));
+        if (input.peran_uang === 'inti' && new Set(ang.map((a) => a.mekanisme_uang)).size !== ang.length) isu.push(NV.isu('GAGAL', 'riset_angle', 'Ketiga angle harus memakai mekanisme uang yang berbeda.'));
+        if (ang.length === 3 && new Set(ang.map((a) => a.peran)).size !== 3) isu.push(NV.isu('GAGAL', 'riset_angle', 'Ketiga angle harus berperan berbeda: aman, variasi, dan berani.'));
+        ang.forEach((g, i) => { isu = isu.concat(NV.cekDuniaKhusus(null, [g.profesi_protagonis, g.latar, g.premis, g.lapisan_uang].join(' '), `angle[${i}]`, input.arah_rasa || '', PAKET.KONFIG.dunia_khusus)); });
         if (new Set(ang.map((a) => NV.normFrasa(a.profesi_protagonis))).size !== ang.length) isu.push(NV.isu('GAGAL', 'riset_angle', 'Ketiga angle harus memakai profesi protagonis yang berbeda.'));
         (arsip || []).forEach((a) => ang.forEach((g, i) => {
-          if (a.mekanisme_uang && g.mekanisme_uang === a.mekanisme_uang) isu.push(NV.isu('GAGAL', 'mirip_mekanisme', `angle[${i}] memakai mekanisme uang yang sama dengan "${a.judul}".`));
+          if (input.peran_uang === 'inti' && a.mekanisme_uang && g.mekanisme_uang === a.mekanisme_uang) isu.push(NV.isu('GAGAL', 'mirip_mekanisme', `angle[${i}] memakai mekanisme uang yang sama dengan "${a.judul}".`));
           if (a.profesi && NV.normFrasa(g.profesi_protagonis) === NV.normFrasa(a.profesi)) isu.push(NV.isu('GAGAL', 'mirip_profesi', `angle[${i}] memakai profesi protagonis yang sama dengan "${a.judul}".`));
         }));
         isu = isu.concat(NV.cekBatasKonten(NV.teksDariObjek(r), PAKET.DNA, []));
@@ -707,9 +773,9 @@ ${misteri ? `- jenis_teka_teki: ${kat.jenis_teka_teki.map((m) => `${m.id} (${m.l
     return {
       pembaca_sasaran: r.pembaca_sasaran, pembanding: pb.slice(0, 5),
       catatan_tren: (r.tren || []).map((t) => `${t.tren} (${t.tanggal})`).join('; ') + ((r.jenuh || []).length ? `. Hindari yang mulai jenuh: ${r.jenuh.join('; ')}` : ''),
-      arahan: `Angle "${a.nama}": ${a.premis} Keunikan: ${a.keunikan} ${a.arahan}${a.trope && a.trope.length ? ` Trope yang disarankan: ${a.trope.join(', ')}.` : ''}`,
+      arahan: `Angle "${a.nama}" (${a.peran || '-'}): ${a.premis} Keunikan: ${a.keunikan} ${a.arahan}${a.lapisan_uang ? ` Lapisan uang: ${a.lapisan_uang}` : ''}${a.trope && a.trope.length ? ` Trope yang disarankan: ${a.trope.join(', ')}.` : ''}`,
       latar: a.latar,
-      benih: { profesi: a.profesi_protagonis, mekanisme_uang: a.mekanisme_uang, jenis_latar: a.jenis_latar, jenis_teka_teki: a.jenis_teka_teki || '' }
+      benih: { profesi: a.profesi_protagonis, mekanisme_uang: a.mekanisme_uang || '', jenis_latar: a.jenis_latar, jenis_teka_teki: a.jenis_teka_teki || '', dinamika: a.dinamika || '' }
     };
   };
 
@@ -719,7 +785,8 @@ ${misteri ? `- jenis_teka_teki: ${kat.jenis_teka_teki.map((m) => `${m.id} (${m.l
   NV.aspekKritik = (p, jenis) => {
     const K = p.snap.konfig; const ge = NV.genreEfektif(p);
     const dasar = jenis === 'konsep' ? K.kritikus_konsep : K.kritikus;
-    const aspek = dasar.aspek.map((a) => ({ id: a.id, label: a.label, min: a.min || dasar.skor_min }));
+    let aspek = dasar.aspek.map((a) => ({ id: a.id, label: a.label, min: a.min || dasar.skor_min }));
+    if (jenis === 'konsep' && NV.peranUang(p) === 'lapisan') aspek = aspek.map((a) => (a.id === 'simpul_uang' ? { id: 'poros_genre', label: NV.adaRomance(p) ? 'Kekuatan poros romance: tarikan, chemistry, dan halangan pasangan utama' : 'Kekuatan poros genre (bukan uang)', min: dasar.skor_min } : a));
     if (jenis !== 'konsep') ge.kritikus_tambahan.forEach((a) => aspek.push({ id: a.id, label: a.label, min: a.min || dasar.skor_min }));
     return aspek;
   };
@@ -830,8 +897,13 @@ ${misteri ? `- jenis_teka_teki: ${kat.jenis_teka_teki.map((m) => `${m.id} (${m.l
           if (jmlSetup < 3) isu.push(NV.isu('GAGAL', 'setup', `Minimal 3 setup (janji) dalam cerita; ada ${jmlSetup}.`));
           Object.keys(tanam).forEach((sid) => { if (!tanam[sid].dibayar) isu.push(NV.isu('GAGAL', 'setup', `Setup ${sid} tidak pernah dilunasi.`)); });
           // simpul uang
-          const su = bab.filter((b) => b.simpul_uang).length;
-          if (su < Math.max(3, Math.ceil(N / 3))) isu.push(NV.isu('GAGAL', 'simpul_uang', `Simpul uang hanya bergerak di ${su} bab (min ${Math.max(3, Math.ceil(N / 3))}).`));
+          const su = bab.filter((b) => b.simpul_uang).length; const minSU = NV.minSimpulUang(p);
+          if (su < minSU) isu.push(NV.isu('GAGAL', 'simpul_uang', `Simpul uang hanya bergerak di ${su} bab (min ${minSU}).`));
+          const dh = konsep.dinamika_hubungan;
+          if (NV.v13(p) && dh && Array.isArray(dh.pasangan) && dh.pasangan.length === 2) {
+            const bersama = bab.filter((b) => b && Array.isArray(b.tokoh_hadir) && dh.pasangan.every((id) => b.tokoh_hadir.includes(id))).length; const minB = Math.ceil(N * 0.6);
+            if (bersama < minB) isu.push(NV.isu('GAGAL', 'poros_romance', `Pasangan utama hanya tampil bersama di ${bersama} bab (min ${minB}). Romance butuh mereka sering berinteraksi.`));
+          }
           // cliffhanger
           bab.forEach((b, i) => {
             if (i === N - 1 && b.cliffhanger !== 'penutup') isu.push(NV.isu('GAGAL', 'cliffhanger', 'Bab terakhir harus berakhir "penutup".'));
@@ -848,6 +920,7 @@ ${misteri ? `- jenis_teka_teki: ${kat.jenis_teka_teki.map((m) => `${m.id} (${m.l
     return { kerangka: kr, isu };
   };
 
+  NV.minSimpulUang = (p) => (NV.peranUang(p) === 'lapisan' ? 2 : Math.max(3, Math.ceil(p.setelan.target_bab / 3)));
   NV.bukuJanji = (p) => {
     // Status setup berdasarkan kerangka + bab yang sudah dikunci
     const kr = p.kerangka.final; if (!kr) return [];
@@ -1227,7 +1300,7 @@ ${NV.blokAturanJawaban()}
   NV.blokPasar = (p) => {
     const s = p.setelan;
     const pb = (s.pembanding || []).filter(Boolean);
-    return `[PASAR]\nPembaca sasaran: ${s.pembaca_sasaran}${pb.length ? `\nJudul pembanding yang sedang diminati (dari riset penulis): ${pb.join('; ')}` : ''}${s.catatan_tren ? `\nCatatan tren: ${s.catatan_tren}` : ''}${s.arahan ? `\nArahan khusus penulis: ${s.arahan}` : ''}${s.latar ? `\nLatar yang diminta: ${s.latar}` : '\nLatar: bebas (kota nyata di Indonesia, kota fiktif, atau tanpa nama kota), pilih yang paling melayani cerita.'}`;
+    return `[PASAR]\nPembaca sasaran: ${s.pembaca_sasaran}${pb.length ? `\nJudul pembanding yang sedang diminati (dari riset penulis): ${pb.join('; ')}` : ''}${s.catatan_tren ? `\nCatatan tren: ${s.catatan_tren}` : ''}${s.arah_rasa ? `\nArah rasa yang diinginkan penulis: ${s.arah_rasa}` : ''}${s.arahan ? `\nArahan khusus penulis: ${s.arahan}` : ''}${s.latar ? `\nLatar yang diminta: ${s.latar}` : '\nLatar: bebas (kota nyata di Indonesia, kota fiktif, atau tanpa nama kota), pilih yang paling melayani cerita.'}`;
   };
   NV.blokAturanJawaban = () => `[ATURAN JAWABAN]\n- Jawab HANYA dengan format di bawah. Tidak boleh ada salam, penjelasan, catatan, atau teks apa pun di luar penanda.\n- Jangan bungkus jawaban dengan \`\`\`.\n- JSON harus valid (kutip lurus "). Jika nilai teks memuat tanda kutip ganda, tulis sebagai \\\" .\n- Jika ada data yang kurang sehingga tugas mustahil dikerjakan sesuai aturan, jawab hanya:\n===GALAT===\n(alasan singkat)\n===SELESAI===`;
 
@@ -1246,19 +1319,19 @@ ${NV.blokDNA(p)}
 ${NV.blokKonten(p)}
 
 ${NV.blokGenre(p)}
-${NV.adaKatalog(p) ? `\n${[NV.blokArsip(p), NV.blokBenih(p)].filter(Boolean).join('\n\n')}\n` : ''}
+${NV.v13(p) ? `\n${NV.blokPeranUang(p)}\n` : ''}${NV.adaKatalog(p) ? `\n${[NV.blokArsip(p), NV.blokBenih(p)].filter(Boolean).join('\n\n')}\n` : ''}${NV.v13(p) ? `\n[DEKAT DENGAN PEMBACA]\nLatar, profesi, dan masalah harus akrab bagi pembaca sasaran (kehidupan kota, kantor, kafe, kampus, kos, keluarga, pernikahan). Hindari dunia industri khusus (${(p.snap.konfig.dunia_khusus || []).join(', ')}) kecuali diminta di arahan.\n` : ''}
 [ISI KONSEP YANG DIMINTA]
 - Judul yang menjual (maks 8 kata) + 2-4 judul alternatif.
 - Logline 15-45 kata: tokoh, keinginan, halangan, taruhan.
 - Janji pembaca: emosi dan pengalaman yang dijanjikan buku ini.
 - emosi_dijanjikan: 2-4 dari palet: ${ge.palet.join(', ')}.
 - trope_dipakai: 1-3 id dari: ${ge.trope.map((t) => `${t.id} (${t.label})`).join('; ')}.
-- simpul_uang: konflik uang yang realistis dan logis (angka/mekanisme masuk akal).
-- latar: tempat, waktu, deskripsi singkat.
+${NV.peranUang(p) === 'lapisan' ? '- simpul_uang (5-40 kata): lapisan uang yang realistis, yaitu kondisi atau tekanan finansial yang menempel pada tokoh dan ikut memengaruhi pilihannya. BUKAN poros cerita.' : '- simpul_uang: konflik uang yang realistis dan logis (angka/mekanisme masuk akal).'}
+${NV.v13(p) && NV.adaRomance(p) ? '- dinamika_hubungan (POROS CERITA): jenis (id dari kunci pembeda), pasangan [id protagonis, id tokoh pasangannya], tarikan (apa yang membuat keduanya saling tertarik, 8-40 kata), halangan (apa yang menghalangi, bukan uang semata, 8-40 kata), momen_kunci (3-6 momen hubungan yang berkesan dan bersih, masing-masing 3-25 kata).\n' : ''}- latar: tempat, waktu, deskripsi singkat.
 - hook_pembuka, titik_tengah, twist (harus bisa ditebak dari petunjuk yang adil), akhir (tuntas), punchline_akhir (kalimat/ide penutup yang membekas).
 - tingkat_dramatisasi: ${s.tingkat_dramatisasi} (tulis angka ini persis).
 - 3-8 tokoh. Tepat 1 protagonis. Nama depan tiap tokoh berbeda. id huruf kecil tanpa spasi. peran dari: ${p.snap.konfig.peran_tokoh.join(', ')}. Antagonis wajib punya motif yang bisa dipahami.
-${NV.adaKatalog(p) ? '- profesi_protagonis (maks 6 kata), mekanisme_uang (id), jenis_latar (persis dari daftar), jenis_teka_teki (id atau "") sesuai KUNCI PEMBEDA di atas.\n' : ''}${p.setelan.pov === 'otomatis' ? `- pov: pilih sudut pandang terbaik untuk cerita ini dari: ${ge.utama.pov_diizinkan.join(' atau ')} (orang_pertama = tokoh utama bercerita dengan "aku"; orang_ketiga_terbatas = narasi "ia"/nama, mengikuti satu tokoh per bab). Isi pov_alasan 5-40 kata.` : ''}
+${NV.adaKatalog(p) ? `- profesi_protagonis (maks 6 kata), mekanisme_uang (id${NV.peranUang(p) === 'lapisan' ? ' atau ""' : ''}), jenis_latar (persis dari daftar), jenis_teka_teki (id atau "") sesuai KUNCI PEMBEDA di atas.\n` : ''}${p.setelan.pov === 'otomatis' ? `- pov: pilih sudut pandang terbaik untuk cerita ini dari: ${ge.utama.pov_diizinkan.join(' atau ')} (orang_pertama = tokoh utama bercerita dengan "aku"; orang_ketiga_terbatas = narasi "ia"/nama, mengikuti satu tokoh per bab). Isi pov_alasan 5-40 kata.` : ''}
 
 [BATAS PANJANG PER ISIAN: DIPERIKSA MESIN, HITUNG KATA]
 ${NV.daftarBatas(NV.skemaKonsep(p))}
@@ -1267,7 +1340,7 @@ ${NV.blokAturanJawaban()}
 
 [FORMAT JAWABAN: WAJIB PERSIS]
 ===KONSEP===
-{"judul":"...","judul_alternatif":["...","..."],"logline":"...","janji_pembaca":"...","emosi_dijanjikan":["...","..."],"trope_dipakai":["..."],"tema":"...","simpul_uang":"...","latar":{"tempat":"...","waktu":"...","deskripsi":"..."},"hook_pembuka":"...","titik_tengah":"...","twist":"...","akhir":"...","punchline_akhir":"...","tingkat_dramatisasi":${s.tingkat_dramatisasi},${p.setelan.pov === 'otomatis' ? '"pov":"...","pov_alasan":"...",' : ''}${NV.adaKatalog(p) ? '"profesi_protagonis":"...","mekanisme_uang":"...","jenis_latar":"...","jenis_teka_teki":"",' : ''}"tokoh":[${contohTokoh}]}
+{"judul":"...","judul_alternatif":["...","..."],"logline":"...","janji_pembaca":"...","emosi_dijanjikan":["...","..."],"trope_dipakai":["..."],"tema":"...","simpul_uang":"...","latar":{"tempat":"...","waktu":"...","deskripsi":"..."},"hook_pembuka":"...","titik_tengah":"...","twist":"...","akhir":"...","punchline_akhir":"...","tingkat_dramatisasi":${s.tingkat_dramatisasi},${p.setelan.pov === 'otomatis' ? '"pov":"...","pov_alasan":"...",' : ''}${NV.v13(p) && NV.adaRomance(p) ? '"dinamika_hubungan":{"jenis":"...","pasangan":["rina","..."],"tarikan":"...","halangan":"...","momen_kunci":["...","...","..."]},' : ''}${NV.adaKatalog(p) ? `"profesi_protagonis":"...","mekanisme_uang":"${NV.peranUang(p) === 'lapisan' ? '' : '...'}","jenis_latar":"...","jenis_teka_teki":"",` : ''}"tokoh":[${contohTokoh}]}
 ===SELESAI===
 (JSON valid, satu objek, tanda kutip lurus ", tanpa komentar.)${perbaikan || ''}`;
   };
@@ -1374,7 +1447,7 @@ ${jendela}
 3. Kurva intensitas: bab 1 ≥ 4; tidak datar (bervariasi); puncak tertinggi di 40% akhir; tidak boleh tiga bab berturut-turut berintensitas sama.
 4. Janji (setup) dan bayaran: minimal 3 setup sepanjang cerita, id S1, S2, ... Setiap setup ditanam sekali dan dilunasi tepat sekali di bab SETELAHNYA. Semua setup lunas sebelum cerita selesai.
 5. Protagonis hadir di minimal 80% bab. Setiap tokoh di konsep hadir minimal sekali.
-6. simpul_uang = true di minimal ${Math.max(3, Math.ceil(N / 3))} bab.
+6. simpul_uang = true di minimal ${NV.minSimpulUang(p)} bab${NV.peranUang(p) === 'lapisan' ? ' (uang hanya lapisan; jangan jadikan pusat bab)' : ''}.${NV.v13(p) && k.dinamika_hubungan ? `\n6b. ROMANCE ADALAH POROS: pasangan ${k.dinamika_hubungan.pasangan.join(' & ')} tampil bersama di minimal ${Math.ceil(N * 0.6)} bab. pergeseran_nilai tiap bab sebaiknya menyangkut hubungan mereka. Momen kunci (${k.dinamika_hubungan.momen_kunci.length}) tersebar di kerangka.` : ''}
 7. cliffhanger dari: ${ge.cliffhanger.map((c) => `${c.id} (${c.label})`).join('; ')}. Bab ${N} wajib "penutup"; bab lain tidak boleh "penutup". Jangan pakai jenis yang sama tiga kali berturut-turut.
 8. adegan: ${ge.adegan[0]}-${ge.adegan[1]} butir per bab, masing-masing 4-30 kata, berurutan (apa yang terjadi di adegan itu). Naskah bab nanti WAJIB punya jumlah adegan yang sama persis.
 9. Batas panjang isian: judul ≤6 kata; rencana 30-90 kata; dari/ke ≤4 kata; deskripsi setup 4-30 kata.
@@ -1412,7 +1485,7 @@ Judul: ${k.judul} | Tema: ${k.tema}
 Logline: ${k.logline}
 Latar: ${k.latar.tempat}, ${k.latar.waktu}. ${k.latar.deskripsi}
 Simpul uang: ${k.simpul_uang}
-Janji pembaca: ${k.janji_pembaca}${blokAcuan}
+Janji pembaca: ${k.janji_pembaca}${k.dinamika_hubungan ? `\nPOROS HUBUNGAN (utamakan di setiap bab): ${k.dinamika_hubungan.pasangan.map((id) => (k.tokoh.find((t) => t.id === id) || {}).nama || id).join(' & ')}. Tarikan: ${k.dinamika_hubungan.tarikan} Halangan: ${k.dinamika_hubungan.halangan}` : ''}${NV.v13(p) && NV.peranUang(p) === 'lapisan' ? '\nUang hanya lapisan: jangan jadikan pusat adegan.' : ''}${blokAcuan}
 
 Tokoh yang hadir di bab ini:
 ${hadir}
