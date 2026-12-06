@@ -1,5 +1,23 @@
 # Changelog — Novela Studio byLia
 
+## v1.5.0 (2026-12-06)
+Pelajaran dari dua novel pertama, latar fiktif, enam genre baru, edisi bahasa Inggris, dan gerbang kata sandi.
+- **Pemisah adegan** `* * *` selalu menjadi paragraf sendiri, juga saat mengekspor naskah lama (novel kedua memakai baris tunggal sehingga pemisah sempat menempel ke paragraf).
+- **Tanpa kata "Novela" untuk pembaca**: label kartu carousel kini judul buku, prompt memakai "novel", dan blurb, promosi, tagar, serta teks ekspor dirapikan otomatis (novela → novel).
+- **Ajakan**: pilihan tautan di kartu ajakan (tidak ada, lynk, KaryaKarsa, tautan lain) dan cara ajakan (bawaan "link di bio"). Ajakan "komen lalu DM" hanya peringatan.
+- **Sampul A5 di PDF** digambar ulang pada rasio 1:1,414 (depan dan belakang), tidak lagi tertarik. Ukuran huruf sampul mengikuti proporsi buku di kanvas yang tinggi.
+- **Sampul belakang**: area sampul mini + identitas dipesan dulu, blurb mengecil sampai muat; bila tetap tidak muat, dipotong dengan peringatan.
+- **Karya lain byLia**: kartu bersampul (sampul mini, judul, tagline; satu kartu besar bila hanya satu karya) ditutup "Temukan karya byLia lainnya di Instagram @littlefindsbylia", di PDF dan EPUB.
+- **Mockup ponsel** memakai rasio layar sehingga judul tetap di area aman.
+- **Folder posting**: `01-rilis-bab-1-3` (sampul feed 4:5, hook, premis, teaser, ajakan, caption.txt), satu folder per bab berikutnya, dan folder tamat (teaser epilog). Jadwal opsional; tanpa jadwal caption menulis "Bab N sudah tayang".
+- **Enam genre baru**: komedi romantis, fantasi ringan/realisme magis, thriller psikologis ringan, petualangan, romansa sejarah, "Awal Dewasa: Kuliah & Kerja Pertama" (tokoh utama minimal 18 tahun sebagai aturan internal). Genre sekunder dibatasi matriks kombinasi.
+- **Latar fiktif**: pilihan lokasi Indonesia / luar negeri (10 negara umum) / dunia fiksi; konsep wajib `nama_tempat`; nama tempat nyata (±500 kota/daerah Indonesia dan kota dunia) dan nama alay ditolak; tautan "Cek nama" (Google, Maps); kritikus menilai ketepatan latar untuk luar negeri.
+- **Laporan mutu** per novel dan **catatan mutu lintas novel**: aspek yang mepet ambang dan frasa yang berulang dari novel sebelumnya masuk ke prompt bab; pengulangan frasa lintas bab hanya peringatan.
+- **Pengingat cadangan** bila belum mencadangkan selama 7 hari.
+- **Bahasa Inggris**: mode tulis langsung (pilih bahasa English (US)) dan **mode adaptasi** dari novel Indonesia yang sudah selesai (glosarium & judul, lalu adaptasi per bab dengan pemeriksaan kesetiaan dan kritikus kefasihan). Pemeriksa ejaan US, salah ketik umum, a/an, kata ganda, klise AI, leksikon konten Inggris. Ekspor berlabel Inggris.
+- **Gerbang kata sandi** sederhana (PBKDF2), opsi "Ingat di perangkat ini", alat ganti sandi di `alat/ganti-sandi.html`.
+- Skill `penulis-bylia` v1.5.0.
+
 ## v1.4.0 (2026-12-05)
 Sampul yang benar-benar bervariasi; identitas byLia cukup lewat tipografi dan monogram.
 - **Konsep visual sampul** per novel dari katalog baru: 13 gaya (cat air, risograph, gouache, kolase kertas, cukil kayu, isometrik, dll.), 15 komposisi, 10 cahaya/suasana, 6 sudut pandang (disesuaikan dengan komposisi), dan simbol yang diambil dari cerita (momen kunci hubungan, jenis rahasia, tema).

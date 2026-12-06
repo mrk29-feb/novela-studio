@@ -1,4 +1,4 @@
-# Novela Studio · byLia (v1.2.0)
+# Novela Studio · byLia (v1.5.0)
 
 Dashboard penulisan novela **tanpa AI** untuk GitHub Pages. Prinsipnya: **AI menulis, dashboard mengatur.** Gemini (skill **/penulis-bylia**) menulis kalimat; dashboard menyusun paket prompt yang ketat, memeriksa setiap jawaban baris demi baris, menjaga Story Bible, lalu memproduksi buku siap jual.
 
@@ -7,7 +7,9 @@ Dashboard penulisan novela **tanpa AI** untuk GitHub Pages. Prinsipnya: **AI men
 | Berkas | Fungsi |
 |---|---|
 | `index.html` | Halaman dashboard |
-| `js/packs.js` | **Data**: DNA byLia, batas konten, 3 paket genre, paket bahasa Indonesia |
+| `js/packs.js` | **Data**: DNA byLia, batas konten, 12 paket genre + matriks kombinasi, paket bahasa Indonesia & English (US) |
+| `js/tempat.js` | Daftar nama tempat nyata untuk pemeriksa latar fiktif |
+| `js/kunci.js` · `alat/ganti-sandi.html` | Gerbang kata sandi sederhana dan alat ganti sandi |
 | `js/core.js` | Mesin: parser jawaban AI, validator, penyusun prompt, Story Bible, mesin status |
 | `js/export.js` | PDF A5 (pdfmake), EPUB, DOCX, TXT per bab, sampul depan & belakang, monogram, ornamen, paket promosi, mockup |
 | `js/store.js` · `js/app.js` | Penyimpanan di browser (IndexedDB) dan antarmuka |
@@ -25,6 +27,8 @@ Dashboard penulisan novela **tanpa AI** untuk GitHub Pages. Prinsipnya: **AI men
 3. Buka `https://<akun>.github.io/<repo>/novela/`.
 4. Pasang skill di Gemini: gemini.google.com → Settings/Customize → **Skills** → unggah `skill/penulis-bylia/SKILL.md` (atau Create manually dan salin nama, deskripsi, dan isi instruksinya).
 5. Saat bekerja: buka chat, ketik `/penulis-bylia`, lalu tempel paket prompt dari dashboard. Kritikus selalu di chat baru.
+
+Kata sandi: dashboard dibuka dengan kata sandi (centang "Ingat di perangkat ini"). Untuk mengganti, buka `alat/ganti-sandi.html`, lalu ganti baris `GARAM` dan `HASH` di `js/kunci.js`. Gerbang ini menghalangi pengunjung iseng saja; kode tetap publik.
 
 Catatan privasi: data proyek tersimpan **di browser perangkat Anda**, bukan di GitHub. Isi repo publik hanya kode dan paket aturan. Gunakan menu **Proyek → Cadangan** secara rutin, dan pulihkan cadangan itu jika berpindah perangkat atau browser.
 

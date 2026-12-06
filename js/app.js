@@ -28,6 +28,7 @@
     S.catatanGlobal = await Store.ambil('catatan_global', []);
     S.arsipManual = await Store.ambil('arsip_manual', {}); NV.KAT_GLOBAL = PAKET.KATALOG;
     S.arsipEksternal = await Store.ambil('arsip_eksternal', []);
+    S.cadanganTerakhir = await Store.ambil('cadangan_terakhir', null);
     Object.assign(PAKET.GENRE, S.genreKustom);
     if (S.dnaKustom) PAKET.DNA = Object.assign(JSON.parse(JSON.stringify(window.NOVELA_PAKET.DNA)), S.dnaKustom);
     S.proyek = (await Store.semuaProyek()).sort((a, b) => (b.diubah || '').localeCompare(a.diubah || ''));
@@ -64,22 +65,27 @@
 
   // ------------------------------------------------------------------ daftar proyek
   function viewDaftarProyek() {
-    const kartu = S.proyek.map((p) => { const r = NV.ringkasStatus(p); const jd = p.konsep.final ? p.konsep.final.judul : p.setelan.judul_kerja;
-      return `<div class="kartu proyek" data-aksi="buka" data-id="${p.id}"><div class="kartu-judul">${h(jd)}</div><div class="kecil">${h(NV.genreEfektif(p).label)} · ${p.setelan.target_bab} bab${p.edisi_perdana ? ' · <b>edisi perdana</b>' : ''}</div>
+    const kartu = S.proyek.map((p) => { const r = NV.ringkasStatus(p); const jd = NV.adaptasi(p) ? NV.judulBuku(p) : p.konsep.final ? p.konsep.final.judul : p.setelan.judul_kerja;
+      return `<div class="kartu proyek" data-aksi="buka" data-id="${p.id}"><div class="kartu-judul">${h(jd)}</div><div class="kecil">${h(NV.genreEfektif(p).label)} · ${p.setelan.target_bab} bab · ${h(p.snap.bahasa.nama)}${NV.adaptasi(p) ? ' · <b>adaptasi</b>' : ''}${p.edisi_perdana ? ' · <b>edisi perdana</b>' : ''}</div>
       <div class="kemajuan"><span>Konsep ${badge(r.konsep)}</span><span>Kerangka ${badge(r.kerangka)}</span><span>Bab <b>${r.bab}</b></span></div><div class="kecil">Diubah ${new Date(p.diubah).toLocaleString('id-ID')}</div></div>`; }).join('');
-    return `<h1>Proyek Novela</h1>
+    return `<h1>Proyek</h1>${bannerCadangan()}
     <div class="grid2"><div>${kartu || '<p class="kosong">Belum ada proyek. Buat yang pertama di sebelah kanan.</p>'}</div>
     <div class="panel"><h2>Proyek baru</h2>${formProyekBaru()}</div></div>
     <div class="panel"><h3>Cadangan</h3><p class="kecil">Data tersimpan di browser ini. Cadangkan rutin, terutama sebelum membersihkan browser atau pindah perangkat.</p>
     <button data-aksi="cadangkan">Unduh cadangan semua data (.json)</button> <label class="tombol sekunder">Pulihkan dari cadangan<input type="file" id="pulihkan" accept=".json" hidden></label></div>`;
   }
 
+  // Genre sekunder dibatasi matriks kombinasi yang cocok dengan genre utama
+  function opsiGenre2(utama, pilih) {
+    const izin = (PAKET.KOMBINASI_GENRE && PAKET.KOMBINASI_GENRE[utama]) || Object.keys(PAKET.GENRE).filter((x) => x !== utama);
+    return '<option value="">(tidak ada)</option>' + Object.values(PAKET.GENRE).filter((x) => x.id !== utama && (izin.includes(x.id) || !(PAKET.KOMBINASI_GENRE && PAKET.KOMBINASI_GENRE[x.id]))).map((x) => `<option value="${x.id}" ${x.id === pilih ? 'selected' : ''}>${h(x.nama)}</option>`).join('');
+  }
   function formProyekBaru() {
     const g = Object.values(PAKET.GENRE); const D = PAKET.KONFIG.bawaan_proyek; const lvl = PAKET.DNA.dramatisasi;
     return `<div class="form">
     <label>Judul kerja<input id="np-judul" placeholder="mis. Rumah di Ujung Gang"></label>
     <label>Genre utama<select id="np-genre">${g.map((x) => `<option value="${x.id}">${h(x.nama)} (v${x.versi})</option>`).join('')}</select></label>
-    <div class="baris"><label>Genre sekunder (opsional)<select id="np-genre2"><option value="">(tidak ada)</option>${g.map((x) => `<option value="${x.id}">${h(x.nama)}</option>`).join('')}</select></label>
+    <div class="baris"><label>Genre sekunder (opsional)<select id="np-genre2">${opsiGenre2(g[0] && g[0].id)}</select></label>
     <label>Bobot sekunder<select id="np-bobot">${[0.2, 0.3, 0.4, 0.5].map((x) => `<option value="${x}" ${x === D.bobot_sekunder ? 'selected' : ''}>${x * 100}%</option>`).join('')}</select></label></div>
     <div class="baris"><label>Tingkat dramatisasi<select id="np-drama">${Object.keys(lvl).map((k) => `<option value="${k}" ${+k === D.tingkat_dramatisasi ? 'selected' : ''}>${k}: ${h(lvl[k].label)}</option>`).join('')}</select></label>
     <label>POV (sudut pandang)<select id="np-pov"><option value="otomatis" selected>Otomatis (rekomendasi saat konsep)</option><option value="orang_ketiga_terbatas">Orang ketiga terbatas ("ia"/nama)</option><option value="orang_pertama">Orang pertama ("aku")</option></select></label></div>
@@ -90,6 +96,9 @@
     <div class="baris"><label>Peran uang dalam cerita<select id="np-uang"><option value="lapisan" selected>Lapisan (bawaan): genre jadi poros, uang sekadar realistis</option><option value="inti">Inti: konflik utama berakar pada uang</option></select></label>
     <label>Arah rasa (opsional)<input id="np-arah" placeholder="mis. office romance, second chance, tetangga baru"></label></div>
     <div class="panel sorot"><b>Riset pasar (opsional, disarankan)</b><p class="kecil">Isi genre, jumlah bab, dan kata per bab di atas, lalu buat prompt riset untuk ChatGPT (dengan penelusuran web). Hasilnya ditempel kembali dan mengisi kotak-kotak di bawah secara otomatis.</p><button data-aksi="bukaRiset">Buat prompt riset pasar (ChatGPT)</button>${S.risetTerapan ? `<p class="kecil hijau">Riset diterapkan: angle "${h(S.risetTerapan.riset.angle[S.risetTerapan.angle].nama)}".</p>` : ''}</div>
+    <div class="baris"><label>Lokasi cerita<select id="np-lokasi"><option value="indonesia" selected>Indonesia (kota fiktif)</option><option value="luar_negeri">Luar negeri (kota fiktif)</option><option value="dunia_fiksi">Dunia fiksi sepenuhnya</option></select></label>
+    <label>Negara (untuk luar negeri)<select id="np-negara" disabled>${(PAKET.KONFIG.negara_latar || []).map((n) => `<option>${h(n)}</option>`).join('')}</select></label></div>
+    <p class="kecil">Semua nama kota, kompleks, kafe, dan kantor dibuat fiktif dengan nama yang wajar (bukan alay). Mesin menolak nama tempat nyata; cek ulang lewat tautan "Cek nama" setelah konsep jadi.</p>
     <label>Latar (opsional; kosongkan = bebas)<input id="np-latar" placeholder="mis. kota pesisir fiktif, masa kini"></label>
     <label>Pembaca sasaran<input id="np-sasaran" placeholder="mis. ibu muda dan pekerja 25-40 tahun yang suka drama keluarga"></label>
     <fieldset><legend>Judul pembanding (opsional)</legend>
@@ -102,8 +111,8 @@
   }
 
   // ---------- hubungan antarkarya & benih variasi (v1.2)
-  const proyekAcuan = () => S.proyek.filter((x) => x.konsep && x.konsep.final);
-  const arsipSekarang = (kecualiId) => NV.kumpulkanArsip(S.proyek, PAKET.KATALOG, S.arsipManual, S.arsipEksternal, kecualiId);
+  const proyekAcuan = () => S.proyek.filter((x) => x.konsep && x.konsep.final && !NV.adaptasi(x));
+  const arsipSekarang = (kecualiId) => NV.kumpulkanArsip(S.proyek.filter((x) => !NV.adaptasi(x)), PAKET.KATALOG, S.arsipManual, S.arsipEksternal, kecualiId);
   function formHubungan() {
     const ac = proyekAcuan();
     return `<div class="baris"><label>Hubungan dengan karya sebelumnya<select id="np-hubungan"><option value="baru">Karya baru (wajib berbeda dari arsip)</option><option value="semesta" ${ac.length ? '' : 'disabled'}>Semesta yang sama (cameo tokoh/latar lama)</option><option value="lanjutan" ${ac.length ? '' : 'disabled'}>Lanjutan / volume berikutnya</option></select></label>
@@ -143,11 +152,13 @@
   // ------------------------------------------------------------------ proyek
   const TAB = [['ringkasan', 'Ringkasan'], ['konsep', '1 · Konsep'], ['kerangka', '2 · Kerangka'], ['bab', '3 · Bab'], ['kelengkapan', '4 · Kelengkapan'], ['promosi', '5 · Promosi'], ['ekspor', '6 · Ekspor'], ['rilis', '7 · Rilis & Statistik'], ['bible', 'Story Bible'], ['log', 'Log & Pengungkapan']];
   function viewProyek(p) {
-    const jd = p.konsep.final ? p.konsep.final.judul : p.setelan.judul_kerja;
-    const tabs = TAB.map(([k, l]) => `<button class="tab ${S.tab === k ? 'aktif' : ''}" data-aksi="tab" data-t="${k}">${l}</button>`).join('');
+    const jd = NV.adaptasi(p) ? NV.judulBuku(p) : p.konsep.final ? p.konsep.final.judul : p.setelan.judul_kerja;
+    const daftarTab = NV.adaptasi(p) ? TAB.filter(([k]) => k !== 'kerangka').map(([k, l]) => (k === 'konsep' ? ['glosarium', '1 · Glosarium & judul'] : [k, l])) : TAB;
+    const tabs = daftarTab.map(([k, l]) => `<button class="tab ${S.tab === k ? 'aktif' : ''}" data-aksi="tab" data-t="${k}">${l}</button>`).join('');
     let isi = '';
     switch (S.tab) {
       case 'konsep': isi = tabKonsep(p); break;
+      case 'glosarium': isi = tabGlosarium(p); break;
       case 'kerangka': isi = panelTahap(p, 'kerangka'); break;
       case 'bab': isi = tabBab(p); break;
       case 'kelengkapan': isi = tabKelengkapan(p); break;
@@ -158,11 +169,12 @@
       case 'log': isi = tabLog(p); break;
       default: isi = tabRingkasan(p);
     }
-    return `<div class="kepala-proyek"><button class="sekunder kecil" data-aksi="tutup">← Semua proyek</button><h1>${h(jd)}</h1><div class="kecil">${h(NV.genreEfektif(p).label)} · ${p.setelan.target_bab} bab × ±${p.setelan.kata_per_bab} kata · dramatisasi ${p.setelan.tingkat_dramatisasi} · POV ${h(NV.labelPOV(NV.pov(p)))}${p.edisi_perdana ? ' · <b>EDISI PERDANA</b>' : ''}</div></div>
-    <div class="tabs">${tabs}</div><div class="isi-tab">${isi}</div>`;
+    return `<div class="kepala-proyek"><button class="sekunder kecil" data-aksi="tutup">← Semua proyek</button><h1>${h(jd)}</h1><div class="kecil">${h(NV.genreEfektif(p).label)} · ${p.setelan.target_bab} bab × ±${p.setelan.kata_per_bab} kata · dramatisasi ${p.setelan.tingkat_dramatisasi} · POV ${h(NV.labelPOV(NV.pov(p)))}${p.edisi_perdana ? ' · <b>EDISI PERDANA</b>' : ''} · ${h(p.snap.bahasa.nama)}${NV.adaptasi(p) ? ` · adaptasi dari "${h(p.sumber.judul)}"` : ''}</div></div>
+    ${bannerCadangan()}<div class="tabs">${tabs}</div><div class="isi-tab">${isi}</div>`;
   }
 
   function langkahBerikut(p) {
+    if (NV.adaptasi(p) && (!p.glosarium || p.glosarium.status !== 'terkunci')) return ['glosarium', 'Kunci glosarium & judul bahasa Inggris dulu.'];
     if (p.konsep.status !== 'terkunci') return ['konsep', 'Selesaikan dan kunci Konsep.'];
     if (p.kerangka.status !== 'terkunci') return ['kerangka', 'Selesaikan dan kunci Kerangka.'];
     const b = NV.pastikanBab(p).find((x) => x.status !== 'terkunci'); if (b) return ['bab', `Kerjakan Bab ${b.no} (${LABEL_STATUS[b.status]}).`];
@@ -182,7 +194,32 @@
     <div class="panel"><h3>Catatan perbaikan proyek ini</h3><p class="kecil">Catat apa pun yang terasa kurang saat memantau produksi. Catatan dikumpulkan di menu "Catatan Perbaikan" untuk rilis dashboard berikutnya.</p>
     <div class="baris"><select id="cat-jenis"><option>dashboard</option><option>prompt</option><option>validator</option><option>paket genre</option><option>kualitas cerita</option><option>lainnya</option></select><input id="cat-teks" placeholder="Tulis catatan…"><button data-aksi="tambahCatatan">Tambah</button></div>
     <ul class="catatan">${p.catatan.slice().reverse().map((c) => `<li><span class="kecil">${new Date(c.waktu).toLocaleString('id-ID')} · ${h(c.jenis || '')}</span><br>${h(c.teks)}</li>`).join('') || '<li class="kosong">Belum ada catatan.</li>'}</ul></div>
+    ${panelMutu(p)}
+    ${!NV.adaptasi(p) && p.snap.bahasa.id === 'id' && babs.every((b) => b.status === 'terkunci') ? `<div class="panel"><h3>Edisi bahasa Inggris</h3><p class="kecil">Buat proyek adaptasi baru dari novel ini: tahap glosarium & judul, lalu adaptasi per bab dengan pemeriksaan kesetiaan (jumlah adegan, panjang, nama, angka, sisa kata Indonesia) dan kritikus kefasihan. Blurb dan promosi ditulis baru dalam bahasa Inggris. Proyek ini tidak berubah.</p><button data-aksi="buatAdaptasi">Buat versi bahasa Inggris (adaptasi)</button></div>` : ''}
     <div class="panel"><h3>Data proyek</h3><button data-aksi="eksporProyek">Unduh proyek (.json)</button> <label class="cek inline"><input type="checkbox" data-aksi="perdana" ${p.edisi_perdana ? 'checked' : ''}> Edisi perdana</label> <button class="bahaya" data-aksi="hapusProyek">Hapus proyek</button></div>`;
+  }
+
+  function bannerCadangan() {
+    if (!S.proyek.length) return '';
+    const t = S.cadanganTerakhir ? new Date(S.cadanganTerakhir) : null; const hari = t ? (Date.now() - t.getTime()) / 864e5 : Infinity;
+    if (hari < 7) return '';
+    return `<div class="panel peringatan-cadangan"><b>Ingat cadangkan data.</b> Semua naskah tersimpan di browser ini saja (IndexedDB). ${t ? `Cadangan terakhir ${Math.floor(hari)} hari lalu.` : 'Belum pernah dicadangkan di perangkat ini.'} <button class="kecil" data-aksi="cadangkan">Unduh cadangan sekarang</button></div>`;
+  }
+  function panelMutu(p) {
+    const L = NV.laporanMutu(p); const PL = p.pelajaran;
+    if (!L.bab && !(PL && (PL.lemah.length || PL.frasa.length))) return '';
+    const fmt = (v) => String(v).replace('.', ',');
+    return `<div class="panel"><h3>Laporan mutu</h3><p class="kecil">Hanya informasi; tidak pernah menghentikan tahapan.</p>
+    ${L.bab ? `<p>Rata-rata skor kritikus (${L.bab} bab): ${Object.entries(L.rata).map(([a, v]) => `<span class="pil-kecil ${L.lemah.some((x) => x.id === a) ? 'lemah' : ''}">${h(a)} ${fmt(v)}</span>`).join(' ')}</p>
+    ${L.lemah.length ? `<p class="kecil">Aspek yang mepet ambang: <b>${h(L.lemah.map((x) => x.id).join(', '))}</b>.</p>` : ''}
+    ${L.frasa.length ? `<p class="kecil">Frasa yang sering berulang lintas bab: ${L.frasa.slice(0, 8).map((x) => `"${h(x.frasa)}" ×${x.n}`).join(', ')}.</p>` : ''}` : ''}
+    ${PL && (PL.lemah.length || PL.frasa.length) ? `<details><summary>Catatan mutu dari novel sebelumnya (dimasukkan ke prompt bab)</summary><p class="kecil">Dari: ${h((PL.dari || []).join('; '))}</p>${PL.lemah.length ? `<p class="kecil">Aspek lemah: ${h(PL.lemah.map((a) => `${a.id} (${fmt(a.rata)})`).join(', '))}</p>` : ''}${PL.frasa.length ? `<p class="kecil">Frasa dihindari: ${h(PL.frasa.slice(0, 10).map((f) => f.frasa).join('; '))}</p>` : ''}</details>` : ''}</div>`;
+  }
+  const tautanCekNama = (n) => `<span class="ceknama">${h(n)} <a href="https://www.google.com/search?q=${encodeURIComponent('"' + n + '"')}" target="_blank" rel="noopener">Google</a> · <a href="https://www.google.com/maps/search/${encodeURIComponent(n)}" target="_blank" rel="noopener">Maps</a></span>`;
+  function tabGlosarium(p) {
+    let out = `<div class="panel"><h3>Adaptasi dari "${h(p.sumber.judul)}"</h3><p class="kecil">Tahapan: Glosarium & judul → adaptasi Bab 1-${p.setelan.target_bab}${p.sumber.bonus ? ' → epilog' : ''} → blurb & promosi (ditulis baru) → ekspor berlabel bahasa Inggris. Bab 1 dan bab terakhir wajib Bapak baca sebelum dikunci.</p></div>`;
+    out += panelTahap(p, 'glosarium');
+    return out;
   }
 
   // ------------------------------------------------------------------ PANEL TAHAP GENERIK
@@ -230,13 +267,14 @@
 
   function viewHasil(p, key, d, t) {
     if (!d.hasil) return '';
+    if (key === 'glosarium') { const g = d.hasil.glosarium; return `<details open><summary>Isi glosarium (draf terakhir)</summary><dl class="dl"><dt>Judul</dt><dd><b>${h(g.judul)}</b> <span class="kecil">(alt: ${h((g.judul_alternatif || []).join('; '))})</span></dd><dt>Tagline</dt><dd>${h(g.tagline)}</dd><dt>Judul bab</dt><dd>${(g.judul_bab || []).map((x, i) => `<div>${i + 1}. ${h(x)} <span class="kecil">(${h(p.sumber.bab[i] ? p.sumber.bab[i].judul : '')})</span></div>`).join('')}</dd></dl><table class="tabel"><tr><th>Asli</th><th>Inggris</th><th>Perlakuan</th><th>Catatan</th></tr>${(g.glosarium || []).map((x) => `<tr><td>${h(x.asli)}</td><td>${h(x.en)}</td><td>${h(x.perlakuan)}</td><td class="kecil">${h(x.catatan || '')}</td></tr>`).join('')}</table></details>`; }
     if (key === 'konsep') return `<details ${t.status !== 'terkunci' ? 'open' : ''}><summary>Isi konsep (draf terakhir)</summary>${viewKonsep(d.hasil.konsep)}</details>`;
     if (key === 'kerangka') return `<details open><summary>Isi kerangka (draf terakhir)</summary>${viewKerangka(p, d.hasil.kerangka)}</details>`;
     if (key === 'blurb') { const b = d.hasil.blurb; return `<details open><summary>Isi blurb (draf terakhir)</summary><dl class="dl"><dt>Tagline</dt><dd>${h(b.tagline)}</dd><dt>Blurb pendek</dt><dd>${h(b.blurb_pendek)}</dd><dt>Blurb panjang</dt><dd>${h(b.blurb_panjang)}</dd><dt>Sinopsis (untuk platform)</dt><dd>${h(b.sinopsis)}</dd><dt>Kata kunci</dt><dd>${h((b.kata_kunci || []).join(', '))}</dd><dt>Catatan penulis</dt><dd>${h(b.catatan_penulis)}</dd></dl></details>`; }
     if (key === 'promosi') { const x = d.hasil.promosi; return `<details open><summary>Isi materi promosi (draf terakhir)</summary><dl class="dl"><dt>Hook</dt><dd>${h(x.hook)}</dd><dt>Premis</dt><dd>${h(x.premis)}</dd><dt>Kutipan</dt><dd>${(x.kutipan || []).map((q) => `<div class="kutip">Bab ${h(q.bab)}: ${h(q.teks)}</div>`).join('')}</dd><dt>Ajakan</dt><dd>${h(x.cta)}</dd><dt>Caption IG</dt><dd>${h(x.caption_ig)}</dd><dt>Utas Threads</dt><dd>${(x.threads || []).map((t, i) => `<div>${i + 1}. ${h(t)}</div>`).join('')}</dd><dt>TikTok</dt><dd>${h(x.caption_tiktok)}</dd><dt>Tagar</dt><dd>${h((x.tagar || []).join(' '))}</dd><dt>Teaser per bab</dt><dd>${(x.teaser_bab || []).length} kartu</dd></dl></details>`; }
     const a = d.hasil.analisis || {}; const gerbang = typeof key === 'number' && NV.perluGerbang(p, key);
     const metrik = a.kata ? `<div class="metrik"><span>${a.kata} kata</span><span>${a.adegan} adegan</span><span>dialog ${(a.rasio_dialog * 100).toFixed(0)}%</span><span>rerata kalimat ${a.rerata_kalimat.toFixed(1)}</span><span>variasi ${a.simpangan_kalimat.toFixed(1)}</span><span>tanda seru ${a.seru}</span></div>` : '';
-    const naskah = (t.final ? t.final.naskah : NV.rapikanKutip(d.hasil.naskah)).split(/\n\s*\n/).map((x) => /^(\*\s*){3}$/.test(x.trim()) ? '<p class="adegan">* * *</p>' : `<p>${h(x)}</p>`).join('');
+    const naskah = (t.final ? t.final.naskah : NV.rapikanKutip(d.hasil.naskah, p.snap.bahasa.id)).split(/\n\s*\n/).map((x) => /^(\*\s*){3}$/.test(x.trim()) ? '<p class="adegan">* * *</p>' : `<p>${h(x)}</p>`).join('');
     return `${metrik}<details ${gerbang && t.status === 'lulus' ? 'open' : ''}><summary>Baca naskah${gerbang ? ' (WAJIB dibaca: gerbang penulis)' : ''}</summary><div class="naskah">${naskah}</div></details>${d.hasil.ringkasan ? `<details><summary>Ringkasan untuk mesin</summary><pre>${h(JSON.stringify(d.hasil.ringkasan, null, 2))}</pre></details>` : ''}`;
   }
 
@@ -256,7 +294,7 @@
   function viewKonsep(k) {
     if (!k) return '';
     return `<dl class="dl"><dt>Judul</dt><dd><b>${h(k.judul)}</b> <span class="kecil">(alt: ${h((k.judul_alternatif || []).join('; '))})</span></dd><dt>Logline</dt><dd>${h(k.logline)}</dd><dt>Janji pembaca</dt><dd>${h(k.janji_pembaca)}</dd>
-    <dt>Emosi · Trope</dt><dd>${h((k.emosi_dijanjikan || []).join(', '))} · ${h((k.trope_dipakai || []).join(', '))}</dd><dt>Simpul uang</dt><dd>${h(k.simpul_uang)}</dd><dt>Latar</dt><dd>${h(k.latar && `${k.latar.tempat}, ${k.latar.waktu}. ${k.latar.deskripsi}`)}</dd>${k.dinamika_hubungan ? `<dt>Poros hubungan</dt><dd><b>${h(NV.labelDinamika(PAKET.KATALOG, k.dinamika_hubungan.jenis))}</b> (${h(k.dinamika_hubungan.pasangan.join(' & '))}). Tarikan: ${h(k.dinamika_hubungan.tarikan)} Halangan: ${h(k.dinamika_hubungan.halangan)}<br><span class="kecil">Momen kunci: ${h(k.dinamika_hubungan.momen_kunci.join('; '))}</span></dd>` : ''}${k.profesi_protagonis ? `<dt>Kunci pembeda</dt><dd>Protagonis: ${h(k.profesi_protagonis)}${k.mekanisme_uang ? ' · Uang: ' + h(NV.labelMekanisme(PAKET.KATALOG, k.mekanisme_uang)) : ''} · Latar: ${h(k.jenis_latar)}${k.jenis_teka_teki ? ' · Teka-teki: ' + h(NV.labelTekaTeki(PAKET.KATALOG, k.jenis_teka_teki)) : ''}</dd>` : ''}
+    <dt>Emosi · Trope</dt><dd>${h((k.emosi_dijanjikan || []).join(', '))} · ${h((k.trope_dipakai || []).join(', '))}</dd><dt>Simpul uang</dt><dd>${h(k.simpul_uang)}</dd><dt>Latar</dt><dd>${h(k.latar && `${k.latar.tempat}, ${k.latar.waktu}. ${k.latar.deskripsi}`)}</dd>${Array.isArray(k.nama_tempat) && k.nama_tempat.length ? `<dt>Nama tempat (fiktif)</dt><dd>${k.nama_tempat.map(tautanCekNama).join('<br>')}<br><span class="kecil">Cek nama: pastikan tidak sama dengan tempat atau usaha nyata. Bila ternyata ada, minta perbaikan konsep.</span></dd>` : ''}${k.dinamika_hubungan ? `<dt>Poros hubungan</dt><dd><b>${h(NV.labelDinamika(PAKET.KATALOG, k.dinamika_hubungan.jenis))}</b> (${h(k.dinamika_hubungan.pasangan.join(' & '))}). Tarikan: ${h(k.dinamika_hubungan.tarikan)} Halangan: ${h(k.dinamika_hubungan.halangan)}<br><span class="kecil">Momen kunci: ${h(k.dinamika_hubungan.momen_kunci.join('; '))}</span></dd>` : ''}${k.profesi_protagonis ? `<dt>Kunci pembeda</dt><dd>Protagonis: ${h(k.profesi_protagonis)}${k.mekanisme_uang ? ' · Uang: ' + h(NV.labelMekanisme(PAKET.KATALOG, k.mekanisme_uang)) : ''} · Latar: ${h(k.jenis_latar)}${k.jenis_teka_teki ? ' · Teka-teki: ' + h(NV.labelTekaTeki(PAKET.KATALOG, k.jenis_teka_teki)) : ''}</dd>` : ''}
     <dt>Hook</dt><dd>${h(k.hook_pembuka)}</dd><dt>Titik tengah</dt><dd>${h(k.titik_tengah)}</dd><dt>Twist</dt><dd>${h(k.twist)}</dd><dt>Akhir</dt><dd>${h(k.akhir)}</dd><dt>Punchline</dt><dd>${h(k.punchline_akhir)}</dd></dl>
     <table class="tabel"><tr><th>Tokoh</th><th>Peran</th><th>Keinginan / Kebutuhan</th><th>Luka / Rahasia</th><th>Suara</th></tr>${(k.tokoh || []).map((t) => `<tr><td><b>${h(t.nama)}</b><br><span class="kecil">${h(t.id)}, ${h(t.usia)} th</span></td><td>${h(t.peran)}</td><td>${h(t.keinginan)}<br><span class="kecil">${h(t.kebutuhan)}</span></td><td>${h(t.luka)}<br><span class="kecil">${h(t.rahasia)}</span></td><td class="kecil">${h((t.penanda_suara || []).join('; '))}</td></tr>`).join('')}</table>`;
   }
@@ -292,6 +330,7 @@
     if (S.babPilih > N) S.babPilih = N;
     const daftar = babs.map((b) => `<button class="pil st-${b.status} ${S.babPilih === b.no ? 'aktif' : ''}" data-aksi="pilihBab" data-n="${b.no}" title="${LABEL_STATUS[b.status]}">${b.no}</button>`).join('');
     const r = p.kerangka.final.bab[S.babPilih - 1];
+    if (NV.adaptasi(p)) return `<div class="panel"><div class="pilbab">${daftar}</div><p class="kecil">Adaptasi berurutan. Bab 1 dan Bab ${N} wajib dibaca sebelum dikunci.</p><div class="rencana"><b>Bab ${r.no}: ${h(NV.judulBab(p, r.no))}</b> <span class="kecil">(sumber: ${h(r.judul)} · ${NV.jumlahKata(p.sumber.bab[r.no - 1].naskah)} kata)</span></div></div>${panelTahap(p, S.babPilih)}`;
     return `<div class="panel"><div class="pilbab">${daftar}</div><p class="kecil">Bab dikerjakan berurutan. Bab 1 dan Bab ${N} memiliki gerbang penulis (wajib dibaca sebelum dikunci).</p>
     <div class="rencana"><b>Rencana Bab ${r.no}: ${h(r.judul)}</b> · <span class="kecil">${h(r.beat)} · intensitas ${r.intensitas} · ${h(r.pergeseran_nilai.dari)} → ${h(r.pergeseran_nilai.ke)} · akhir: ${h(r.cliffhanger)}</span><br>${h(r.rencana)}</div></div>${panelTahap(p, S.babPilih)}`;
   }
@@ -316,7 +355,7 @@
       <label class="cek"><input type="radio" name="mode-sampul" value="tipografi" data-aksi="modeSampul" ${s.mode === 'tipografi' ? 'checked' : ''}> Sampul tipografi (tanpa ilustrasi)</label>
       <label>Unggah ilustrasi<input type="file" id="unggah-ilustrasi" accept="image/*"></label>${s.ilustrasi ? '<p class="kecil hijau">✓ Ilustrasi tersimpan.</p>' : ''}
       <label class="cek"><input type="checkbox" id="ilustrasi-ai" ${s.ilustrasi_ai !== false ? 'checked' : ''} data-aksi="ilustrasiAI"> Ilustrasi dibuat dengan AI (dicatat untuk pengungkapan)</label>
-      <label>Judul di sampul (tekan Enter untuk pindah baris sendiri)<textarea id="sampul-judul" rows="2">${h(s.teks.judul || p.konsep.final.judul)}</textarea></label>
+      <label>Judul di sampul (tekan Enter untuk pindah baris sendiri)<textarea id="sampul-judul" rows="2">${h(s.teks.judul || NV.judulBuku(p))}</textarea></label>
       ${formTata(p)}
       <label>Tagline di sampul (kosongkan untuk tanpa tagline)<input id="sampul-tagline" value="${h(tag)}"></label>
       <label class="cek"><input type="checkbox" id="sampul-warna-oto" ${s.warna_judul ? '' : 'checked'}> Warna judul otomatis (menyesuaikan kecerahan ilustrasi/latar agar selalu terbaca)</label>
@@ -381,13 +420,22 @@
   }
 
   // ------------------------------------------------------------------ PROMOSI
+  function panelAjakan(p) {
+    const r = p.rilis || {}; const cara = NV.caraAjakan(p); const t = r.tautan_ajakan || '';
+    return `<div class="panel"><h3>Ajakan & tautan</h3><p class="kecil">Dipakai di prompt promosi, kartu ajakan, dan caption folder posting. Perubahan cara ajakan berlaku untuk prompt berikutnya; pemeriksa hanya memberi peringatan.</p>
+    <div class="baris"><label>Cara ajakan<select id="aj-cara" data-ajak="1"><option value="bio" ${cara === 'bio' ? 'selected' : ''}>Link di bio (bawaan)</option><option value="komen" ${cara === 'komen' ? 'selected' : ''}>Komentar, lalu dikirimi lewat DM</option></select></label>
+    <label>Tautan di kartu ajakan<select id="aj-tautan" data-ajak="1"><option value="" ${!t ? 'selected' : ''}>Tidak ada (tulis "Link di bio")</option><option value="lynk" ${t === 'lynk' ? 'selected' : ''}>lynk (${h(p.snap.dna.tautan_toko)})</option><option value="karyakarsa" ${t === 'karyakarsa' ? 'selected' : ''}>KaryaKarsa</option><option value="kustom" ${t === 'kustom' ? 'selected' : ''}>Tautan lain</option></select></label></div>
+    <div class="baris">${t === 'karyakarsa' ? `<label>Tautan KaryaKarsa<input id="aj-kk" data-ajak="1" value="${h(r.url_karyakarsa || '')}" placeholder="karyakarsa.com/..."></label>` : `<input type="hidden" id="aj-kk" value="${h(r.url_karyakarsa || '')}">`}${t === 'kustom' ? `<label>Tautan<input id="aj-kustom" data-ajak="1" value="${h(r.url_kustom || '')}" placeholder="https://..."></label>` : `<input type="hidden" id="aj-kustom" value="${h(r.url_kustom || '')}">`}</div>
+    <p class="kecil">Teks di kartu ajakan: <b>${h(EX.subteksAjakan(p))}</b></p></div>`;
+  }
   function tabPromosi(p) {
     const syarat = NV.syaratTahap(p, 'promosi');
-    let out = panelTahap(p, 'promosi');
+    let out = panelAjakan(p) + panelTahap(p, 'promosi');
     if (!syarat && p.promosi && p.promosi.status === 'terkunci') {
       const pr = p.promosi.final;
       out += `<div class="panel"><h2>Materi siap pakai</h2><p class="kecil">Carousel IG (${(pr.kutipan || []).length + 4} slide), story 1080×1920, ${pr.teaser_bab.length} kartu teaser per bab, plus teks caption IG, utas Threads, caption TikTok, dan tagar.</p>
-      <div class="aksi"><button class="utama" data-aksi="unduhPromosi">Unduh paket promosi (.zip)</button><button data-aksi="pratinjauPromosi">Pratinjau slide</button></div><div id="galeri-promosi" class="galeri"></div>
+      <div class="aksi"><button class="utama" data-aksi="unduhPromosi">Unduh paket promosi (.zip)</button><button class="utama" data-aksi="unduhPosting">Unduh folder posting (.zip)</button><button data-aksi="pratinjauPromosi">Pratinjau slide</button></div>
+      <p class="kecil">Folder posting: satu folder per unggahan (rilis Bab 1-${(p.rilis && p.rilis.gratis) || 3} berisi sampul feed 4:5, hook, premis, teaser, ajakan; lalu satu folder per bab; lalu tamat), masing-masing dengan caption.txt. Jadwal opsional: tanpa jadwal, caption menulis "Bab N sudah tayang".</p><div id="galeri-promosi" class="galeri"></div>
       <details><summary>Teks caption & utas</summary><pre>${h(EX.teksPromosi(p))}</pre></details></div>`;
     }
     return out;
@@ -396,7 +444,7 @@
   // ------------------------------------------------------------------ EKSPOR
   function tabEkspor(p) {
     const isu = NV.cekKelengkapanAkhir(p); const siap = !NV.adaGagal(isu);
-    const lain = S.proyek.filter((x) => x.id !== p.id && x.blurb && x.blurb.final && x.konsep.final).map((x) => x.konsep.final.judul);
+    const lain = karyaLain(p).map((x) => x.judul);
     return `<div class="panel"><h2>Pemeriksaan akhir</h2>${isu.length ? viewIsu(isu, 'akhir') : '<div class="isu ok">✓ Semua lengkap.</div>'}</div>
     <div class="panel"><h2>Opsi</h2>
     <label class="cek"><input type="checkbox" id="ex-bonus" checked> Sertakan epilog bonus (jika terkunci)</label>
@@ -405,7 +453,7 @@
     <label class="cek"><input type="checkbox" id="ex-belakang-epub"> Sampul belakang di EPUB (tidak lazim untuk ebook)</label>
     <label>Tahun hak cipta<input id="ex-tahun" type="number" value="${new Date().getFullYear()}"></label>
     <label>Tautan edisi lengkap (untuk sampel)<input id="ex-tautan" value="${h((p.rilis && p.rilis.tautan_lengkap) || p.snap.dna.tautan_toko)}"></label>
-    <p class="kecil">Karya lain yang dicantumkan: ${lain.length ? h(lain.join('; ')) : '(belum ada)'}</p></div>
+    <p class="kecil">Halaman "Karya lain" (kartu bersampul, ditutup ajakan ke Instagram ${h(p.snap.dna.handle)}): ${lain.length ? h(lain.join('; ')) : '(belum ada karya lain berbahasa sama yang punya blurb)'}</p></div>
     <div class="panel"><h2>Unduh</h2>${siap ? '' : '<p class="info">Ekspor edisi lengkap aktif setelah pemeriksaan akhir bersih. Sampel dan TXT per bab tersedia untuk bab yang sudah terkunci.</p>'}
     <div class="aksi"><button class="utama" data-aksi="ekspor" data-f="epub" ${siap ? '' : 'disabled'}>EPUB (Play Books, KDP, pembaca ebook)</button>
     <button class="utama" data-aksi="ekspor" data-f="pdf" ${siap ? '' : 'disabled'}>PDF A5 (lynk, Gumroad)</button>
@@ -465,6 +513,7 @@
   function viewPengaturan() {
     const d = PAKET.DNA;
     return `<h1>DNA penulis byLia</h1><p class="kecil">Perubahan di sini hanya berlaku untuk <b>proyek baru</b>. Proyek yang sudah berjalan memakai salinan DNA saat proyek dibuat.</p>
+    <p class="kecil">Kata sandi dashboard: <button class="sekunder kecil" data-aksi="keluarGerbang">Kunci lagi perangkat ini</button> · ganti kata sandi lewat <a href="alat/ganti-sandi.html" target="_blank">alat/ganti-sandi.html</a></p>
     <div class="panel form"><label>Nama pena<input id="dna-pen" value="${h(d.pen_name)}"></label><label>Handle media sosial<input id="dna-handle" value="${h(d.handle)}"></label>
     <label>Tautan toko<input id="dna-toko" value="${h(d.tautan_toko)}"></label><label>Bio (halaman "Tentang")<textarea id="dna-bio" rows="3">${h(d.bio)}</textarea></label>
     <label>Aturan gaya suara (satu per baris)<textarea id="dna-gaya" rows="8">${h(d.gaya_suara.aturan.join('\n'))}</textarea></label>
@@ -563,17 +612,20 @@
         case 'ulang': { if (!confirm('Mulai ulang tahap ini dengan prompt baru? Draf lama tetap tersimpan di riwayat.')) return; NV.ulangDariAwal(p, key, 'diminta penulis'); await simpan(p); render(); break; }
         case 'kecualikan': { const r = NV.kecualikan(p, key, nilai('alasan-' + key)); if (!r.ok) return toast(r.pesan, 'galat'); await simpan(p); toast('Dikecualikan dan dicatat.', 'peringatan'); render(); break; }
         case 'bukaKunci': { if (!confirm('Buka kunci tahap ini?')) return; const r = NV.bukaKunci(p, key, 'diminta penulis'); if (!r.ok) return toast(r.pesan, 'galat'); await simpan(p); render(); break; }
-        case 'salinBab': case 'unduhBab': { const t = NV.tahap(p, key); const jd = key === 'BONUS' ? 'Epilog' : `Bab ${key}: ${p.kerangka.final.bab[key - 1].judul}`; const teks = `${jd}\n\n${EX.bersih(t.final.naskah)}\n`; if (a === 'salinBab') { if (await salinTeks(teks)) toast('Teks bab disalin.', 'ok'); } else unduhTeks(teks, `${EX.namaBerkas(jd)}.txt`); break; }
+        case 'salinBab': case 'unduhBab': { const t = NV.tahap(p, key); const jd = key === 'BONUS' ? EX.label(p).epilog : `${EX.label(p).bab} ${key}: ${NV.judulBab(p, key)}`; const teks = `${jd}\n\n${EX.bersih(t.final.naskah)}\n`; if (a === 'salinBab') { if (await salinTeks(teks)) toast('Teks bab disalin.', 'ok'); } else unduhTeks(teks, `${EX.namaBerkas(jd)}.txt`); break; }
         case 'tambahCatatan': { const t = nilai('cat-teks').trim(); if (!t) return; p.catatan.push({ waktu: new Date().toISOString(), teks: t, jenis: nilai('cat-jenis') }); await simpan(p); render(); break; }
         case 'tambahCatatanGlobal': { const t = nilai('cg-teks').trim(); if (!t) return; S.catatanGlobal.push({ waktu: new Date().toISOString(), teks: t, jenis: nilai('cg-jenis') }); await Store.simpan('catatan_global', S.catatanGlobal); render(); break; }
         case 'unduhCatatan': { const md = ['# Catatan Perbaikan Novela Studio', `Diunduh ${new Date().toLocaleString('id-ID')}`, '', ...S.catatanGlobal.map((c) => `- [Umum · ${c.jenis}] ${c.teks}`), ...S.proyek.flatMap((p2) => p2.catatan.map((c) => `- [${p2.konsep.final ? p2.konsep.final.judul : p2.setelan.judul_kerja} · ${c.jenis || ''}] ${c.teks}`))].join('\n'); unduhTeks(md, 'catatan-perbaikan.md', 'text/markdown'); break; }
         case 'eksporProyek': unduhTeks(JSON.stringify(p, null, 1), `proyek-${EX.namaBerkas(p.konsep.final ? p.konsep.final.judul : p.setelan.judul_kerja)}.json`, 'application/json'); break;
         case 'hapusProyek': { if (prompt('Ketik HAPUS untuk menghapus proyek ini secara permanen.') !== 'HAPUS') return; await Store.hapusProyek(p.id); S.proyek = S.proyek.filter((x) => x.id !== p.id); S.aktif = null; render(); break; }
-        case 'cadangkan': { const data = { jenis: 'cadangan_novela_studio', versi: PAKET.KONFIG.versi_aplikasi, waktu: new Date().toISOString(), proyek: S.proyek, genre_kustom: S.genreKustom, dna_kustom: S.dnaKustom, catatan_global: S.catatanGlobal }; unduhTeks(JSON.stringify(data), `cadangan-novela-${new Date().toISOString().slice(0, 10)}.json`, 'application/json'); break; }
+        case 'cadangkan': { const data = { jenis: 'cadangan_novela_studio', versi: PAKET.KONFIG.versi_aplikasi, waktu: new Date().toISOString(), proyek: S.proyek, genre_kustom: S.genreKustom, dna_kustom: S.dnaKustom, catatan_global: S.catatanGlobal }; unduhTeks(JSON.stringify(data), `cadangan-novela-${new Date().toISOString().slice(0, 10)}.json`, 'application/json'); S.cadanganTerakhir = new Date().toISOString(); await Store.simpan('cadangan_terakhir', S.cadanganTerakhir); render(); break; }
         case 'simpanPersembahan': p.persembahan = nilai('persembahan').trim(); NV.catatLog(p, 'Kelengkapan', 'persembahan', p.persembahan ? 'diisi' : 'dikosongkan'); await simpan(p); toast('Persembahan disimpan.', 'ok'); break;
-        case 'pratinjauBelakang': { const c = await EX.sampulBelakang(p, 500, 800); document.getElementById('pratinjau-belakang').src = c.toDataURL('image/jpeg', 0.85); break; }
+        case 'pratinjauBelakang': { const c = await EX.sampulBelakang(p, 500, 800); document.getElementById('pratinjau-belakang').src = c.toDataURL('image/jpeg', 0.85); if (c.peringatan) toast(c.peringatan, 'peringatan'); break; }
         case 'unduhBelakang': await EX.unduhKanvas(await EX.sampulBelakang(p, 1600, 2560), 'sampul-belakang-1600x2560.jpg', 'image/jpeg'); break;
-        case 'unduhPromosi': { el.disabled = true; try { EX.unduhBlob(await EX.zipPromosi(p), `promosi - ${EX.namaBerkas(p.konsep.final.judul)}.zip`); NV.catatLog(p, 'Promosi', 'unduh', ''); await simpan(p); } finally { el.disabled = false; } break; }
+        case 'keluarGerbang': if (window.NV_GERBANG_KELUAR) window.NV_GERBANG_KELUAR(); break;
+        case 'unduhPosting': { el.disabled = true; try { EX.unduhBlob(await EX.zipPosting(p), `posting - ${EX.namaBerkas(NV.judulBuku(p))}.zip`); NV.catatLog(p, 'Promosi', 'unduh_posting', ''); await simpan(p); } finally { el.disabled = false; } break; }
+        case 'buatAdaptasi': { if (!confirm('Buat proyek baru: adaptasi bahasa Inggris dari novel ini? Novel ini tidak berubah.')) return; const r = NV.buatAdaptasi(p, PAKET, { bahasa: 'en' }); if (!r.proyek) return toast(r.isu.map((x) => x.pesan).join(' | '), 'galat'); await simpan(r.proyek); S.proyek.unshift(r.proyek); S.aktif = r.proyek.id; S.tab = 'glosarium'; render(); toast('Proyek adaptasi dibuat. Mulai dari Glosarium & judul.', 'ok'); break; }
+        case 'unduhPromosi': { el.disabled = true; try { EX.unduhBlob(await EX.zipPromosi(p), `promosi - ${EX.namaBerkas(NV.judulBuku(p))}.zip`); NV.catatLog(p, 'Promosi', 'unduh', ''); await simpan(p); } finally { el.disabled = false; } break; }
         case 'pratinjauPromosi': { const g = await EX.gambarPromosi(p); document.getElementById('galeri-promosi').innerHTML = g.map((x) => `<figure><img src="${x.kanvas.toDataURL('image/jpeg', 0.7)}" alt=""><figcaption>${h(x.nama)}</figcaption></figure>`).join(''); break; }
         case 'salinSampul': if (await salinTeks(nilai('prompt-sampul'))) toast('Prompt ilustrasi disalin. Tempel di chat Gemini yang baru.', 'ok'); break;
         case 'acakSampul': p.sampul.konsep = NV.acakKonsepSampul(p); await simpan(p); render(); perbaruiSampul(p); break;
@@ -634,6 +686,9 @@
       if (el.dataset.aksi === 'perdana') { p.edisi_perdana = el.checked; await simpan(p); render(); return; }
       if (el.dataset.aksi === 'terbit') { p.rilis.terbit[el.dataset.n] = el.checked; NV.catatLog(p, `Bab ${el.dataset.n}`, el.checked ? 'terbit' : 'batal_terbit', ''); await simpan(p); return; }
       if (el.id === 'np-hubungan') { const a = document.getElementById('np-acuan'); if (a) { a.disabled = el.value === 'baru'; if (el.value === 'baru') a.value = ''; } }
+      if (el.id === 'np-lokasi') { const n = document.getElementById('np-negara'); if (n) n.disabled = el.value !== 'luar_negeri'; }
+      if (el.id === 'np-genre') { const g2 = document.getElementById('np-genre2'); if (g2) g2.innerHTML = opsiGenre2(el.value, g2.value); }
+      if (el.dataset.ajak && p) { p.rilis = p.rilis || {}; p.rilis.cara_ajakan = nilai('aj-cara') || 'bio'; p.rilis.tautan_ajakan = nilai('aj-tautan'); p.rilis.url_karyakarsa = nilai('aj-kk').trim(); p.rilis.url_kustom = nilai('aj-kustom').trim(); await simpan(p); render(); return; }
       if (el.id === 'np-genre') { const g = PAKET.GENRE[el.value]; const pov = document.getElementById('np-pov'); if (g && pov) { [...pov.options].forEach((o) => (o.disabled = o.value !== 'otomatis' && !g.pov_diizinkan.includes(o.value))); if (pov.selectedOptions[0] && pov.selectedOptions[0].disabled) pov.value = 'otomatis'; } }
     } catch (err) { console.error(err); toast('Terjadi galat: ' + err.message, 'galat'); }
   }
@@ -654,9 +709,15 @@
   }
 
   const opsiPlatform = (p) => { const n = (id, d) => { const v = nilai(id); return v === '' ? d : Math.max(0, Math.round(+v)); }; return { gratis: n('pl-gratis', (p.rilis && Number.isInteger(p.rilis.gratis)) ? p.rilis.gratis : 3), harga_bab: n('pl-bab', 40), harga_paket: n('pl-paket', 199) }; };
+  // Karya lain byLia (bahasa sama, bukan sumber/adaptasi novel ini): judul, tagline, sampul final
+  function karyaLain(p) {
+    const kait = new Set([p.id, p.sumber && p.sumber.id].filter(Boolean));
+    return S.proyek.filter((x) => !kait.has(x.id) && !(x.sumber && x.sumber.id === p.id) && x.blurb && x.blurb.final && x.konsep.final && x.snap.bahasa.id === p.snap.bahasa.id)
+      .map((x) => ({ judul: (x.sampul && x.sampul.teks && x.sampul.teks.judul ? x.sampul.teks.judul.replace(/\s*\n\s*/g, ' ') : '') || NV.judulBuku(x), tagline: NV.gantiNovela(x.blurb.final.tagline || ''), sampul: (x.sampul && x.sampul.gambar_final) || '' }));
+  }
   async function ekspor(p, f, el) {
-    const jd = EX.namaBerkas(p.konsep.final.judul);
-    const lain = S.proyek.filter((x) => x.id !== p.id && x.blurb && x.blurb.final && x.konsep.final).map((x) => x.konsep.final.judul);
+    const jd = EX.namaBerkas(NV.judulBuku(p));
+    const lain = karyaLain(p);
     const opsi = { bonus: cek('ex-bonus'), pernyataan_ai: cek('ex-ai'), sampul_belakang: cek('ex-belakang-pdf'), sampul_belakang_epub: cek('ex-belakang-epub'), tahun: +nilai('ex-tahun') || new Date().getFullYear(), karya_lain: lain, tautan_lengkap: nilai('ex-tautan') };
     el.disabled = true; const label = el.textContent; el.textContent = 'Menyiapkan…';
     try {
@@ -672,12 +733,13 @@
         zip.file('sampul-belakang-1600x2560.jpg', await EX.kanvasKeBlob(await EX.sampulBelakang(p, 1600, 2560), 'image/jpeg', 0.92));
         const akhirSampel = p.bab[1] && p.bab[1].status === 'terkunci' ? 2 : 1; zip.file(`${jd} - sampel.pdf`, await EX.pdf(p, Object.assign({}, opsi, { rentang: [1, akhirSampel] })));
         if (p.promosi && p.promosi.status === 'terkunci') zip.file('promosi.zip', await EX.zipPromosi(p));
+        { const bel = await EX.sampulBelakang(p, 1600, 2560); if (bel.peringatan) toast(bel.peringatan, 'peringatan'); }
         zip.file('unggah-platform.zip', await EX.zipPlatform(p, opsiPlatform(p)));
         zip.file('sampul-1600x2560.jpg', await EX.sampulBlob(p, 1600, 2560)); zip.file('sampul-kotak-1600.jpg', await EX.kanvasKeBlob(await EX.gambarSampul(p, 1600, 1600), 'image/jpeg', 0.92));
         zip.file('mockup-ponsel.png', await EX.kanvasKeBlob(await EX.mockup(p, 1600), 'image/png'));
-        zip.file('blurb-dan-metadata.txt', `JUDUL: ${p.konsep.final.judul}\nPENULIS: ${p.snap.dna.pen_name}\nTAGLINE: ${b.tagline}\n\nBLURB PENDEK:\n${b.blurb_pendek}\n\nBLURB PANJANG:\n${b.blurb_panjang}\n\nSINOPSIS (untuk platform):\n${b.sinopsis}\n\nKATA KUNCI: ${b.kata_kunci.join(', ')}\n\nGENRE: ${NV.genreEfektif(p).label}\n`);
+        zip.file('blurb-dan-metadata.txt', `JUDUL: ${NV.judulBuku(p)}\nPENULIS: ${p.snap.dna.pen_name}\nTAGLINE: ${b.tagline}\n\nBLURB PENDEK:\n${b.blurb_pendek}\n\nBLURB PANJANG:\n${b.blurb_panjang}\n\nSINOPSIS (untuk platform):\n${b.sinopsis}\n\nKATA KUNCI: ${b.kata_kunci.join(', ')}\n\nGENRE: ${NV.genreEfektif(p).label}\n`);
         zip.file('pernyataan-ai.txt', NV.pernyataanAI(p, 'rinci'));
-        zip.file('metadata.json', JSON.stringify({ judul: p.konsep.final.judul, penulis: p.snap.dna.pen_name, genre: NV.genreEfektif(p).label, bab: p.setelan.target_bab, kata: p.bab.reduce((s, x) => s + (x && x.final ? NV.jumlahKata(x.final.naskah) : 0), 0), kata_kunci: b.kata_kunci, versi: p.snap }, null, 1));
+        zip.file('metadata.json', JSON.stringify({ judul: NV.judulBuku(p), bahasa: p.snap.bahasa.id, penulis: p.snap.dna.pen_name, genre: NV.genreEfektif(p).label, bab: p.setelan.target_bab, kata: p.bab.reduce((s, x) => s + (x && x.final ? NV.jumlahKata(x.final.naskah) : 0), 0), kata_kunci: b.kata_kunci, versi: p.snap }, null, 1));
         EX.unduhBlob(await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' }), `${jd} - paket lengkap.zip`);
       }
       NV.catatLog(p, 'Ekspor', 'ekspor', f); await simpan(p);
@@ -691,14 +753,15 @@
       tingkat_dramatisasi: +nilai('np-drama'), pov: nilai('np-pov'), target_bab: +nilai('np-bab'), kata_per_bab: +nilai('np-kata'), bahasa: nilai('np-bahasa'),
       latar: nilai('np-latar').trim(), pembaca_sasaran: nilai('np-sasaran').trim(), pembanding: [nilai('np-banding1'), nilai('np-banding2'), nilai('np-banding3')].map((x) => x.trim()).filter(Boolean),
       catatan_tren: nilai('np-tren').trim(), arahan: nilai('np-arahan').trim(),
-      hubungan: { mode: nilai('np-hubungan') || 'baru', acuan_id: nilai('np-acuan') }, benih: bacaBenih(), peran_uang: nilai('np-uang') || 'lapisan', arah_rasa: nilai('np-arah').trim()
+      hubungan: { mode: nilai('np-hubungan') || 'baru', acuan_id: nilai('np-acuan') }, benih: bacaBenih(), peran_uang: nilai('np-uang') || 'lapisan', arah_rasa: nilai('np-arah').trim(),
+      lokasi: { jenis: nilai('np-lokasi') || 'indonesia', negara: nilai('np-lokasi') === 'luar_negeri' ? nilai('np-negara') : '' }
     };
     if (![setelan.genre_utama, setelan.genre_sekunder].includes('romance_realistis')) setelan.benih.dinamika = '';
     if (setelan.hubungan.mode === 'baru') setelan.hubungan.acuan_id = '';
     if (!NV.adaMisteri(setelan.genre_utama, setelan.genre_sekunder)) setelan.benih.jenis_teka_teki = '';
     if (S.risetTerapan) setelan.riset = S.risetTerapan;
     const pa = setelan.hubungan.acuan_id ? S.proyek.find((x) => x.id === setelan.hubungan.acuan_id) : null;
-    const konteks = { arsip: arsipSekarang(null), acuan: pa ? NV.snapAcuan(pa, PAKET.KATALOG, S.arsipManual[pa.id]) : null };
+    const konteks = { arsip: arsipSekarang(null), acuan: pa ? NV.snapAcuan(pa, PAKET.KATALOG, S.arsipManual[pa.id]) : null, pelajaran: NV.pelajaranDari(S.proyek.filter((x) => !NV.adaptasi(x))) };
     const r = NV.buatProyek(setelan, PAKET, konteks);
     if (!r.proyek) { toast('Periksa isian: ' + r.isu.map((x) => x.pesan).join(' | '), 'galat'); return; }
     r.proyek.edisi_perdana = cek('np-perdana');
@@ -719,5 +782,5 @@
     S.proyek = (await Store.semuaProyek()).sort((a, b) => (b.diubah || '').localeCompare(a.diubah || '')); toast('Pemulihan selesai.', 'ok'); render();
   }
 
-  window.addEventListener('DOMContentLoaded', init);
+  window.addEventListener('DOMContentLoaded', async () => { if (window.NV_GERBANG) await window.NV_GERBANG; init(); });
 })();

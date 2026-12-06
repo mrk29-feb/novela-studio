@@ -16,6 +16,17 @@ try:
         pg.on('pageerror', lambda e: galat.append(str(e)))
         pg.on('console', lambda m: galat.append('console: ' + m.text) if m.type == 'error' and 'fonts.g' not in m.text and 'ERR_' not in m.text else None)
         pg.route('**/fonts.googleapis.com/**', lambda r: r.abort()); pg.route('**/fonts.gstatic.com/**', lambda r: r.abort())
+        # GERBANG KATA SANDI: uji dengan hash sandi uji, lalu ingat di perangkat
+        import hashlib, re as _re
+        kunci_js = open(os.path.join(ROOT, 'js', 'kunci.js')).read(); garam = 'ab' * 16
+        hash_uji = hashlib.pbkdf2_hmac('sha256', b'sandi-uji-123', bytes.fromhex(garam), 210000).hex()
+        kunci_uji = _re.sub(r"const GARAM = '[0-9a-f]+'", f"const GARAM = '{garam}'", kunci_js); kunci_uji = _re.sub(r"const HASH = '[0-9a-f]+'", f"const HASH = '{hash_uji}'", kunci_uji)
+        pg.route('**/js/kunci.js', lambda r: r.fulfill(status=200, content_type='application/javascript', body=kunci_uji))
+        pg.goto('http://localhost:8765/index.html', wait_until='domcontentloaded'); pg.wait_for_selector('#gerbang-sandi')
+        pg.fill('#gerbang-sandi', 'salah-sekali'); pg.click('#gerbang button[type=submit]'); pg.wait_for_function("document.getElementById('gerbang-salah').textContent.length > 0")
+        pg.fill('#gerbang-sandi', 'sandi-uji-123'); pg.click('#gerbang button[type=submit]'); pg.wait_for_selector('#np-judul')
+        pg.reload(wait_until='domcontentloaded'); pg.wait_for_selector('#np-judul', timeout=15000)  # diingat di perangkat
+        assert not pg.query_selector('#gerbang'), 'gerbang harus terlewati setelah diingat'
         pg.goto('http://localhost:8765/index.html', wait_until='domcontentloaded'); pg.wait_for_selector('#np-judul')
         s = FX['setelan']
         pg.fill('#np-judul', 'Uji Asap'); pg.select_option('#np-genre', s['genre_utama']); pg.select_option('#np-drama', str(s['tingkat_dramatisasi']))
@@ -136,6 +147,45 @@ try:
             pg.screenshot(path=OUT + '/08-semesta.png', full_page=True)
             r2 = pg.evaluate('''async () => { const all = await NVStore.semuaProyek(); const p = all.find(x => x.konsep.final && x.konsep.final.judul.includes('Kotabaru')); const b = await NVEkspor.pdf(p, {bonus:true, pernyataan_ai:true, sampul_belakang:true}); const buf = new Uint8Array(await b.arrayBuffer()); let s=''; for (let i=0;i<buf.length;i++) s+=String.fromCharCode(buf[i]); return btoa(s); }''')
             open(OUT + '/kotabaru.pdf', 'wb').write(base64.b64decode(r2)); print('PDF proyek nyata ditulis')
+        # v1.5: novel kedua nyata (pemisah, karya lain, posting, sampul A5, mockup, adaptasi)
+        nyata2 = '/mnt/user-data/uploads/99b9574f-proyek-Alamat_yang_Salah_di_Blok_C__1_.json'
+        if os.path.exists(nyata2) and os.path.exists(nyata):
+            pg.evaluate('async (j) => { await NVStore.simpanProyek(JSON.parse(j)); }', open(nyata2).read())
+            pg.reload(); pg.wait_for_selector('#np-judul')
+            hasil = pg.evaluate('''async () => {
+              const all = await NVStore.semuaProyek(); const p = all.find(x => x.konsep.final && x.konsep.final.judul.includes('Blok C')); const k1 = all.find(x => x.konsep.final && x.konsep.final.judul.includes('Kotabaru'));
+              const b64 = async (bl) => { const buf = new Uint8Array(await bl.arrayBuffer()); let s=''; for (let i=0;i<buf.length;i+=0x8000) s+=String.fromCharCode.apply(null, buf.subarray(i,i+0x8000)); return btoa(s); };
+              const lain = [{ judul: k1.konsep.final.judul, tagline: k1.blurb.final.tagline, sampul: k1.sampul.gambar_final || '' }];
+              const B = NVEkspor.susunBuku(p, { karya_lain: lain }); const satuParagraf = B.bagian.every(bg => NVEkspor.paragrafDari(bg.isi).every(x => !/\* \* \*/.test(x) || NVEkspor.adalahPemisah(x)));
+              const bel = await NVEkspor.sampulBelakang(p, 1240, 1754); const mock = await NVEkspor.mockup(p, 1200);
+              const pdf = await NVEkspor.pdf(p, { bonus: true, pernyataan_ai: true, sampul_belakang: true, karya_lain: lain });
+              const epub = await NVEkspor.epub(p, { bonus: true, karya_lain: lain });
+              p.rilis = Object.assign({}, p.rilis || {}, { tautan_ajakan: '', cara_ajakan: 'bio' });
+              const posting = await NVEkspor.zipPosting(p);
+              return { satuParagraf, peringatanBelakang: bel.peringatan || '', belakang: bel.toDataURL('image/jpeg', .85), mockup: mock.toDataURL('image/jpeg', .85), pdf: await b64(pdf), epub: await b64(epub), posting: await b64(posting), subteks: NVEkspor.subteksAjakan(p), karyaIsi: B.belakang.find(x => x.id === 'karya').penutup };
+            }''')
+            assert hasil['satuParagraf'], 'pemisah adegan harus berdiri sendiri di novel 2'
+            assert 'Instagram @littlefindsbylia' in hasil['karyaIsi'] and 'Tersedia' not in hasil['karyaIsi']
+            assert hasil['subteks'] == 'Link di bio @littlefindsbylia', hasil['subteks']
+            for nm in ('belakang', 'mockup'): open(OUT + f'/blokc-{nm}.jpg', 'wb').write(base64.b64decode(hasil[nm].split(',')[1]))
+            open(OUT + '/blokc.pdf', 'wb').write(base64.b64decode(hasil['pdf'])); open(OUT + '/blokc.epub', 'wb').write(base64.b64decode(hasil['epub']))
+            zp = zipfile.ZipFile(io.BytesIO(base64.b64decode(hasil['posting']))); nama = zp.namelist()
+            assert any(n.startswith('posting/01-rilis-bab-1-3/') and n.endswith('caption.txt') for n in nama), nama[:10]
+            assert any('-tamat/' in n for n in nama) and 'posting/sampul-feed-1080x1350.png' in nama
+            cap4 = [n for n in nama if '-bab-04/caption.txt' in n]; assert cap4 and 'Bab 4' in zp.read(cap4[0]).decode(), cap4
+            teks_epub = ''.join(zipfile.ZipFile(io.BytesIO(base64.b64decode(hasil['epub']))).read(n).decode('utf8', 'ignore') for n in zipfile.ZipFile(io.BytesIO(base64.b64decode(hasil['epub']))).namelist() if n.endswith('.xhtml'))
+            assert 'class="karya tunggal"' in teks_epub and 'Novela' not in teks_epub.replace('Novela Studio', ''), 'EPUB: kartu karya lain & tanpa kata Novela'
+            zp.extractall(OUT + '/posting-blokc'); print('v1.5 novel 2: posting', len(nama), 'berkas; peringatan sampul belakang:', hasil['peringatanBelakang'] or '-')
+            # adaptasi bahasa Inggris lewat UI
+            pid = pg.evaluate("async () => (await NVStore.semuaProyek()).find(x => x.konsep.final && x.konsep.final.judul.includes('Blok C')).id")
+            pg.click(f'[data-aksi=buka][data-id="{pid}"]'); pg.wait_for_selector('[data-aksi=buatAdaptasi]'); pg.screenshot(path=OUT + '/09-ringkasan-mutu.png', full_page=True)
+            assert pg.locator('text=Laporan mutu').count() >= 1
+            pg.once('dialog', lambda d: d.accept()); pg.click('[data-aksi=buatAdaptasi]'); pg.wait_for_selector('#prompt-glosarium')
+            tg = pg.input_value('#prompt-glosarium'); assert '===GLOSARIUM===' in tg and 'Alamat yang Salah di Blok C' in tg
+            pg.screenshot(path=OUT + '/10-adaptasi.png', full_page=True); print('adaptasi EN: tab glosarium tampil')
+            # promosi tab: ajakan
+            pg.click(f'[data-aksi=tutup]'); pg.click(f'[data-aksi=buka][data-id="{pid}"]'); pg.click('[data-aksi=tab][data-t=promosi]'); pg.wait_for_selector('#aj-tautan')
+            pg.select_option('#aj-tautan', 'lynk'); pg.wait_for_function("document.body.innerText.includes('Teks di kartu ajakan: lynk.id/kap29')"); pg.screenshot(path=OUT + '/11-ajakan.png', full_page=True)
         # mobile
         pg.set_viewport_size({'width': 390, 'height': 844}); pg.click('[data-aksi=tab][data-t=ringkasan]'); pg.screenshot(path=OUT + '/06-mobile.png', full_page=True)
         b.close()

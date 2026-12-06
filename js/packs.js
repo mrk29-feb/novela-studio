@@ -14,14 +14,14 @@
   // DNA PENULIS — byLia
   // ------------------------------------------------------------------------
   const DNA = {
-    versi: '1.2',
+    versi: '1.3',
     pen_name: 'byLia',
     handle: '@littlefindsbylia',
     tautan_toko: 'https://lynk.id/kap29',
     bio: 'byLia menulis cerita keluarga dan kehidupan sehari-hari: tentang uang, pilihan, dan orang-orang yang tetap pulang. Ceritanya tamat sekali duduk dan aman dibaca siapa saja. Temukan juga di @littlefindsbylia.',
     pilar: [
       'Genre adalah poros cerita: romance berporos pada hubungan dua tokoh, misteri pada rahasia dan rasa penasaran, keluarga pada ikatan keluarga. Uang hadir sebagai lapisan realistis (kondisi dan keputusan finansial tokoh yang masuk akal dan ikut memberi tekanan), bukan sebagai pusat cerita, kecuali proyek menetapkan peran uang sebagai inti.',
-      'Tamat sekali duduk: novela utuh yang bisa dibaca dalam 1-2 jam, dengan akhir yang tuntas.',
+      'Tamat sekali duduk: novel pendek yang utuh dan bisa dibaca dalam 1-3 jam, dengan akhir yang tuntas.',
       'Bersih tanpa kompromi: tidak ada konten dewasa negatif, baik eksplisit maupun implisit.',
       'Gaya suara byLia: hangat, jernih, membumi; emosi ditunjukkan lewat tindakan dan detail kecil, bukan lewat kata sifat berlebihan.'
     ],
@@ -76,6 +76,8 @@
       ],
       // AMBIGU: bisa kiasan atau benda ("hujan memukul kaca", "cicilan mencekik"). Temuan = KONFIRMASI;
       // penulis menekan "Ini kiasan" untuk frasa itu (dicatat). Tetap diawasi kritikus (batas_konten = 10).
+      leksikon_en: ['sex(?:ual|ually|y)?', 'sensual(?:ly)?', 'seductive(?:ly)?', 'naked', 'nude', 'undress(?:ed|es|ing)?', 'make out', 'making out', 'made love', 'making love', 'caress(?:ed|es|ing)?', 'cuddl(?:e|ed|es|ing)', 'aroused', 'lust(?:ful)?', 'lingerie', 'condom', 'orgasm', 'erotic', 'nipples?', 'cocaine', 'heroin', 'marijuana', 'meth', 'vodka', 'whisk(?:e)?y', 'tequila', 'beer', 'got drunk', 'suicide', 'kill (?:himself|herself|myself|themselves)', 'self-harm', 'fuck(?:ing|ed|er)?', 'shit(?:ty)?', 'bitch', 'bastard', 'asshole', 'goddamn'],
+      leksikon_ambigu_en: ['kiss(?:ed|es|ing)?', 'breasts?', 'weed', 'hug(?:ged|s|ging)?', 'embrace(?:d|s)?', 'thighs?', 'drunk', 'wine', 'alcohol', 'blood(?:y)?', 'punch(?:ed|es|ing)?', 'slap(?:ped|s)?', 'stab(?:bed|s)?', 'gun', 'knife', 'damn', 'hell', 'bed together', 'moan(?:ed|s|ing)?'],
       leksikon_ambigu: [
         'menampar', 'ditampar', 'tamparan', 'memukul(?!\\s+meja)', 'dipukul', 'pukulan keras', 'menendang', 'ditendang', 'tendangan', 'mencekik', 'dicekik', 'menjambak', 'dijambak', 'ditusuk', 'tusukan', 'menyayat',
         'lebam', 'mayat', 'membuka kancing(?:nya)?', 'paha(?:nya)?(?!\\s+ayam)', 'pinggul(?:nya)?', 'mabuk', 'alkohol'
@@ -135,6 +137,47 @@
         kalimat_maks_kata: 45
       },
       kata_henti: ['dan', 'yang', 'di', 'ke', 'dari', 'itu', 'ini', 'dengan', 'untuk', 'pada', 'tidak', 'tak', 'aku', 'kamu', 'dia', 'ia', 'ada', 'akan', 'sudah', 'juga', 'saja', 'lagi', 'yang', 'sebuah', 'seperti', 'karena', 'tapi', 'tetapi', 'atau', 'kalau', 'jika', 'masih', 'bisa', 'lebih', 'satu', 'nya', 'pun', 'lalu', 'kemudian', 'sambil', 'apa', 'kan', 'ya', 'sih', 'kok']
+    },
+    en: {
+      id: 'en', versi: '1.0', nama: 'English (US)',
+      singkatan: ['OK', 'TV', 'ID', 'ATM', 'PIN', 'CEO', 'HR', 'IT', 'PDF', 'USB', 'GPS', 'ER', 'ICU', 'BBQ', 'DIY', 'ASAP', 'FAQ', 'PhD', 'MBA', 'NGO', 'SMS', 'CCTV', 'Rp', 'IDR', 'USD', 'AM', 'PM', 'TBA'],
+      instruksi: [
+        'Write in natural, idiomatic American English (US spelling: color, realize, center, apologize). Narration is clear and literary; dialogue sounds like real people.',
+        'Dialogue uses straight double quotes; punctuation goes inside the quotes ("Fine," she said.).',
+        'Keep Indonesian names, honorifics (Bu, Pak, Mas, Mbak, Kak) and culturally specific terms from the glossary; explain unfamiliar terms through context the first time, not with footnotes.',
+        'Money stays in rupiah when the story is set in Indonesia (e.g., "two million rupiah"); use numerals only inside documents or receipts.',
+        'Avoid British spellings, avoid archaic or purple prose, avoid AI-sounding phrases.',
+        'NEVER use em dashes (—) or en dashes (–). Use commas, periods, colons, or an ellipsis (...) for interrupted speech.'
+      ],
+      kata_ganti: { orang_pertama: ['i', 'me', 'my', 'mine'], narasi_orang_pertama: 'I' },
+      kapital_diizinkan: ['I', 'Mom', 'Dad', 'Mother', 'Father', 'Grandma', 'Grandpa', 'Bu', 'Pak', 'Mas', 'Mbak', 'Kak', 'Ibu', 'Bapak', 'Om', 'Tante', 'Nenek', 'Kakek', 'God', 'Allah',
+        'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December',
+        'Indonesia', 'Indonesian', 'English', 'Rp', 'WhatsApp', 'Eid', 'Ramadan', 'Christmas', 'Mr', 'Mrs', 'Ms', 'Dr', 'OK'],
+      // Ejaan: varian Inggris-Britania dan salah ketik umum → GAGAL (konsistensi US)
+      ejaan: [
+        { pola: '\\b(colour|favour|honour|humour|labour|neighbour|behaviour|flavour|harbour|rumour|savour|endeavour)(s|ed|ing|ite|ites|hood|ly)?\\b', saran: 'ejaan US tanpa "u" (color, favor, neighbor, ...)' },
+        { pola: '\\b(centre|theatre|metre|litre|fibre|calibre)(s)?\\b', saran: 'ejaan US -er (center, theater, ...)' },
+        { pola: '\\b(realis|organis|recognis|apologis|emphasis|criticis|memoris|prioritis|summaris|organis)(e|ed|es|ing|ation)\\b', saran: 'ejaan US -ize (realize, organize, ...)' },
+        { pola: '\\b(travell|cancell|labell|modell|fuell)(ed|ing|er)\\b', saran: 'ejaan US satu "l" (traveled, canceled, labeled)' },
+        { pola: '\\b(defence|offence|licence|grey|tyre|kerb|cheque|pyjamas|aluminium|jewellery|programme|mum|whilst|amongst|learnt|spelt|dreamt)\\b', saran: 'ejaan/kosakata US (defense, gray, tire, check, pajamas, mom, while, among, learned, ...)' },
+        { pola: '\\b(alot|untill|truely|wierd|recieve(?:d|s)?|seperate(?:ly|d)?|definately|occured|accomodate|tommorow|beleive(?:d|s)?|thier|arguement|noone)\\b', saran: 'salah ketik umum (a lot, until, truly, weird, receive, separate, definitely, occurred, accommodate, tomorrow, believe, their, argument, no one)' },
+        { pola: '\\b(?!(?:had|that|is|do|very|so|no|bye|ha|hey|knock)\\b)([a-z]+) \\1\\b', saran: 'kata ganda (the the)' },
+        { pola: '\\ba (?=[aeio])(?!(?:one|once|eu|ewe)[a-z]*)[a-z]+', saran: '"an" sebelum bunyi vokal (an apple, an orange)' },
+        { pola: '\\ban (?=[bcdfgjklmnpqrstvwxyz])(?!(?:honest|honor|hour|heir|herb)[a-z]*)[a-z]+', saran: '"a" sebelum bunyi konsonan (a book, a car)' },
+        { pola: "\\bits'", saran: "its/it's" }, { pola: '\\bshould of\\b|\\bcould of\\b|\\bwould of\\b', saran: 'should have / could have / would have' },
+        { pola: '\\b(irregardless|could care less)\\b', saran: 'regardless / couldn\'t care less' }
+      ],
+      ai_isme: {
+        dilarang: [
+          'delve(?:d|s)? into', 'tapestry of', 'a testament to', 'testament to (?:her|his|their|the)', 'breath (?:she|he|i) didn\'t know (?:she|he|i) (?:was|had been) holding', 'a beat passed', 'something shifted', 'in that moment', 'the weight of (?:it all|everything)',
+          'couldn\'t help but', 'a wave of (?:relief|emotion|guilt)', 'sent shivers down', 'eyes sparkling with', 'a mix of (?:emotions|relief and)', 'little did (?:she|he|they) know', 'it was as if time stood still', 'time stood still', 'heart pounding in (?:her|his) chest',
+          'navigate(?:d)? the complexities', 'intricate dance', 'symphony of', 'a sense of (?:belonging|purpose) washed', 'unspoken (?:understanding|promise)', 'to be continued', 'the end\\.?$', 'ever-evolving', 'in the grand scheme', 'stark reminder'
+        ],
+        batas: { 'sighed': 1, 'smiled softly': 1, 'a small smile': 1, 'swallowed hard': 1, 'nodded slowly': 1, 'for a moment': 2, 'suddenly': 2, 'somehow': 2, 'silence': 3, 'gaze': 2, 'murmured': 2, 'whispered': 3 }
+      },
+      pembuka_lemah: ['the morning', 'that morning', 'the sun', 'the alarm', 'it was a', 'the sky', 'the weather', 'once upon a time'],
+      statistik: { rerata_kalimat: [8, 22], simpangan_kalimat_min: 4, paragraf_narasi_maks_kata: 130, paragraf_pertama_maks_kata: 90, kalimat_maks_kata: 45 },
+      kata_henti: ['the', 'a', 'an', 'and', 'or', 'but', 'of', 'to', 'in', 'on', 'at', 'for', 'with', 'from', 'by', 'as', 'is', 'was', 'were', 'are', 'be', 'been', 'it', 'its', 'he', 'she', 'they', 'i', 'you', 'we', 'his', 'her', 'their', 'my', 'your', 'that', 'this', 'these', 'those', 'not', 'no', 'so', 'if', 'then', 'than', 'had', 'has', 'have', 'did', 'do', 'just', 'still', 'into', 'out', 'up', 'down', 'over', 'what', 'when', 'where', 'who', 'how']
     }
   };
 
@@ -187,7 +230,7 @@
       prompt_ilustrasi: 'Ilustrasi sampul novel bergaya lukisan digital lembut semi-realistis, cahaya hangat sore hari, suasana rumah keluarga Indonesia sederhana, fokus pada satu benda simbolik yang mewakili konflik cerita, komposisi vertikal dengan ruang kosong di sepertiga atas untuk judul.'
     },
     blurb_rumus: 'Kalimat 1: situasi protagonis dan beban uangnya. Kalimat 2: pemicu. Kalimat 3: taruhan (apa yang bisa hilang). Kalimat 4: pertanyaan yang menggantung.',
-    kata_kunci: ['drama keluarga', 'novel keluarga', 'cerita rumah tangga', 'novela', 'cerita inspiratif', 'novel bersih']
+    kata_kunci: ['drama keluarga', 'novel keluarga', 'cerita rumah tangga', 'cerita inspiratif', 'novel bersih']
   };
 
   GENRE.romance_realistis = {
@@ -230,7 +273,7 @@
       prompt_ilustrasi: 'Ilustrasi sampul novel romance bergaya flat modern dengan warna pastel, dua sosok dewasa berpakaian sopan terlihat dari kejauhan atau dari belakang tanpa wajah jelas dan tanpa bersentuhan, atau dua benda berpasangan (dua cangkir, dua payung), suasana kota Indonesia, komposisi vertikal dengan ruang kosong di sepertiga atas untuk judul.'
     },
     blurb_rumus: 'Kalimat 1: tokoh A dan bebannya. Kalimat 2: tokoh B dan pertemuan. Kalimat 3: apa yang menghalangi mereka (rahasia/keluarga/nilai/keadaan). Kalimat 4: pertanyaan yang menggantung.',
-    kata_kunci: ['romance', 'novel romantis bersih', 'kisah cinta', 'novela', 'romance realistis', 'clean romance']
+    kata_kunci: ['romance', 'novel romantis bersih', 'kisah cinta', 'romance realistis', 'clean romance']
   };
 
   GENRE.misteri_ringan = {
@@ -273,7 +316,7 @@
       prompt_ilustrasi: 'Ilustrasi sampul novel misteri bergaya grafis modern berkontras tinggi, satu benda petunjuk (amplop, kunci, buku tabungan, stempel) dengan bayangan dramatis, palet gelap dengan satu warna aksen kuning, tanpa darah dan tanpa senjata, komposisi vertikal dengan ruang kosong di sepertiga atas untuk judul.'
     },
     blurb_rumus: 'Kalimat 1: kejanggalan. Kalimat 2: kenapa protagonis harus terlibat. Kalimat 3: apa yang dipertaruhkan. Kalimat 4: pertanyaan teka-teki.',
-    kata_kunci: ['misteri', 'novel misteri ringan', 'cozy mystery', 'teka-teki', 'novela', 'novel bersih']
+    kata_kunci: ['misteri', 'novel misteri ringan', 'cozy mystery', 'teka-teki', 'novel bersih']
   };
 
   GENRE.religi_islami = {
@@ -321,7 +364,7 @@
       prompt_ilustrasi: 'Ilustrasi sampul novel religi bergaya lukisan digital lembut, suasana teduh saat fajar atau senja, siluet masjid kecil atau rumah sederhana Indonesia, satu benda simbolik (sajadah terlipat, kotak amal, buku tabungan, lampu teplok), tanpa wajah close-up, tanpa huruf Arab, komposisi vertikal dengan ruang kosong di sepertiga atas untuk judul.'
     },
     blurb_rumus: 'Kalimat 1: tokoh dan ujian imannya yang berkaitan dengan uang/keluarga. Kalimat 2: pemicu. Kalimat 3: pilihan sulit dan harganya. Kalimat 4: pertanyaan yang menggantung.',
-    kata_kunci: ['novel religi', 'novel islami', 'kisah hijrah', 'novela', 'cerita inspiratif', 'novel bersih']
+    kata_kunci: ['novel religi', 'novel islami', 'kisah hijrah', 'cerita inspiratif', 'novel bersih']
   };
 
   GENRE.horor_ringan = {
@@ -362,7 +405,7 @@
       prompt_ilustrasi: 'Ilustrasi sampul novel horor ringan bergaya lukisan digital atmosferik, rumah tua Indonesia atau lorong kos di malam hari, satu sumber cahaya hangat, kabut tipis, satu benda simbolik (kebaya tergantung, kotak kayu, lampu minyak), tanpa darah, tanpa wajah menyeramkan close-up, tanpa makhluk grafis, komposisi vertikal dengan ruang kosong di sepertiga atas untuk judul.'
     },
     blurb_rumus: 'Kalimat 1: tokoh dan alasan uang yang membuatnya tinggal. Kalimat 2: tanda pertama. Kalimat 3: apa yang dipertaruhkan. Kalimat 4: pertanyaan yang membuat merinding.',
-    kata_kunci: ['horor', 'novel horor ringan', 'cerita seram', 'misteri rumah tua', 'novela', 'horor tanpa gore']
+    kata_kunci: ['horor', 'novel horor ringan', 'cerita seram', 'misteri rumah tua', 'horor tanpa gore']
   };
 
   GENRE.slice_of_life = {
@@ -403,9 +446,241 @@
       prompt_ilustrasi: 'Ilustrasi sampul novel slice of life bergaya cat air hangat, suasana sehari-hari Indonesia (warung kecil, teras rumah, jendela kamar kos) saat pagi atau senja, satu atau dua sosok kecil dari kejauhan tanpa wajah jelas, satu benda simbolik (mangkuk mi, buku catatan, sepeda tua), komposisi vertikal dengan ruang kosong di sepertiga atas untuk judul.'
     },
     blurb_rumus: 'Kalimat 1: tokoh dan rutinitas/lukanya. Kalimat 2: gangguan kecil. Kalimat 3: apa yang perlahan berubah. Kalimat 4: kalimat penutup yang hangat dan menggantung.',
-    kata_kunci: ['slice of life', 'healing fiction', 'novel inspiratif', 'novela', 'cerita hangat', 'novel bersih']
+    kata_kunci: ['slice of life', 'healing fiction', 'novel inspiratif', 'cerita hangat', 'novel bersih']
   };
 
+
+
+  // ------------------------------------------------------------------------
+  // GENRE TAMBAHAN (v1.5)
+  // ------------------------------------------------------------------------
+  GENRE.komedi_romantis = {
+    id: 'komedi_romantis', versi: '1.0', nama: 'Komedi Romantis',
+    deskripsi: 'Kisah cinta yang lucu dan hangat: salah paham yang logis, situasi kocak sehari-hari, dan dialog cerdas. Poros cerita tetap hubungan dua tokoh; humor muncul dari karakter dan situasi, bukan lelucon murahan. Tanpa sentuhan selain bergandengan tangan.',
+    beat: [
+      { id: 'pertemuan_kacau', label: 'Pertemuan yang kacau', posisi: [0.0, 0.15], keterangan: 'Dua tokoh bertemu dalam situasi lucu atau memalukan yang meninggalkan kesan.' },
+      { id: 'terpaksa_bersama', label: 'Terpaksa bersama', posisi: [0.08, 0.3], keterangan: 'Alasan logis membuat keduanya harus sering bertemu atau bekerja sama.' },
+      { id: 'kekacauan_manis', label: 'Kekacauan yang manis', posisi: [0.25, 0.5], keterangan: 'Rangkaian situasi kocak yang diam-diam mendekatkan mereka.' },
+      { id: 'momen_jujur', label: 'Momen jujur', posisi: [0.45, 0.6], keterangan: 'Di balik candaan, salah satu memperlihatkan sisi rapuhnya.' },
+      { id: 'salah_paham_besar', label: 'Salah paham besar (logis)', posisi: [0.6, 0.8], keterangan: 'Kesalahpahaman yang masuk akal membuat mereka menjauh.' },
+      { id: 'gestur_besar', label: 'Gestur besar yang bersih', posisi: [0.78, 0.92], keterangan: 'Salah satu berani jujur dengan cara yang khas dan menggelikan.' },
+      { id: 'akhir_bahagia', label: 'Akhir yang membuat tersenyum', posisi: [0.88, 1.0], keterangan: 'Hubungan resmi atau jelas; ditutup dengan humor kecil.' }
+    ],
+    palet_emosi: ['geli', 'canggung', 'debar', 'kesal', 'malu', 'hangat', 'cemburu', 'lega', 'harap'],
+    trope: [
+      { id: 'musuh_jadi_cinta', label: 'Saling tidak suka menjadi cinta' }, { id: 'pura_pura_pacaran', label: 'Pura-pura pacaran (bersih)' },
+      { id: 'salah_kirim_pesan', label: 'Salah kirim pesan/identitas' }, { id: 'tetangga_berisik', label: 'Tetangga yang saling merepotkan' },
+      { id: 'taruhan_teman', label: 'Taruhan atau tantangan antar teman' }, { id: 'satu_atap_kerja', label: 'Terpaksa satu proyek/tim' },
+      { id: 'dijodohkan_keluarga', label: 'Dijodohkan keluarga (tanpa paksaan kejam)' }, { id: 'rekan_kerja', label: 'Rekan kerja' }
+    ],
+    trope_terlarang: ['humor yang merendahkan fisik, suku, atau agama', 'lelucon bernada seksual', 'prank yang mempermalukan secara kejam', 'cinta segitiga yang melibatkan perselingkuhan'],
+    tempo: { kata_per_bab: [1700, 2400], adegan_per_bab: [2, 4] },
+    pov_bawaan: 'orang_pertama', pov_diizinkan: ['orang_pertama', 'orang_ketiga_terbatas'],
+    rasio_dialog: [0.35, 0.65],
+    indra: ['benda yang jadi bahan lelucon berulang', 'pesan singkat dan stiker di ponsel', 'makanan dan minuman favorit', 'kebiasaan kecil yang menyebalkan sekaligus manis'],
+    klise_genre: { dilarang: ['pipinya merona merah', 'kupu-kupu di perut(?:nya)?', 'pria tampan itu', 'gadis cantik itu'], batas: { 'tertawa': 4, 'terkekeh': 2, 'tersipu': 1 } },
+    cliffhanger: [
+      { id: 'situasi_konyol', label: 'Situasi konyol yang belum selesai' }, { id: 'pesan_masuk', label: 'Pesan yang baru masuk' },
+      { id: 'salah_paham_baru', label: 'Salah paham baru' }, { id: 'pengakuan_setengah', label: 'Pengakuan yang terpotong' }
+    ],
+    kritikus_tambahan: [{ id: 'humor', label: 'Humor terasa alami dari karakter dan situasi, tidak dipaksakan', min: 7 }, { id: 'chemistry', label: 'Chemistry tokoh terasa tanpa sentuhan fisik', min: 7 }],
+    sampul: { gaya: 'ilustrasi ceria', palet: ['#FFF4E8', '#F28C38', '#2E3A59', '#F7C548'], font_judul: 'Abril Fatface', font_sub: 'Lora', prompt_ilustrasi: 'Ilustrasi sampul novel komedi romantis yang ceria, hangat, dan bersih, dengan dua sosok dewasa berpakaian sopan dalam situasi sehari-hari yang lucu, warna cerah, tanpa teks dan tanpa sentuhan fisik.' },
+    blurb_rumus: 'Kalimat 1: tokoh A dan situasi lucunya. Kalimat 2: tokoh B dan pertemuan yang kacau. Kalimat 3: alasan mereka terpaksa bersama. Kalimat 4: pertanyaan yang menggoda.',
+    kata_kunci: ['komedi romantis', 'romcom', 'novel lucu', 'romance bersih', 'kisah cinta']
+  };
+
+  GENRE.fantasi_ringan = {
+    id: 'fantasi_ringan', versi: '1.0', nama: 'Fantasi Ringan / Realisme Magis',
+    deskripsi: 'Dunia sehari-hari yang disentuh satu unsur ajaib yang hangat (benda ajaib, kemampuan kecil, tempat yang muncul di waktu tertentu), atau dunia fiksi yang lembut. Aturan sihir jelas dan konsisten. Bukan horor, tanpa makhluk menyeramkan, tanpa ritual gelap.',
+    beat: [
+      { id: 'dunia_biasa', label: 'Dunia biasa', posisi: [0.0, 0.15], keterangan: 'Tokoh, hidupnya, dan kekosongan yang ia rasakan.' },
+      { id: 'keajaiban_muncul', label: 'Keajaiban muncul', posisi: [0.08, 0.25], keterangan: 'Unsur ajaib pertama kali hadir beserta aturannya.' },
+      { id: 'menjelajah', label: 'Menjelajah aturan', posisi: [0.2, 0.45], keterangan: 'Tokoh belajar memakai keajaiban; ada manfaat dan harga.' },
+      { id: 'harga_keajaiban', label: 'Harga keajaiban', posisi: [0.45, 0.62], keterangan: 'Keajaiban ternyata menuntut sesuatu yang penting.' },
+      { id: 'krisis', label: 'Krisis', posisi: [0.6, 0.82], keterangan: 'Pilihan sulit antara keajaiban dan hidup nyata.' },
+      { id: 'pilihan_akhir', label: 'Pilihan akhir', posisi: [0.78, 0.93], keterangan: 'Tokoh memilih berdasarkan nilai, bukan kekuatan.' },
+      { id: 'dunia_baru', label: 'Dunia yang berubah', posisi: [0.88, 1.0], keterangan: 'Akhir hangat; aturan sihir tidak dilanggar.' }
+    ],
+    palet_emosi: ['takjub', 'penasaran', 'hangat', 'rindu', 'cemas', 'haru', 'harap', 'lega', 'sepi'],
+    trope: [
+      { id: 'benda_ajaib', label: 'Benda ajaib dengan aturan sederhana' }, { id: 'toko_misterius', label: 'Toko/tempat yang muncul di waktu tertentu' },
+      { id: 'surat_dari_masa_lain', label: 'Surat atau pesan dari masa lain' }, { id: 'kemampuan_kecil', label: 'Kemampuan kecil yang tak biasa' },
+      { id: 'folklor_hangat', label: 'Cerita rakyat yang hangat' }, { id: 'dunia_tersembunyi', label: 'Dunia tersembunyi di balik keseharian' },
+      { id: 'pertukaran_hari', label: 'Hari yang berulang atau tertukar' }, { id: 'penjaga_rahasia', label: 'Penjaga rahasia keajaiban' }
+    ],
+    trope_terlarang: ['makhluk menyeramkan atau jahat', 'ritual gelap, santet, atau pesugihan', 'sihir menyelesaikan semua masalah tanpa harga', 'aturan sihir berubah seenaknya', 'perang dan pertarungan berdarah'],
+    pola_terlarang: [{ pola: '\\b(?:santet|pesugihan|tumbal|pelet)\\b', pesan: 'Ada unsur ilmu hitam (santet/pesugihan/tumbal/pelet). Fantasi byLia harus lembut, bukan gelap.' }],
+    tempo: { kata_per_bab: [1700, 2400], adegan_per_bab: [2, 4] },
+    pov_bawaan: 'orang_ketiga_terbatas', pov_diizinkan: ['orang_ketiga_terbatas', 'orang_pertama'],
+    rasio_dialog: [0.25, 0.55],
+    indra: ['cahaya, suara, atau aroma yang menandai keajaiban', 'benda tua dengan detail khusus', 'perubahan kecil pada dunia sehari-hari', 'tanda waktu (jam, kalender, musim)'],
+    klise_genre: { dilarang: ['kekuatan yang tak terbatas', 'sang terpilih', 'takdir telah menentukan'], batas: { 'ajaib': 4, 'berkilau': 2 } },
+    cliffhanger: [
+      { id: 'aturan_baru', label: 'Aturan keajaiban yang baru terungkap' }, { id: 'keajaiban_hilang', label: 'Keajaiban yang tiba-tiba hilang' },
+      { id: 'harga_terungkap', label: 'Harga yang baru disadari' }, { id: 'pintu_terbuka', label: 'Pintu/tempat baru yang terbuka' }
+    ],
+    kritikus_tambahan: [{ id: 'konsistensi_dunia', label: 'Aturan keajaiban jelas, konsisten, dan punya harga', min: 7 }],
+    sampul: { gaya: 'ilustrasi ajaib yang lembut', palet: ['#F2F0FA', '#7B6CD9', '#1F1B3A', '#F2C14E'], font_judul: 'Cinzel', font_sub: 'Lora', prompt_ilustrasi: 'Ilustrasi sampul novel fantasi ringan yang lembut dan ajaib, dunia sehari-hari yang disentuh cahaya atau benda ajaib, suasana hangat, tanpa makhluk menyeramkan dan tanpa teks.' },
+    blurb_rumus: 'Kalimat 1: tokoh dan kekosongannya. Kalimat 2: keajaiban yang muncul. Kalimat 3: harga atau aturan yang membuatnya rumit. Kalimat 4: pertanyaan yang menggantung.',
+    kata_kunci: ['fantasi', 'realisme magis', 'novel fantasi ringan', 'cerita ajaib', 'novel bersih']
+  };
+
+  GENRE.thriller_psikologis = {
+    id: 'thriller_psikologis', versi: '1.0', nama: 'Thriller Psikologis Ringan (Suspense)',
+    deskripsi: 'Ketegangan dari rahasia, kecurigaan, dan kejar waktu. Ancaman cukup tersirat dan dirasakan; tanpa kekerasan yang digambarkan, tanpa darah, tanpa penyiksaan. Petunjuk adil, twist bisa ditebak, akhir tuntas dan aman.',
+    beat: [
+      { id: 'kejanggalan', label: 'Kejanggalan pertama', posisi: [0.0, 0.15], keterangan: 'Sesuatu yang tidak beres mengusik keseharian tokoh.' },
+      { id: 'taruhan', label: 'Taruhan jelas', posisi: [0.08, 0.25], keterangan: 'Apa yang akan hilang bila tokoh diam saja: reputasi, orang tercinta, rumah, kebenaran.' },
+      { id: 'kecurigaan', label: 'Lingkaran kecurigaan', posisi: [0.2, 0.45], keterangan: 'Beberapa orang tampak mencurigakan; tokoh mulai meragukan dirinya.' },
+      { id: 'pembalikan', label: 'Pembalikan tengah', posisi: [0.45, 0.6], keterangan: 'Fakta baru membalik dugaan.' },
+      { id: 'terdesak', label: 'Terdesak waktu', posisi: [0.6, 0.82], keterangan: 'Tenggat makin dekat; tokoh sendirian.' },
+      { id: 'konfrontasi', label: 'Konfrontasi tanpa kekerasan', posisi: [0.78, 0.92], keterangan: 'Kebenaran diungkap lewat bukti dan keberanian, bukan perkelahian.' },
+      { id: 'aman_kembali', label: 'Aman kembali', posisi: [0.88, 1.0], keterangan: 'Ancaman selesai secara logis; tokoh berubah.' }
+    ],
+    palet_emosi: ['curiga', 'cemas', 'takut', 'penasaran', 'terkejut', 'lega', 'ragu', 'tegang'],
+    trope: [
+      { id: 'pesan_ancaman', label: 'Pesan atau tanda yang mengancam (tersirat)' }, { id: 'orang_asing_dekat', label: 'Orang baru yang terlalu dekat' },
+      { id: 'identitas_dipinjam', label: 'Identitas yang dipinjam/dicuri' }, { id: 'kejar_waktu', label: 'Berpacu dengan waktu' },
+      { id: 'saksi_tunggal', label: 'Satu-satunya saksi' }, { id: 'rumah_tidak_aman', label: 'Rumah yang terasa tidak aman' },
+      { id: 'rahasia_masa_lalu', label: 'Rahasia masa lalu yang kembali' }, { id: 'dokumen_palsu', label: 'Dokumen/surat palsu' }
+    ],
+    trope_terlarang: ['pembunuhan yang digambarkan', 'penyiksaan', 'penculikan dengan kekerasan', 'senjata tajam atau api yang dipakai melukai', 'pelaku ternyata orang yang tidak pernah muncul', 'masalah selesai oleh pihak luar tiba-tiba'],
+    tempo: { kata_per_bab: [1700, 2400], adegan_per_bab: [2, 4] },
+    pov_bawaan: 'orang_pertama', pov_diizinkan: ['orang_pertama', 'orang_ketiga_terbatas'],
+    rasio_dialog: [0.25, 0.55],
+    indra: ['suara kecil yang tidak semestinya ada', 'pesan dan notifikasi', 'benda yang berpindah tempat', 'jejak waktu (jam, jadwal, rekaman)'],
+    klise_genre: { dilarang: ['bulu kuduknya berdiri', 'darah(?:nya)? membeku', 'jantungnya serasa copot'], batas: { 'merinding': 2, 'tiba-tiba': 2 } },
+    cliffhanger: [
+      { id: 'bukti_baru', label: 'Bukti baru yang mengubah dugaan' }, { id: 'pesan_masuk', label: 'Pesan masuk yang mengusik' },
+      { id: 'orang_hilang_kabar', label: 'Seseorang tak bisa dihubungi' }, { id: 'tenggat', label: 'Tenggat yang makin dekat' }
+    ],
+    kritikus_tambahan: [{ id: 'ketegangan', label: 'Ketegangan terjaga tanpa kekerasan yang digambarkan', min: 7 }, { id: 'keadilan_petunjuk', label: 'Keadilan petunjuk (fair-play)', min: 7 }],
+    sampul: { gaya: 'ilustrasi suspense yang bersih', palet: ['#EEF0F3', '#C8553D', '#1B263B', '#8D99AE'], font_judul: 'DM Serif Display', font_sub: 'Lora', prompt_ilustrasi: 'Ilustrasi sampul novel suspense yang tenang namun mengusik, ruang atau jalan yang sepi dengan satu detail janggal, kontras cahaya kuat, tanpa darah, tanpa senjata, dan tanpa teks.' },
+    blurb_rumus: 'Kalimat 1: tokoh dan kejanggalan pertama. Kalimat 2: taruhan yang dipertaruhkan. Kalimat 3: siapa yang bisa dipercaya. Kalimat 4: pertanyaan yang menegangkan.',
+    kata_kunci: ['thriller', 'suspense', 'novel menegangkan', 'misteri psikologis', 'novel bersih']
+  };
+
+  GENRE.petualangan = {
+    id: 'petualangan', versi: '1.0', nama: 'Petualangan',
+    deskripsi: 'Perjalanan dengan tujuan jelas: mencari sesuatu, mengantar seseorang, atau menyelesaikan misi pribadi. Tantangan datang dari alam, kota, waktu, dan diri sendiri. Kerja sama dan keberanian, bukan perkelahian; tanpa kekerasan yang digambarkan.',
+    beat: [
+      { id: 'panggilan', label: 'Panggilan', posisi: [0.0, 0.15], keterangan: 'Alasan kuat untuk berangkat.' },
+      { id: 'berangkat', label: 'Berangkat', posisi: [0.08, 0.25], keterangan: 'Persiapan, teman seperjalanan, dan rintangan pertama.' },
+      { id: 'rintangan', label: 'Rangkaian rintangan', posisi: [0.2, 0.5], keterangan: 'Tantangan makin berat; kerja sama diuji.' },
+      { id: 'titik_tengah', label: 'Penemuan di tengah jalan', posisi: [0.45, 0.6], keterangan: 'Fakta baru mengubah tujuan perjalanan.' },
+      { id: 'tersesat', label: 'Tersesat', posisi: [0.6, 0.8], keterangan: 'Kehilangan arah, teman, atau keyakinan.' },
+      { id: 'tantangan_akhir', label: 'Tantangan akhir', posisi: [0.78, 0.92], keterangan: 'Dihadapi dengan kecerdikan dan keberanian.' },
+      { id: 'pulang', label: 'Pulang', posisi: [0.88, 1.0], keterangan: 'Kembali sebagai orang yang berbeda.' }
+    ],
+    palet_emosi: ['takjub', 'cemas', 'semangat', 'lelah', 'harap', 'lega', 'penasaran', 'bangga', 'rindu'],
+    trope: [
+      { id: 'perjalanan_darat', label: 'Perjalanan darat/laut yang panjang' }, { id: 'peta_lama', label: 'Peta atau petunjuk lama' },
+      { id: 'teman_seperjalanan', label: 'Teman seperjalanan yang tak terduga' }, { id: 'mengantar_pulang', label: 'Mengantar seseorang pulang' },
+      { id: 'mencari_seseorang', label: 'Mencari seseorang yang lama hilang kabar' }, { id: 'tenggat_perjalanan', label: 'Perjalanan berpacu waktu' },
+      { id: 'warisan_misterius', label: 'Warisan misterius' }, { id: 'tempat_terpencil', label: 'Tempat terpencil yang indah' }
+    ],
+    trope_terlarang: ['perkelahian atau baku tembak yang digambarkan', 'kecelakaan mengerikan untuk efek kejut', 'penolong ajaib yang datang tiba-tiba', 'eksploitasi budaya lokal sebagai "eksotis"'],
+    tempo: { kata_per_bab: [1700, 2400], adegan_per_bab: [2, 4] },
+    pov_bawaan: 'orang_ketiga_terbatas', pov_diizinkan: ['orang_ketiga_terbatas', 'orang_pertama'],
+    rasio_dialog: [0.25, 0.55],
+    indra: ['medan, cuaca, dan jarak yang terasa', 'perlengkapan dan bekal', 'peta, tanda, dan arah', 'makanan khas di perjalanan'],
+    klise_genre: { dilarang: ['petualangan yang tak terlupakan', 'perjalanan mengubah segalanya'], batas: { 'terengah': 2, 'lelah': 3 } },
+    cliffhanger: [
+      { id: 'rintangan_baru', label: 'Rintangan baru di depan' }, { id: 'arah_salah', label: 'Ternyata salah arah' },
+      { id: 'teman_pergi', label: 'Teman seperjalanan menghilang/pergi' }, { id: 'petunjuk_baru', label: 'Petunjuk baru ditemukan' }
+    ],
+    kritikus_tambahan: [{ id: 'rasa_perjalanan', label: 'Perjalanan terasa nyata: jarak, medan, dan perubahan tokoh', min: 7 }],
+    sampul: { gaya: 'ilustrasi petualangan yang lapang', palet: ['#F3F7F2', '#E07A5F', '#22333B', '#81B29A'], font_judul: 'Josefin Sans', font_sub: 'Lora', prompt_ilustrasi: 'Ilustrasi sampul novel petualangan dengan pemandangan luas, jalan atau laut yang membentang, satu atau dua sosok kecil membawa ransel, suasana lapang dan berani, tanpa senjata dan tanpa teks.' },
+    blurb_rumus: 'Kalimat 1: tokoh dan alasan berangkat. Kalimat 2: teman seperjalanan dan tujuan. Kalimat 3: rintangan terbesar. Kalimat 4: pertanyaan tentang apa yang akan mereka temukan.',
+    kata_kunci: ['petualangan', 'novel perjalanan', 'kisah perjalanan', 'novel bersih', 'cerita seru']
+  };
+
+  GENRE.romansa_sejarah = {
+    id: 'romansa_sejarah', versi: '1.0', nama: 'Romansa Sejarah (Period)',
+    deskripsi: 'Kisah cinta bersih berlatar masa lalu Indonesia (sekitar 1950-an sampai 1990-an) atau masa lalu fiktif yang terasa nyata. Detail zaman (benda, kebiasaan, bahasa) tepat dan tidak anakronistis. Tanpa tokoh sejarah nyata sebagai tokoh utama, tanpa memihak peristiwa politik yang sensitif.',
+    beat: [
+      { id: 'dunia_zaman', label: 'Dunia zamannya', posisi: [0.0, 0.15], keterangan: 'Perkenalkan zaman, tempat, dan tokoh dengan detail yang khas.' },
+      { id: 'pertemuan', label: 'Pertemuan', posisi: [0.08, 0.25], keterangan: 'Dua tokoh bertemu dalam aturan sosial zamannya.' },
+      { id: 'surat_dan_tanda', label: 'Surat dan tanda', posisi: [0.2, 0.45], keterangan: 'Kedekatan tumbuh lewat surat, pertemuan singkat, dan isyarat.' },
+      { id: 'penghalang_zaman', label: 'Penghalang zaman', posisi: [0.45, 0.62], keterangan: 'Keluarga, kelas sosial, atau keadaan zaman memisahkan.' },
+      { id: 'perpisahan', label: 'Perpisahan', posisi: [0.6, 0.82], keterangan: 'Jarak dan waktu menguji kesetiaan.' },
+      { id: 'pilihan', label: 'Pilihan', posisi: [0.78, 0.92], keterangan: 'Keberanian memilih di tengah batasan zaman.' },
+      { id: 'akhir', label: 'Akhir yang membekas', posisi: [0.88, 1.0], keterangan: 'Akhir tuntas dan menyentuh, sesuai logika zamannya.' }
+    ],
+    palet_emosi: ['rindu', 'debar', 'haru', 'sedih', 'harap', 'canggung', 'bangga', 'lega', 'pasrah'],
+    trope: [
+      { id: 'surat_lama', label: 'Surat cinta yang tertunda' }, { id: 'beda_kelas', label: 'Beda latar sosial' },
+      { id: 'dijodohkan_keluarga', label: 'Perjodohan keluarga (tanpa paksaan kejam)' }, { id: 'jarak_jauh', label: 'Terpisah jarak dan waktu' },
+      { id: 'kesempatan_kedua', label: 'Bertemu kembali puluhan tahun kemudian' }, { id: 'rahasia_keluarga', label: 'Rahasia keluarga dari masa lalu' },
+      { id: 'kenangan_benda', label: 'Benda kenangan yang diwariskan' }, { id: 'radio_dan_lagu', label: 'Lagu radio yang menyatukan' }
+    ],
+    trope_terlarang: ['tokoh sejarah nyata sebagai tokoh utama atau pasangan', 'memihak atau menyederhanakan peristiwa politik/kekerasan sejarah yang sensitif', 'benda dan istilah yang tidak sesuai zamannya (anakronisme)', 'romantisasi penindasan'],
+    tempo: { kata_per_bab: [1700, 2400], adegan_per_bab: [2, 4] },
+    pov_bawaan: 'orang_ketiga_terbatas', pov_diizinkan: ['orang_ketiga_terbatas', 'orang_pertama'],
+    rasio_dialog: [0.25, 0.55],
+    indra: ['benda khas zaman (radio transistor, surat pos, sepeda onthel, foto hitam putih)', 'musik dan siaran radio', 'pakaian dan kebiasaan zaman', 'harga dan uang zaman itu'],
+    klise_genre: { dilarang: ['ponsel', 'internet', 'media sosial', 'pesan singkat'], batas: { 'rindu': 4 } },
+    cliffhanger: [
+      { id: 'surat_tak_sampai', label: 'Surat yang tak sampai' }, { id: 'kabar_keluarga', label: 'Kabar keluarga yang mengubah rencana' },
+      { id: 'pertemuan_tertunda', label: 'Pertemuan yang tertunda' }, { id: 'rahasia_terbuka', label: 'Rahasia yang mulai terbuka' }
+    ],
+    kritikus_tambahan: [{ id: 'ketepatan_zaman', label: 'Ketepatan detail zaman (tanpa anakronisme)', min: 7 }, { id: 'chemistry', label: 'Chemistry tokoh terasa tanpa sentuhan fisik', min: 7 }],
+    sampul: { gaya: 'ilustrasi retro hangat', palet: ['#F5EEDC', '#B5543C', '#3B2F2F', '#D9A441'], font_judul: 'Libre Baskerville', font_sub: 'Lora', prompt_ilustrasi: 'Ilustrasi sampul novel romansa sejarah bernuansa retro hangat, benda-benda zaman dulu seperti radio, surat, dan sepeda tua, dua sosok berpakaian sopan sesuai zamannya, tanpa teks.' },
+    blurb_rumus: 'Kalimat 1: zaman, tempat, dan tokoh A. Kalimat 2: tokoh B dan pertemuan. Kalimat 3: penghalang zaman. Kalimat 4: pertanyaan yang menyentuh.',
+    kata_kunci: ['romansa sejarah', 'novel retro', 'kisah cinta zaman dulu', 'historical romance', 'novel bersih']
+  };
+
+  GENRE.awal_dewasa = {
+    id: 'awal_dewasa', versi: '1.0', nama: 'Awal Dewasa: Kuliah & Kerja Pertama',
+    deskripsi: 'Kisah tokoh dewasa muda (semua tokoh utama berusia minimal 18 tahun) di masa kuliah, magang, atau kerja pertama: mencari arah, pertemanan, keluarga, kegagalan pertama, dan keberanian memilih. Jujur dan hangat, tanpa konten dewasa.',
+    beat: [
+      { id: 'awal_baru', label: 'Awal yang baru', posisi: [0.0, 0.15], keterangan: 'Kampus, kos, kantor pertama, atau kota baru.' },
+      { id: 'harapan', label: 'Harapan dan tekanan', posisi: [0.08, 0.25], keterangan: 'Mimpi tokoh dan harapan keluarga yang berbeda.' },
+      { id: 'teman_dan_tantangan', label: 'Teman dan tantangan', posisi: [0.2, 0.45], keterangan: 'Pertemanan, persaingan, dan tugas pertama yang berat.' },
+      { id: 'kegagalan', label: 'Kegagalan pertama', posisi: [0.45, 0.62], keterangan: 'Gagal ujian, proyek, atau kepercayaan.' },
+      { id: 'meragukan_diri', label: 'Meragukan diri', posisi: [0.6, 0.8], keterangan: 'Ingin menyerah atau pulang.' },
+      { id: 'memilih_jalan', label: 'Memilih jalan', posisi: [0.78, 0.92], keterangan: 'Keputusan yang jujur pada diri sendiri.' },
+      { id: 'langkah_awal', label: 'Langkah awal', posisi: [0.88, 1.0], keterangan: 'Belum sempurna, tetapi tokoh tahu arah.' }
+    ],
+    palet_emosi: ['semangat', 'cemas', 'canggung', 'rindu', 'kecewa', 'bangga', 'harap', 'lega', 'hangat'],
+    trope: [
+      { id: 'anak_rantau', label: 'Anak rantau di kota baru' }, { id: 'teman_sekos', label: 'Teman satu kos' },
+      { id: 'magang_pertama', label: 'Magang atau kerja pertama' }, { id: 'proyek_kelompok', label: 'Proyek kelompok yang kacau' },
+      { id: 'harapan_keluarga', label: 'Harapan keluarga yang berat' }, { id: 'organisasi_kampus', label: 'Organisasi atau kepanitiaan kampus' },
+      { id: 'teman_jadi_cinta', label: 'Teman lama menjadi cinta' }, { id: 'mulai_dari_nol', label: 'Mulai dari nol' }
+    ],
+    trope_terlarang: ['tokoh utama di bawah 18 tahun', 'pesta dengan minuman keras atau narkoba', 'perundungan yang digambarkan kejam', 'motivasi kosong ala kutipan media sosial'],
+    tempo: { kata_per_bab: [1700, 2400], adegan_per_bab: [2, 4] },
+    pov_bawaan: 'orang_pertama', pov_diizinkan: ['orang_pertama', 'orang_ketiga_terbatas'],
+    rasio_dialog: [0.3, 0.6],
+    indra: ['kamar kos dan barang seadanya', 'grup obrolan dan notifikasi', 'makanan murah dan tanggal tua', 'jadwal, tenggat, dan papan pengumuman'],
+    klise_genre: { dilarang: ['menemukan jati diri', 'masa muda tak akan terulang', 'semua akan indah pada waktunya'], batas: { 'tersenyum': 4 } },
+    cliffhanger: [
+      { id: 'kabar_rumah', label: 'Kabar dari rumah' }, { id: 'hasil_diumumkan', label: 'Hasil yang akan diumumkan' },
+      { id: 'pesan_grup', label: 'Pesan di grup yang mengubah suasana' }, { id: 'keputusan_menggantung', label: 'Keputusan yang belum diambil' }
+    ],
+    kritikus_tambahan: [{ id: 'kejujuran_tokoh', label: 'Perjalanan tokoh terasa jujur dan relevan bagi pembaca muda', min: 7 }],
+    sampul: { gaya: 'ilustrasi segar', palet: ['#F4F8FB', '#3A86FF', '#1D2D44', '#FFBE0B'], font_judul: 'Montserrat', font_sub: 'Lora', prompt_ilustrasi: 'Ilustrasi sampul novel dewasa muda yang segar dan hangat, suasana kampus, kos, atau kantor pertama, satu atau dua sosok dewasa muda berpakaian sopan, warna cerah, tanpa teks.' },
+    blurb_rumus: 'Kalimat 1: tokoh dan awal barunya. Kalimat 2: harapan dan tekanan. Kalimat 3: tantangan terbesarnya. Kalimat 4: pertanyaan tentang pilihan yang akan diambil.',
+    kata_kunci: ['dewasa muda', 'kisah kampus', 'novel anak rantau', 'kerja pertama', 'novel bersih'],
+    usia_min_tokoh: 18
+  };
+
+  // Matriks kombinasi: genre sekunder yang cocok untuk tiap genre utama
+  const KOMBINASI_GENRE = {
+    drama_keluarga: ['romance_realistis', 'misteri_ringan', 'religi_islami', 'slice_of_life', 'komedi_romantis', 'romansa_sejarah', 'awal_dewasa', 'fantasi_ringan'],
+    romance_realistis: ['drama_keluarga', 'misteri_ringan', 'religi_islami', 'slice_of_life', 'komedi_romantis', 'fantasi_ringan', 'thriller_psikologis', 'petualangan', 'awal_dewasa'],
+    misteri_ringan: ['romance_realistis', 'drama_keluarga', 'horor_ringan', 'slice_of_life', 'thriller_psikologis', 'petualangan', 'romansa_sejarah', 'fantasi_ringan'],
+    religi_islami: ['drama_keluarga', 'romance_realistis', 'slice_of_life', 'awal_dewasa'],
+    horor_ringan: ['misteri_ringan', 'drama_keluarga', 'thriller_psikologis'],
+    slice_of_life: ['romance_realistis', 'drama_keluarga', 'religi_islami', 'komedi_romantis', 'fantasi_ringan', 'awal_dewasa'],
+    komedi_romantis: ['romance_realistis', 'slice_of_life', 'drama_keluarga', 'awal_dewasa', 'fantasi_ringan'],
+    fantasi_ringan: ['romance_realistis', 'slice_of_life', 'drama_keluarga', 'petualangan', 'misteri_ringan', 'komedi_romantis'],
+    thriller_psikologis: ['misteri_ringan', 'romance_realistis', 'drama_keluarga'],
+    petualangan: ['romance_realistis', 'misteri_ringan', 'fantasi_ringan', 'drama_keluarga', 'awal_dewasa'],
+    romansa_sejarah: ['drama_keluarga', 'misteri_ringan', 'romance_realistis', 'religi_islami'],
+    awal_dewasa: ['romance_realistis', 'slice_of_life', 'komedi_romantis', 'drama_keluarga', 'religi_islami', 'misteri_ringan']
+  };
 
   // ------------------------------------------------------------------------
   // KATALOG VARIASI (anti-kemiripan antarkarya). Benih dipilih dari sini.
@@ -536,8 +811,9 @@
   // KONFIGURASI UMUM
   // ------------------------------------------------------------------------
   const KONFIG = {
-    versi_aplikasi: '1.4.0',
-    versi_prompt: 'P1.3',
+    versi_aplikasi: '1.5.0',
+    versi_prompt: 'P1.5',
+    negara_latar: ['Jepang', 'Korea Selatan', 'Singapura', 'Malaysia', 'Australia', 'Belanda', 'Inggris', 'Jerman', 'Turki', 'Amerika Serikat'],
     bawaan_proyek: { target_bab: 12, kata_per_bab: 2000, tingkat_dramatisasi: 3, bahasa: 'id', bobot_sekunder: 0.3 },
     batas_percobaan: 2, // maksimal perbaikan per tahap sebelum MACET
     kritikus: { skor_min: 7, aspek: [
@@ -573,7 +849,7 @@
     font_sampul: ['Playfair Display', 'DM Serif Display', 'Cormorant Garamond', 'Libre Baskerville', 'Abril Fatface', 'Cinzel', 'Lora', 'Josefin Sans', 'Montserrat', 'Dancing Script']
   };
 
-  const PAKET = { DNA, BAHASA, GENRE, KONFIG, KATALOG };
+  const PAKET = { DNA, BAHASA, GENRE, KONFIG, KATALOG, KOMBINASI_GENRE };
   if (typeof module !== 'undefined' && module.exports) module.exports = PAKET;
   else root.NOVELA_PAKET = PAKET;
 })(typeof window !== 'undefined' ? window : globalThis);

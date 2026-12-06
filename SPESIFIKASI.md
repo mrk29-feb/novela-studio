@@ -155,3 +155,10 @@ Ringkasan perubahan terhadap bagian di atas; rincian ada di CHANGELOG.
 - `KATALOG.sampul` {komposisi (dengan sudut yang cocok), gaya, cahaya, sudut} dan `KATALOG.palet` ([terang, aksen, gelap, aksen2]).
 - `p.sampul.konsep` {gaya, komposisi, cahaya, sudut, palet, simbol}; `NV.acakKonsepSampul`, `NV.variasiSampul(p, 3)`, `NV.kandidatSimbol`, `NV.promptSampul(p, konsep?)`. Sidik arsip memuat `sampul` (karya lama ditebak dari gaya bawaan genre).
 - `NVEkspor.palet(p)`, `rasioKontras`, `warnaTerbaca` (WCAG), `warnaBelakang(p)`; `p.sampul.warna_belakang`, `warna_teks_belakang`, `warna_pena` (opsional).
+
+## 18. Perubahan v1.5 (6 Desember 2026)
+- Proyek v1.5 (`versi_prompt` P1.5) mengaktifkan: `nama_tempat` di konsep, pemeriksa tempat nyata/alay (`js/tempat.js`), blok latar fiktif, blok ajakan, catatan mutu lintas novel (`p.pelajaran`), dan peringatan pengulangan lintas bab. Proyek lama tetap memakai aturan versinya; perapian ekspor (pemisah, novela → novel) berlaku untuk semua.
+- Setelan baru: `lokasi {jenis: indonesia|luar_negeri|dunia_fiksi, negara}`; rilis: `cara_ajakan`, `tautan_ajakan`, `url_karyakarsa`, `url_kustom`.
+- Genre: `usia_min_tokoh` (Awal Dewasa = 18) dan `KOMBINASI_GENRE`.
+- Bahasa: paket `en` (English US). Proyek adaptasi (`mode: 'adaptasi'`) menyalin konsep & kerangka dari sumber (terkunci), menambah tahap `glosarium`, memvalidasi bab dengan kesetiaan (pemisah sama, rasio panjang 0,85-1,8, tokoh, angka, sisa kata Indonesia, dialog) dan kritikus kesetiaan/kefasihan/tata bahasa/gaya/konsistensi/batas konten.
+- Gerbang kata sandi hanya menghalangi pengunjung iseng: kode situs tetap publik, naskah tetap di browser pengguna.

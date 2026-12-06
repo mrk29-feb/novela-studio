@@ -86,3 +86,11 @@ code{background:#f1ede6;padding:1px 5px;border-radius:4px}
 
 /* v1.4: palet */
 .swatch{display:inline-flex;gap:2px;vertical-align:middle;margin-left:6px}.swatch i{display:inline-block;width:16px;height:16px;border-radius:3px;border:1px solid rgba(0,0,0,.15)}
+
+/* v1.5 */
+.peringatan-cadangan{border-left:4px solid #c98a1b;background:#fff8ea}
+.pil-kecil{display:inline-block;padding:1px 8px;margin:2px;border-radius:10px;background:#eef2ee;font-size:.85em}.pil-kecil.lemah{background:#fde9d9}
+.ceknama a{font-size:.85em}
+#gerbang{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:#f4f1ea}
+#gerbang form{background:#fff;padding:28px 30px;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.12);width:min(360px,90vw);display:grid;gap:12px}
+#gerbang h1{margin:0;font-size:1.3em}#gerbang input[type=password]{padding:10px;font-size:1em}#gerbang .salah{color:#b3261e;font-size:.9em;min-height:1.2em}
