@@ -28,7 +28,7 @@ const jawabKonsep = (k) => `===KONSEP===\n${JSON.stringify(k)}\n===SELESAI===`;
 uji('konsep contoh LULUS aturan', () => { const r = NV.validasiKonsep(p, jawabKonsep(konsep)); assert.deepStrictEqual(kodeGagal(r.isu), [], JSON.stringify(r.isu)); });
 uji('konsep tanpa protagonis ditolak', () => { const k = JSON.parse(JSON.stringify(konsep)); k.tokoh[0].peran = 'pendukung'; assert.ok(kodeGagal(NV.validasiKonsep(p, jawabKonsep(k)).isu).includes('tokoh')); });
 uji('konsep dengan trope terlarang (amnesia) ditolak', () => { const k = JSON.parse(JSON.stringify(konsep)); k.twist = 'Ibu ternyata mengalami amnesia sejak kecelakaan dulu.'; assert.ok(kodeGagal(NV.validasiKonsep(p, jawabKonsep(k)).isu).includes('trope_terlarang')); });
-uji('konsep dengan konten tersirat ditolak', () => { const k = JSON.parse(JSON.stringify(konsep)); k.hook_pembuka = 'Mereka menghabiskan malam bersama di rumah kosong itu.'; assert.ok(kodeGagal(NV.validasiKonsep(p, jawabKonsep(k)).isu).includes('konten')); });
+uji('konsep dengan konten tersirat ditolak', () => { const k = JSON.parse(JSON.stringify(konsep)); k.hook_pembuka = 'Mereka bercumbu di rumah kosong itu.'; assert.ok(kodeGagal(NV.validasiKonsep(p, jawabKonsep(k)).isu).includes('konten')); });
 uji('tingkat dramatisasi harus sama', () => { const k = JSON.parse(JSON.stringify(konsep)); k.tingkat_dramatisasi = 5; assert.ok(kodeGagal(NV.validasiKonsep(p, jawabKonsep(k)).isu).includes('skema')); });
 
 console.log('Kritikus konsep');
@@ -65,7 +65,7 @@ uji('prompt bab 1 tersusun dan memuat aturan kunci', () => { const t = NV.prompt
 uji('bab 2 tidak bisa sebelum bab 1 terkunci', () => { const r = NV.terimaDraf(p, 2, 'x'); assert.ok(!r.ok); });
 uji('naskah sintetis bersih LULUS aturan mesin', () => { const r = NV.validasiBab(p, 1, jawabanBab(1, nsk1, ringkasanBab(1, nsk1))); assert.deepStrictEqual(kodeGagal(r.isu), [], JSON.stringify(r.isu.filter((x) => x.tingkat === 'GAGAL').slice(0, 6), null, 1) + JSON.stringify(r.analisis)); });
 uji('nomor bab salah ditolak', () => { const r = NV.validasiBab(p, 1, jawabanBab(2, nsk1, ringkasanBab(1, nsk1))); assert.ok(kodeGagal(r.isu).includes('nomor_bab')); });
-uji('konten tersirat di naskah ditolak & mutlak', () => { const t = nsk1.replace('Rina menyimpan kuitansi', 'Bagas mengecup Rina lalu Rina menyimpan kuitansi'); const r = NV.validasiBab(p, 1, jawabanBab(1, t, ringkasanBab(1, t))); assert.ok(r.isu.some((x) => x.kode === 'konten' && x.mutlak)); });
+uji('konten tersirat di naskah ditolak & mutlak', () => { const t = nsk1.replace('Rina menyimpan kuitansi', 'Bagas melumat bibir Rina lalu Rina menyimpan kuitansi'); const r = NV.validasiBab(p, 1, jawabanBab(1, t, ringkasanBab(1, t))); assert.ok(r.isu.some((x) => x.kode === 'konten' && x.mutlak)); });
 uji('kekerasan ambigu → KONFIRMASI (bukan GAGAL), "memukul meja" lolos', () => {
   let t = nsk1 + '\n\nBagas menampar pintu.'; let r = NV.validasiBab(p, 1, jawabanBab(1, t, ringkasanBab(1, t, { kalimat_penutup: 'Bagas menampar pintu.' }))); assert.ok(r.isu.some((x) => x.tingkat === 'KONFIRMASI' && x.kode === 'konten_ambigu')); assert.ok(!kodeGagal(r.isu).includes('konten'));
   t = nsk1 + '\n\nBagas memukul meja pelan.'; r = NV.validasiBab(p, 1, jawabanBab(1, t, ringkasanBab(1, t, { kalimat_penutup: 'Bagas memukul meja pelan.' }))); assert.ok(!kodeGagal(r.isu).includes('konten'), JSON.stringify(r.isu.filter((x) => x.kode === 'konten')));
@@ -93,7 +93,7 @@ uji('POV orang ketiga: "aku" di narasi ditolak', () => { const t = nsk1.replace(
 uji('tanda seru berlebihan & teriakan kapital ditolak', () => { const t = nsk1.replace('Rina menyimpan kuitansi', '"TIDAK!!" Rina menyimpan kuitansi'); assert.ok(kodeGagal(NV.validasiBab(p, 1, jawabanBab(1, t, ringkasanBab(1, t))).isu).includes('lebay')); });
 uji('kritik bab sah → lulus → gerbang penulis wajib untuk bab 1', () => {
   const nas = NV.drafTerakhir(p.bab[0]).hasil.naskah; const kal = NV.kalimat(nas);
-  const aspek = NV.aspekKritik(p, 'bab'); const skor = {}; const bukti = {}; aspek.forEach((a) => { skor[a.id] = a.id === 'batas_konten' ? 10 : 8; bukti[a.id] = kal[3]; });
+  const aspek = NV.aspekKritik(p, 'bab', 1); const skor = {}; const bukti = {}; aspek.forEach((a) => { skor[a.id] = a.id === 'batas_konten' ? 10 : 8; bukti[a.id] = kal[3]; });
   const r = NV.terimaKritik(p, 1, `===NILAI===\n${JSON.stringify({ skor, bukti, masalah: [], catatan_editor: 'Baik.' })}\n===SELESAI===`);
   assert.strictEqual(r.status, 'lulus', JSON.stringify(r.kritik.isu));
   assert.ok(!NV.kunci(p, 1).ok); assert.ok(NV.kunci(p, 1, { dibaca: true }).ok);
@@ -117,7 +117,7 @@ uji('pengecualian diizinkan untuk masalah gaya saja (dengan kritik sah)', () => 
   assert.strictEqual(p.bab[1].status, 'macet');
   assert.ok(!NV.kecualikan(p, 2, 'ini sudah cukup bagus').ok, 'perlu kritik sah dulu');
   assert.strictEqual(NV.promptUntuk(p, 2).jenis, 'kritik');
-  const kal = NV.kalimat(t); const aspek = NV.aspekKritik(p, 'bab'); const skor = {}; const bukti = {}; aspek.forEach((a) => { skor[a.id] = a.id === 'batas_konten' ? 10 : 8; bukti[a.id] = kal[2]; });
+  const kal = NV.kalimat(t); const aspek = NV.aspekKritik(p, 'bab', 2); const skor = {}; const bukti = {}; aspek.forEach((a) => { skor[a.id] = a.id === 'batas_konten' ? 10 : 8; bukti[a.id] = kal[2]; });
   NV.terimaKritik(p, 2, `===NILAI===\n${JSON.stringify({ skor, bukti, masalah: [], catatan_editor: 'Cukup.' })}\n===SELESAI===`);
   assert.ok(NV.kecualikan(p, 2, 'bab pendek disengaja sebagai jeda').ok);
   assert.strictEqual(p.bab[1].status, 'lulus'); assert.strictEqual(p.pengecualian.length, 1);
@@ -278,5 +278,21 @@ uji('adaptasi: glosarium dikunci → bab terbuka; validasi kesetiaan menolak bab
   const indo = NV.validasiAdaptasiBab(a, 1, `===BAB 1===\n===NASKAH===\n${a.sumber.bab[0].naskah}\n===SELESAI===`); assert.ok(kodeGagal(indo.isu).includes('sisa_bahasa'), JSON.stringify(indo.isu));
   const en = 'In the morning Rina looked at Dodi with doubtful eyes. Chapter 1 went on. She looked at Dodi the same way again, and then she smiled.\n\n* * *\n\nRina went home carrying the key.'; const ok = NV.validasiAdaptasiBab(a, 1, `===BAB 1===\n===NASKAH===\n${en}\n===SELESAI===`); assert.ok(!kodeGagal(ok.isu).includes('adegan') && !kodeGagal(ok.isu).includes('sisa_bahasa'), JSON.stringify(ok.isu));
   const kr = NV.promptKritikBab(a, 1, en); assert.ok(kr.includes('NASKAH SUMBER') && kr.includes('kesetiaan') && kr.includes('kefasihan')); });
+
+console.log('v1.6: tingkat sentuhan, konteks, mesin penasaran, bab gratis, tagar');
+const dnaP = (st) => NV.buatProyek(Object.assign({}, setelan, { sentuhan: st }), PAKET).proyek.snap.dna;
+const kodeK = (t, dna) => NV.cekBatasKonten(t, dna, []).map((x) => x.tingkat + ':' + x.kode);
+uji('"malam pertama" biasa lolos; dengan konteks intim ditolak/dikonfirmasi', () => { const d = dnaP('manis'); assert.deepStrictEqual(kodeK('Itu malam pertamanya menjaga toko sendirian. Malam pertama di toko terasa panjang.', d), []); assert.ok(kodeK('Malam pertama setelah akad, di kamar pengantin, ia melepas kerudung dan mendekat ke ranjang.', d).includes('GAGAL:konten')); assert.ok(kodeK('Ia mendesah lelah, lalu memeluk ibunya.', d).every((x) => x !== 'GAGAL:konten')); });
+uji('proyek lama (tanpa konteks di DNA) juga tidak salah blokir "malam pertama"', () => { const lama = JSON.parse(JSON.stringify(PAKET.DNA)); delete lama.batas_konten.konteks; delete lama.batas_konten.pemicu; delete lama.batas_konten.sentuhan; lama.batas_konten.leksikon.push('malam pertama'); assert.deepStrictEqual(kodeK('Malam pertama di toko itu sepi.', lama), []); });
+uji('tingkat sentuhan: manis izinkan ciuman, hangat & bersih menolak', () => { const t = 'Di bawah lampu teras, Bagas mencium bibir Rina sebentar, lalu mereka sama-sama tertawa canggung.'; assert.ok(!kodeK(t, dnaP('manis')).includes('GAGAL:konten')); assert.ok(kodeK(t, dnaP('hangat')).includes('GAGAL:konten')); assert.ok(kodeK(t, dnaP('bersih')).includes('GAGAL:konten')); assert.ok(!kodeK('Bagas memeluk Rina lama sekali.', dnaP('hangat')).includes('GAGAL:konten')); assert.ok(kodeK('Mereka bercumbu.', dnaP('manis')).includes('GAGAL:konten')); });
+uji('sentuhan bawaan: manis; religi: hangat; prompt memuat tingkat sentuhan', () => { const pp = NV.buatProyek(setelan, PAKET).proyek; assert.strictEqual(NV.sentuhan(pp).id, 'manis'); assert.ok(NV.promptKonsep(pp).includes('[TINGKAT SENTUHAN: MANIS]')); assert.strictEqual(NV.sentuhanBawaan('religi_islami'), 'hangat'); });
+uji('mesin penasaran: bab 1 wajib 2 pertanyaan & ada pertanyaan menggantung setelah bab gratis', () => { const pp = NV.buatProyek(setelan, PAKET).proyek; pp.konsep.final = konsep; pp.konsep.status = 'terkunci'; const k = JSON.parse(JSON.stringify(kerangka)); k.bab[0].pertanyaan_dibuka = [k.bab[0].pertanyaan_dibuka[0]]; assert.ok(kodeGagal(NV.validasiKerangka(pp, jawabKr(k)).isu).includes('penasaran')); const k2 = JSON.parse(JSON.stringify(kerangka)); k2.bab[1].pertanyaan_dijawab = ['Q1', 'Q2']; k2.bab[2].pertanyaan_dijawab = ['Q3', 'Q4']; k2.bab[3].pertanyaan_dijawab = []; k2.bab[4].pertanyaan_dijawab = ['Q5']; k2.bab[N - 1].pertanyaan_dijawab = ['Q11']; assert.ok(kodeGagal(NV.validasiKerangka(pp, jawabKr(k2)).isu).includes('penasaran')); });
+uji('prompt bab gratis memuat target & ambang 8; bab berbayar ambang 7', () => { const pp = NV.buatProyek(setelan, PAKET).proyek; pp.konsep.final = konsep; pp.konsep.status = 'terkunci'; pp.kerangka.final = kerangka; pp.kerangka.status = 'terkunci'; NV.pastikanBab(pp); const t1 = NV.promptBab(pp, 1); assert.ok(t1.includes('[TARGET BAB 1') && t1.includes('penasaran (ambang 8)') && t1.includes('Q1: Siapa')); assert.ok(NV.aspekKritik(pp, 'bab', 4).every((a) => a.id !== 'penasaran')); });
+uji('bab gratis: skor 7 setelah satu perbaikan lulus dengan peringatan', () => { const pp = NV.buatProyek(setelan, PAKET).proyek; pp.konsep.final = konsep; pp.konsep.status = 'terkunci'; pp.kerangka.final = kerangka; pp.kerangka.status = 'terkunci'; NV.pastikanBab(pp);
+  const t = nsk1; const krit = (sk) => { const kal = NV.kalimat(t); const skor = {}; const bukti = {}; const masalah = []; NV.aspekKritik(pp, 'bab', 1).forEach((a) => { skor[a.id] = a.id === 'batas_konten' ? 10 : (a.id === 'penasaran' ? sk : 8); bukti[a.id] = kal[3]; }); masalah.push({ aspek: 'penasaran', kutipan: kal[3], masalah: 'akhir kurang menggantung', saran: 'potong paragraf terakhir' }); return `===NILAI===\n${JSON.stringify({ skor, bukti, masalah, catatan_editor: 'x' })}\n===SELESAI===`; };
+  NV.terimaDraf(pp, 1, jawabanBab(1, t, ringkasanBab(1, t))); assert.strictEqual(pp.bab[0].status, 'menunggu_kritik'); NV.terimaKritik(pp, 1, krit(7)); assert.strictEqual(pp.bab[0].status, 'kritik_gagal');
+  NV.terimaDraf(pp, 1, jawabanBab(1, t, ringkasanBab(1, t))); const r = NV.terimaKritik(pp, 1, krit(7)); assert.strictEqual(pp.bab[0].status, 'lulus'); assert.ok(r.kritik.isu.some((x) => x.kode === 'ambang_bab_gratis')); });
+uji('tagar maksimal 5, #novelbylia di depan, #NovelBersih → #RomanceManis', () => { const pp = NV.buatProyek(setelan, PAKET).proyek; const t = NV.rapikanTagar(pp, ['#A1', '#NovelBersih', '#B2', '#novelbylia', '#C3', '#D4', '#E5']); assert.strictEqual(t.length, 5); assert.strictEqual(t[0], '#novelbylia'); assert.ok(t.includes('#RomanceManis') && !t.includes('#NovelBersih')); });
+uji('retensi bertahap per bab', () => { assert.deepStrictEqual(NV.retensiBertahap([{ no: 1, pembaca: 54 }, { no: 2, pembaca: 18 }, { no: 3, pembaca: 4 }]).map((x) => x.persen), [33, 22]); });
 
 console.log(`\n${lulus} uji lulus${process.exitCode ? ' — ADA YANG GAGAL' : ''}.`);

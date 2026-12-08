@@ -1,5 +1,17 @@
 # Changelog — Novela Studio byLia
 
+## v1.6.0 (2026-12-08)
+Getaran romance, rasa penasaran di bab gratis, dan pemeriksa konten yang membaca konteks.
+- **Tingkat sentuhan per novel**: Bersih (bergandengan), Hangat (sampai pelukan dan kecupan dahi/pipi), Manis (sampai ciuman bibir singkat, bawaan; genre religi bawaannya Hangat). Adegan seksual, fade-to-black, deskripsi sensual, dan kontak romantis dengan tokoh di bawah 18 tahun tetap mutlak dilarang di semua tingkat.
+- **Pemeriksa berbasis konteks**: "malam pertama", "tidur bersama", "mendesah", "melepas baju", dan sejenisnya hanya bermasalah bila ada kata bernuansa intim di sekitarnya (±12 kata): satu pemicu = konfirmasi, lebih banyak = ditolak. Berlaku juga untuk proyek lama, jadi "malam pertama di toko" tidak lagi diblokir.
+- **Romance sebagai poros**: kerangka wajib berisi momen_hubungan (momen getaran yang spesifik) di setiap bab bila ada pasangan utama; pasangan bertemu di bab 1.
+- **Mesin penasaran**: kerangka memuat pertanyaan yang dibuka/dijawab per bab dan teaser_lanjut. Bab 1 membuka minimal 2 pertanyaan; bab gratis membuka lebih banyak daripada menjawab; bab gratis terakhir menyisakan pertanyaan besar untuk bab berbayar.
+- **Bab gratis (bawaan 1-3)**: blok [TARGET BAB] di prompt memuat rubrik yang sama dengan kritikus; ambang hook, emosi, chemistry, cliffhanger, dan aspek baru "penasaran" = 8. Setelah satu perbaikan, skor 7 cukup menjadi peringatan sehingga tidak macet. Mesin memberi peringatan untuk pembuka cuaca/bangun tidur, paragraf penutup panjang, dan pasangan yang tidak muncul.
+- **Paket KaryaKarsa**: akhir setiap naskah berisi teaser bab berikutnya dan "Lanjut baca Bab N →"; bab gratis terakhir berisi ajakan ke bab berbayar dan paket. Juga untuk novel lama (teaser diambil dari materi promosi).
+- **Statistik**: persentase pembaca yang bertahan dari bab ke bab dan tabel perbandingan antarnovel.
+- **Tagar maksimal 5** dengan #novelbylia di depan; #NovelBersih diganti #RomanceManis untuk novel bertingkat sentuhan Hangat/Manis.
+- Skill `penulis-bylia` v1.6.0.
+
 ## v1.5.0 (2026-12-06)
 Pelajaran dari dua novel pertama, latar fiktif, enam genre baru, edisi bahasa Inggris, dan gerbang kata sandi.
 - **Pemisah adegan** `* * *` selalu menjadi paragraf sendiri, juga saat mengekspor naskah lama (novel kedua memakai baris tunggal sehingga pemisah sempat menempel ke paragraf).

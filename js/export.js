@@ -286,7 +286,7 @@ ${gaya('Kecil', 'Teks Kecil', '<w:spacing w:after="160"/><w:ind w:firstLine="0"/
   E.TATA_BAWAAN = { font_judul: '', ukuran: 1, x: 0.5, y: 0.1, rata: 'center', bayangan: 'otomatis', garis_tepi: false };
   E.tataSampul = (p) => Object.assign({}, E.TATA_BAWAAN, (p.sampul && p.sampul.tata) || {});
   E.fontJudul = (p) => E.tataSampul(p).font_judul || NV.genreEfektif(p).sampul.font_judul;
-  E.promosiBersih = (p) => { const pr = NV.salin(p.promosi.final); const tg = pr.tagar; const out = NV.perbaikiPublik(NV.perbaikiObjek(pr).nilai); out.tagar = (tg || []).map(NV.gantiNovelaTagar); return out; };
+  E.promosiBersih = (p) => { const pr = NV.salin(p.promosi.final); const tg = pr.tagar; const out = NV.perbaikiPublik(NV.perbaikiObjek(pr).nilai); out.tagar = NV.rapikanTagar(p, (tg || []).map(NV.gantiNovelaTagar)); return out; };
   const muatFont = async (fonts) => { try { await Promise.all(fonts.map((f) => document.fonts.load(`64px "${f}"`))); await document.fonts.ready; } catch (e) { /* lanjut dengan fallback */ } };
   const bungkusTeks = (ctx, teks, lebar) => {
     const kata = String(teks || '').split(/\s+/).filter(Boolean); const baris = []; let b = '';
@@ -569,6 +569,21 @@ ${gaya('Kecil', 'Teks Kecil', '<w:spacing w:after="160"/><w:ind w:firstLine="0"/
     if (!t) return '(Belum ada teaser: kunci tahap Promosi dulu, atau tulis satu kalimat penggoda tanpa bocoran.)';
     return NV.jumlahKata(t.kutipan) <= 30 ? `"${NV.rapikanKutip(t.kutipan)}"\n\n${t.caption}` : t.caption;
   };
+  // Penutup bab khusus platform bersambung (tidak masuk naskah buku): teaser bab berikutnya + ajakan lanjut
+  E.teaserLanjut = (p, no, pr) => {
+    const kr = p.kerangka.final && p.kerangka.final.bab[no - 1]; if (kr && String(kr.teaser_lanjut || '').trim()) return E.publik(kr.teaser_lanjut.trim());
+    const t = pr && (pr.teaser_bab || []).find((x) => x.bab === no + 1); return t ? E.publik(t.caption) : '';
+  };
+  E.penutupBabPlatform = (p, no, gratis, namaPaket, pr) => {
+    const N = p.setelan.target_bab; if (no >= N) return ''; const L = E.label(p); const en = p.snap.bahasa.id === 'en'; const berikut = no + 1;
+    const teaser = E.teaserLanjut(p, no, pr);
+    const baris = ['', '', '* * *', ''];
+    if (teaser) baris.push(`${en ? 'Next, in' : 'Di'} ${L.bab} ${berikut}: ${teaser}`);
+    if (no < gratis) baris.push(en ? `Keep reading: ${L.bab} ${berikut} →` : `Lanjut baca ${L.bab} ${berikut} →`);
+    else if (no === gratis) baris.push(en ? `${L.bab} ${berikut} is out now. Unlock it, or get "${namaPaket}" to read all the way to the end.` : `${L.bab} ${berikut} sudah tersedia. Buka satuan, atau ambil paket "${namaPaket}" untuk membaca sampai tamat.`);
+    else baris.push(en ? `Continue to ${L.bab} ${berikut} →` : `Lanjut ke ${L.bab} ${berikut} →`);
+    return baris.join('\n');
+  };
   E.teksPlatform = (p, opsi) => {
     opsi = Object.assign({ harga_bab: 40, harga_paket: 199, gratis: (p.rilis && Number.isInteger(p.rilis.gratis)) ? p.rilis.gratis : 3 }, opsi || {});
     const k = p.konsep.final; const b = p.blurb.final || {}; const N = p.setelan.target_bab; const dna = p.snap.dna;
@@ -591,7 +606,8 @@ ${gaya('Kecil', 'Teks Kecil', '<w:spacing w:after="160"/><w:ind w:firstLine="0"/
       '2. Menu Paket > Tambah: isi dari 02-paket.txt. Masa Berlaku WAJIB "Seumur Hidup". Simpan paket ini SEBELUM membuat bab berbayar.',
       '3. Menu Karya > Tulisan, satu karya untuk setiap bab: isi Informasi Karya dari bab/NN-info.txt, klik Lanjut, lalu tempel isi bab/NN-naskah.txt di editor.',
       `   Bab 1-${opsi.gratis}: Tipe "Gratis". Bab ${opsi.gratis + 1}-${N}: Tipe "Satuan dan Paket", harga ${opsi.harga_bab} Kakoin, pilih paket "${namaPaket}".${adaBonus ? ' Epilog: Tipe "Paket" saja.' : ''}`,
-      '4. Bab yang belum waktunya terbit: Review > Simpan sebagai draf. Terbitkan sesuai 03-jadwal.txt.', '',
+      '4. Bab yang belum waktunya terbit: Review > Simpan sebagai draf. Terbitkan sesuai 03-jadwal.txt.',
+      '5. Akhir setiap naskah sudah berisi teaser bab berikutnya dan ajakan "Lanjut baca". Setelah bab berikutnya terbit, ubah baris "Lanjut baca Bab N →" menjadi tautan ke bab itu (blok teks lalu ikon tautan di editor) agar pembaca tidak perlu mencari.', '',
       `Pengaturan yang sama di setiap bab: Cover = sampul yang sama dengan seri; Genre = ${genre}; Seri = ${judul}; Komentar = nyala; Konten Dewasa = mati; Tag = ${tag.join(', ')}.`,
       '', 'Catatan: KaryaKarsa belum punya fitur jadwal terbit otomatis (per Desember 2026), jadi bab diterbitkan manual dari draf.'].join('\n') });
     f.push({ nama: 'karyakarsa/01-seri.txt', isi: `JUDUL SERI:\n${judul}\n\nDESKRIPSI SERI:\n${E.publik(b.blurb_panjang || k.logline)}\n\n${NV.pernyataanAI(p, 'singkat')}\n\nGENRE SERI: ${genre}\nSTATUS SERI: Berlanjut (ubah ke Tamat setelah Bab ${N}${adaBonus ? ' dan epilog' : ''} terbit)\nKONTEN DEWASA: mati\n` });
@@ -602,7 +618,7 @@ ${gaya('Kecil', 'Teks Kecil', '<w:spacing w:after="160"/><w:ind w:firstLine="0"/
     babs.forEach((x) => {
       const gratis = x.no <= opsi.gratis;
       f.push({ nama: `karyakarsa/bab/${pad(x.no)}-info.txt`, isi: info(x.no, jb(x.no), gratis ? 'Gratis' : 'Satuan dan Paket', gratis ? 0 : opsi.harga_bab) });
-      f.push({ nama: `karyakarsa/bab/${pad(x.no)}-naskah.txt`, isi: E.bersih(x.final.naskah).trim() + '\n' });
+      f.push({ nama: `karyakarsa/bab/${pad(x.no)}-naskah.txt`, isi: E.bersih(x.final.naskah).trim() + E.penutupBabPlatform(p, x.no, opsi.gratis, namaPaket, pr) + '\n' });
     });
     if (adaBonus) {
       f.push({ nama: 'karyakarsa/bab/99-epilog-info.txt', isi: info('BONUS', 'Epilog', 'Paket', 0) });

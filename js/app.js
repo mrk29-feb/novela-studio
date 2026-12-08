@@ -96,6 +96,8 @@
     <div class="baris"><label>Peran uang dalam cerita<select id="np-uang"><option value="lapisan" selected>Lapisan (bawaan): genre jadi poros, uang sekadar realistis</option><option value="inti">Inti: konflik utama berakar pada uang</option></select></label>
     <label>Arah rasa (opsional)<input id="np-arah" placeholder="mis. office romance, second chance, tetangga baru"></label></div>
     <div class="panel sorot"><b>Riset pasar (opsional, disarankan)</b><p class="kecil">Isi genre, jumlah bab, dan kata per bab di atas, lalu buat prompt riset untuk ChatGPT (dengan penelusuran web). Hasilnya ditempel kembali dan mengisi kotak-kotak di bawah secara otomatis.</p><button data-aksi="bukaRiset">Buat prompt riset pasar (ChatGPT)</button>${S.risetTerapan ? `<p class="kecil hijau">Riset diterapkan: angle "${h(S.risetTerapan.riset.angle[S.risetTerapan.angle].nama)}".</p>` : ''}</div>
+    <div class="baris"><label>Tingkat sentuhan romantis<select id="np-sentuhan">${Object.entries(PAKET.DNA.batas_konten.sentuhan || {}).map(([id, x]) => `<option value="${id}" ${id === 'manis' ? 'selected' : ''}>${h(x.label)}: ${h(x.izin.split('.')[0])}</option>`).join('')}</select></label></div>
+    <p class="kecil">Adegan seksual, apa pun yang mengarah ke sana (termasuk fade-to-black), dan deskripsi sensual tetap mutlak dilarang di semua tingkat. Kontak romantis hanya antartokoh berusia minimal 18 tahun.</p>
     <div class="baris"><label>Lokasi cerita<select id="np-lokasi"><option value="indonesia" selected>Indonesia (kota fiktif)</option><option value="luar_negeri">Luar negeri (kota fiktif)</option><option value="dunia_fiksi">Dunia fiksi sepenuhnya</option></select></label>
     <label>Negara (untuk luar negeri)<select id="np-negara" disabled>${(PAKET.KONFIG.negara_latar || []).map((n) => `<option>${h(n)}</option>`).join('')}</select></label></div>
     <p class="kecil">Semua nama kota, kompleks, kafe, dan kantor dibuat fiktif dengan nama yang wajar (bukan alay). Mesin menolak nama tempat nyata; cek ulang lewat tautan "Cek nama" setelah konsep jadi.</p>
@@ -169,7 +171,7 @@
       case 'log': isi = tabLog(p); break;
       default: isi = tabRingkasan(p);
     }
-    return `<div class="kepala-proyek"><button class="sekunder kecil" data-aksi="tutup">← Semua proyek</button><h1>${h(jd)}</h1><div class="kecil">${h(NV.genreEfektif(p).label)} · ${p.setelan.target_bab} bab × ±${p.setelan.kata_per_bab} kata · dramatisasi ${p.setelan.tingkat_dramatisasi} · POV ${h(NV.labelPOV(NV.pov(p)))}${p.edisi_perdana ? ' · <b>EDISI PERDANA</b>' : ''} · ${h(p.snap.bahasa.nama)}${NV.adaptasi(p) ? ` · adaptasi dari "${h(p.sumber.judul)}"` : ''}</div></div>
+    return `<div class="kepala-proyek"><button class="sekunder kecil" data-aksi="tutup">← Semua proyek</button><h1>${h(jd)}</h1><div class="kecil">${h(NV.genreEfektif(p).label)} · ${p.setelan.target_bab} bab × ±${p.setelan.kata_per_bab} kata · dramatisasi ${p.setelan.tingkat_dramatisasi} · POV ${h(NV.labelPOV(NV.pov(p)))}${p.edisi_perdana ? ' · <b>EDISI PERDANA</b>' : ''} · ${h(p.snap.bahasa.nama)}${NV.sentuhan(p) ? ` · sentuhan ${h(NV.sentuhan(p).label)}` : ''}${NV.adaptasi(p) ? ` · adaptasi dari "${h(p.sumber.judul)}"` : ''}</div></div>
     ${bannerCadangan()}<div class="tabs">${tabs}</div><div class="isi-tab">${isi}</div>`;
   }
 
@@ -256,9 +258,10 @@
   }
 
   function viewKritik(p, key, k) {
-    const aspek = NV.aspekKritik(p, key === 'konsep' ? 'konsep' : 'bab');
+    const aspek = NV.aspekKritik(p, key === 'konsep' ? 'konsep' : 'bab', key);
     let out = `<div class="kritik"><h4>Penilaian kritikus ${k.sahFormat ? (k.lulus ? '<span class="hijau">· LULUS</span>' : '<span class=\"merah\">· DI BAWAH AMBANG</span>') : '<span class=\"merah\">· TIDAK SAH (jalankan ulang di percakapan baru)</span>'}</h4>`;
     if (!k.sahFormat) out += viewIsu(k.isu, key);
+    (k.isu || []).filter((x) => x.kode === 'ambang_bab_gratis').forEach((x) => { out += `<p class="kecil"><b>Catatan:</b> ${h(x.pesan)}</p>`; });
     if (k.nilai && k.nilai.skor) out += `<table class="tabel"><tr><th>Aspek</th><th>Skor</th><th>Ambang</th><th>Bukti</th></tr>${aspek.map((a) => { const s = k.nilai.skor[a.id]; return `<tr class="${s < a.min ? 'baris-merah' : ''}"><td>${h(a.label)}</td><td><b>${h(s)}</b></td><td>${a.min}</td><td class="kecil">${h(k.nilai.bukti ? k.nilai.bukti[a.id] : '')}</td></tr>`; }).join('')}</table>`;
     if (k.nilai && Array.isArray(k.nilai.masalah) && k.nilai.masalah.length) out += `<h5>Masalah dari editor</h5><ul>${k.nilai.masalah.map((m) => `<li><span class="kode">${h(m.aspek)}</span> ${h(m.masalah)} <div class="kutip">${h(m.kutipan)}</div><div class="kecil">Saran: ${h(m.saran)}</div></li>`).join('')}</ul>`;
     if (k.nilai && k.nilai.catatan_editor) out += `<p class="kecil"><i>${h(k.nilai.catatan_editor)}</i></p>`;
@@ -479,7 +482,15 @@
     ${jadwal.length ? `<table class="tabel"><tr><th>Bab</th><th>Tanggal</th><th>Akses</th><th>Status</th><th>Terbit</th></tr>${jadwal.map((j) => `<tr><td>${j.no}</td><td>${j.tanggal}</td><td>${j.no <= R.gratis ? 'Gratis' : 'Berbayar'}</td><td>${badge(babs[j.no - 1].status)}</td><td><input type="checkbox" data-aksi="terbit" data-n="${j.no}" ${R.terbit[j.no] ? 'checked' : ''}></td></tr>`).join('')}</table>` : '<p class="kecil">Isi tanggal mulai untuk membuat jadwal.</p>'}</div>
     <div class="panel"><h2>Statistik per bab (input manual dari platform)</h2><table class="tabel"><tr><th>Bab</th><th>Pembaca</th><th>Pembelian/buka</th></tr>${babs.map((b) => { const x = p.statistik.find((y) => y.no === b.no) || {}; return `<tr><td>${b.no}</td><td><input type="number" min="0" data-stat="pembaca" data-n="${b.no}" value="${h(x.pembaca == null ? '' : x.pembaca)}"></td><td><input type="number" min="0" data-stat="beli" data-n="${b.no}" value="${h(x.beli == null ? '' : x.beli)}"></td></tr>`; }).join('')}</table>
     <button data-aksi="simpanStat">Simpan & analisis</button>
-    ${st.retensi.length ? `<div class="pita">${st.retensi.map((r) => `<span class="sel" style="opacity:${Math.max(0.25, r.retensi)}" title="Bab ${r.no}: ${(r.retensi * 100).toFixed(0)}%">${r.no}<br><small>${(r.retensi * 100).toFixed(0)}%</small></span>`).join('')}</div>${st.penurunan_terbesar ? `<p><b>Penurunan terbesar:</b> dari Bab ${st.penurunan_terbesar.dari} ke Bab ${st.penurunan_terbesar.ke} (${(st.penurunan_terbesar.turun * 100).toFixed(0)}%). Pelajari bab ini dan catat temuannya untuk menyetel paket genre berikutnya.</p>` : ''}` : ''}</div>`;
+    ${st.retensi.length ? `<div class="pita">${st.retensi.map((r) => `<span class="sel" style="opacity:${Math.max(0.25, r.retensi)}" title="Bab ${r.no}: ${(r.retensi * 100).toFixed(0)}%">${r.no}<br><small>${(r.retensi * 100).toFixed(0)}%</small></span>`).join('')}</div>${st.penurunan_terbesar ? `<p><b>Penurunan terbesar:</b> dari Bab ${st.penurunan_terbesar.dari} ke Bab ${st.penurunan_terbesar.ke} (${(st.penurunan_terbesar.turun * 100).toFixed(0)}%). Pelajari bab ini dan catat temuannya untuk menyetel paket genre berikutnya.</p>` : ''}
+    <p><b>Bertahan dari bab sebelumnya:</b> ${NV.retensiBertahap(p.statistik).map((r) => `Bab ${r.dari}→${r.ke}: <b>${r.persen == null ? '-' : r.persen + '%'}</b>${r.ke <= R.gratis + 1 ? '' : ''}`).join(' · ')}</p>` : ''}
+    ${panelRetensiLintas(p)}</div>`;
+  }
+  // Perbandingan antarnovel: berapa persen pembaca bertahan di bab-bab awal
+  function panelRetensiLintas(p) {
+    const data = S.proyek.filter((x) => (x.statistik || []).length >= 2).map((x) => ({ x, r: NV.retensiBertahap(x.statistik).slice(0, 3) }));
+    if (data.length < 1) return '';
+    return `<h3>Perbandingan antarnovel (bab awal)</h3><table class="tabel"><tr><th>Novel</th><th>Bab 1→2</th><th>Bab 2→3</th><th>Bab 3→4</th></tr>${data.map(({ x, r }) => `<tr${x.id === p.id ? ' class="baris-tebal"' : ''}><td>${h(NV.judulBuku(x))}</td>${[0, 1, 2].map((i) => `<td>${r[i] && r[i].persen != null ? r[i].persen + '%' : '-'}</td>`).join('')}</tr>`).join('')}</table><p class="kecil">Bab 1→2 menunjukkan kekuatan rasa penasaran di akhir bab 1; Bab 3→4 menunjukkan keputusan membeli.</p>`;
   }
   function hitungJadwal(R, N) {
     if (!R.mulai) return []; const hari = { '7': [0, 1, 2, 3, 4, 5, 6], '3': [1, 3, 5], '2': [1, 4], '1': [1] }[R.pola] || [1, 3, 5];
@@ -687,6 +698,7 @@
       if (el.dataset.aksi === 'terbit') { p.rilis.terbit[el.dataset.n] = el.checked; NV.catatLog(p, `Bab ${el.dataset.n}`, el.checked ? 'terbit' : 'batal_terbit', ''); await simpan(p); return; }
       if (el.id === 'np-hubungan') { const a = document.getElementById('np-acuan'); if (a) { a.disabled = el.value === 'baru'; if (el.value === 'baru') a.value = ''; } }
       if (el.id === 'np-lokasi') { const n = document.getElementById('np-negara'); if (n) n.disabled = el.value !== 'luar_negeri'; }
+      if (el.id === 'np-genre') { const st = document.getElementById('np-sentuhan'); if (st) st.value = NV.sentuhanBawaan(el.value); }
       if (el.id === 'np-genre') { const g2 = document.getElementById('np-genre2'); if (g2) g2.innerHTML = opsiGenre2(el.value, g2.value); }
       if (el.dataset.ajak && p) { p.rilis = p.rilis || {}; p.rilis.cara_ajakan = nilai('aj-cara') || 'bio'; p.rilis.tautan_ajakan = nilai('aj-tautan'); p.rilis.url_karyakarsa = nilai('aj-kk').trim(); p.rilis.url_kustom = nilai('aj-kustom').trim(); await simpan(p); render(); return; }
       if (el.id === 'np-genre') { const g = PAKET.GENRE[el.value]; const pov = document.getElementById('np-pov'); if (g && pov) { [...pov.options].forEach((o) => (o.disabled = o.value !== 'otomatis' && !g.pov_diizinkan.includes(o.value))); if (pov.selectedOptions[0] && pov.selectedOptions[0].disabled) pov.value = 'otomatis'; } }
@@ -754,6 +766,7 @@
       latar: nilai('np-latar').trim(), pembaca_sasaran: nilai('np-sasaran').trim(), pembanding: [nilai('np-banding1'), nilai('np-banding2'), nilai('np-banding3')].map((x) => x.trim()).filter(Boolean),
       catatan_tren: nilai('np-tren').trim(), arahan: nilai('np-arahan').trim(),
       hubungan: { mode: nilai('np-hubungan') || 'baru', acuan_id: nilai('np-acuan') }, benih: bacaBenih(), peran_uang: nilai('np-uang') || 'lapisan', arah_rasa: nilai('np-arah').trim(),
+      sentuhan: nilai('np-sentuhan') || undefined,
       lokasi: { jenis: nilai('np-lokasi') || 'indonesia', negara: nilai('np-lokasi') === 'luar_negeri' ? nilai('np-negara') : '' }
     };
     if (![setelan.genre_utama, setelan.genre_sekunder].includes('romance_realistis')) setelan.benih.dinamika = '';

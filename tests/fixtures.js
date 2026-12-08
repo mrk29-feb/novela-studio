@@ -33,7 +33,10 @@ const kerangka = { jumlah_bab: N, bab: Array.from({ length: N }, (_, i) => ({
   tokoh_hadir: i % 4 === 3 ? ['rina', 'sumi'] : ['rina', 'bagas', 'sumi'], pov: 'rina',
   setup_baru: i === 0 ? [{ id: 'S1', deskripsi: 'map cokelat di lemari ibu' }] : i === 1 ? [{ id: 'S2', deskripsi: 'kuitansi koperasi bertanggal lama' }] : i === 2 ? [{ id: 'S3', deskripsi: 'kunci motor milik almarhum ayah' }] : [],
   bayaran: i === 6 ? ['S1'] : i === 9 ? ['S2'] : i === 10 ? ['S3'] : [],
-  simpul_uang: i % 2 === 0, adegan: ['Rina menemukan petunjuk baru di rumah', 'Rina berbicara dengan keluarganya tentang utang'], cliffhanger: ch[i]
+  simpul_uang: i % 2 === 0, adegan: ['Rina menemukan petunjuk baru di rumah', 'Rina berbicara dengan keluarganya tentang utang'], cliffhanger: ch[i],
+  pertanyaan_dibuka: i === 0 ? [{ id: 'Q1', teks: 'Siapa yang menyimpan map cokelat itu' }, { id: 'Q2', teks: 'Kenapa ibu menyembunyikan kuitansi' }] : [{ id: 'Q' + (i + 2), teks: 'Pertanyaan baru tentang rahasia keluarga nomor ' + (i + 2) }],
+  pertanyaan_dijawab: i >= 3 && i < N - 1 ? ['Q' + (i - 1)] : i === N - 1 ? ['Q1', 'Q' + (i - 1)] : [],
+  teaser_lanjut: i < N - 1 ? 'Apa yang akan Rina temukan di laci itu besok pagi?' : ''
 })) };
 
 // Generator prosa sintetis bervariasi (untuk menguji jalur LULUS mesin)

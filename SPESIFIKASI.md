@@ -162,3 +162,9 @@ Ringkasan perubahan terhadap bagian di atas; rincian ada di CHANGELOG.
 - Genre: `usia_min_tokoh` (Awal Dewasa = 18) dan `KOMBINASI_GENRE`.
 - Bahasa: paket `en` (English US). Proyek adaptasi (`mode: 'adaptasi'`) menyalin konsep & kerangka dari sumber (terkunci), menambah tahap `glosarium`, memvalidasi bab dengan kesetiaan (pemisah sama, rasio panjang 0,85-1,8, tokoh, angka, sisa kata Indonesia, dialog) dan kritikus kesetiaan/kefasihan/tata bahasa/gaya/konsistensi/batas konten.
 - Gerbang kata sandi hanya menghalangi pengunjung iseng: kode situs tetap publik, naskah tetap di browser pengguna.
+
+## 19. Perubahan v1.6 (8 Desember 2026)
+- DNA v1.4: `batas_konten.sentuhan` (bersih/hangat/manis) dengan `sentuhan_aktif` di snapshot proyek; `konteks` + `pemicu` untuk frasa bermakna ganda (proyek lama memakai daftar bawaan di kode).
+- Setelan: `sentuhan`. Kerangka P1.6: `pertanyaan_dibuka`, `pertanyaan_dijawab`, `teaser_lanjut`, `momen_hubungan` (bila ada dinamika hubungan).
+- Kritikus bab gratis (`NV.babGratis`, bawaan 3): aspek `penasaran` (+`chemistry` untuk romance); hook/emosi/chemistry/cliffhanger/penasaran berambang 8 dengan ambang lunak 7 setelah minimal satu perbaikan.
+- Tagar promosi P1.6: 3-5, dirapikan otomatis.

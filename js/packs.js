@@ -14,7 +14,7 @@
   // DNA PENULIS — byLia
   // ------------------------------------------------------------------------
   const DNA = {
-    versi: '1.3',
+    versi: '1.4',
     pen_name: 'byLia',
     handle: '@littlefindsbylia',
     tautan_toko: 'https://lynk.id/kap29',
@@ -57,14 +57,13 @@
     batas_konten: {
       boleh: ['utang dan kesulitan keuangan', 'warisan dan sengketa keluarga', 'konflik dengan mertua atau ipar', 'kehilangan pekerjaan', 'penyakit dan kematian (tanpa detail grafis)', 'kecurangan bisnis dan penipuan', 'pertengkaran verbal yang wajar'],
       disebut_tidak_digambarkan: ['perselingkuhan (hanya sebagai fakta yang diketahui/terungkap, tanpa adegan apa pun)', 'pertengkaran keras (dilaporkan, tidak diperagakan detail)', 'judi online sebagai masalah (tanpa memperagakan cara berjudi)'],
-      dilarang: ['segala hal bersifat seksual atau sensual, eksplisit maupun tersirat', 'sentuhan romantis selain bergandengan tangan', 'kekerasan fisik yang digambarkan, termasuk KDRT', 'kekerasan grafis atau darah', 'bunuh diri dan menyakiti diri', 'narkoba dan minuman keras', 'kata kasar dan umpatan', 'SARA dan ejekan fisik'],
+      dilarang: ['adegan seksual atau sensual, eksplisit maupun tersirat', 'adegan yang mengarah ke hubungan intim, termasuk fade-to-black atau kalimat yang menyiratkan ("malam itu mereka...")', 'deskripsi tubuh, napas memburu, desahan, lidah, ranjang, atau sensasi fisik saat bersentuhan', 'kontak romantis yang melibatkan tokoh di bawah 18 tahun', 'sentuhan romantis di luar tingkat sentuhan novel ini', 'kekerasan fisik yang digambarkan, termasuk KDRT', 'kekerasan grafis atau darah', 'bunuh diri dan menyakiti diri', 'narkoba dan minuman keras', 'kata kasar dan umpatan', 'SARA dan ejekan fisik'],
       // Pola regex (huruf kecil). MUTLAK: satu temuan = GAGAL, tidak bisa dikecualikan.
       leksikon: [
         // seksual / sensual (eksplisit & tersirat)
         'seks', 'seksual', 'seksi', 'sensual', 'erotis', 'birahi', 'bergairah', 'gairah(?:nya)?', 'hasrat (?:liar|terpendam|membara)', 'telanjang', 'tanpa busana', 'setengah telanjang', 'bercinta', 'bercumbu', 'mencumbu', 'cumbu(?:an)?',
-        'ciuman(?!\\s+(?:di\\s+)?(?:tangan|kening|dahi))', 'berciuman', 'mencium bibir', 'menciumi', 'bibir(?:nya)? (?:menyentuh|bertemu|melumat)', 'melumat', 'mendesah', 'desahan', 'lekuk tubuh', 'tubuh (?:molek|indah(?:nya)?|mungil(?:nya)?)',
-        'malam pertama', 'menghabiskan malam (?:bersama|berdua)', 'tidur bersama', 'satu ranjang', 'di atas ranjang', 'kamar hotel berdua', 'menginap berdua', 'membuka (?:baju|pakaian)(?:nya)?', 'melepas (?:baju|pakaian)(?:nya)?', 'pelukan hangat (?:sang )?kekasih',
-        'memeluk (?:erat )?tubuh(?:nya)?', 'mengecup(?!\\s+(?:kening|dahi|tangan|pipi|ubun))', 'kecupan(?!\\s+(?:di\\s+)?(?:kening|dahi))', 'menggoda (?:dengan|sambil) (?:tatapan|senyum) nakal', 'nakal(?:nya)? menggoda', 'genit',
+        'bibir(?:nya)? melumat', 'melumat', 'menciumi (?:leher|tubuh|dada|bahu)(?:nya)?', 'lekuk tubuh', 'tubuh (?:molek|indah(?:nya)?|mungil(?:nya)?)',
+        'menggoda (?:dengan|sambil) (?:tatapan|senyum) nakal', 'nakal(?:nya)? menggoda', 'genit',
         // kekerasan grafis
         'darah (?:mengucur|muncrat|menggenang|segar)', 'bersimbah darah', 'berlumuran darah', 'jenazah membusuk', 'menganiaya', 'dianiaya', 'penganiayaan', 'babak belur', 'memukuli',
         // menyakiti diri
@@ -76,8 +75,23 @@
       ],
       // AMBIGU: bisa kiasan atau benda ("hujan memukul kaca", "cicilan mencekik"). Temuan = KONFIRMASI;
       // penulis menekan "Ini kiasan" untuk frasa itu (dicatat). Tetap diawasi kritikus (batas_konten = 10).
+      // TINGKAT SENTUHAN per novel (v1.6). Pola di tingkat terpilih = GAGAL.
+      sentuhan: {
+        bersih: { label: 'Bersih', izin: 'sentuhan romantis hanya bergandengan tangan', pola: ['ciuman(?!\\s+(?:di\\s+)?(?:tangan|kening|dahi))', 'berciuman', 'mencium bibir', 'bibir(?:nya)? (?:menyentuh|bertemu)', 'mengecup(?!\\s+(?:kening|dahi|tangan|pipi|ubun))', 'kecupan(?!\\s+(?:di\\s+)?(?:kening|dahi))', 'pelukan hangat (?:sang )?kekasih', 'kiss(?:ed|es|ing)?(?! (?:her|his|my|your|the) (?:forehead|hand))'] },
+        hangat: { label: 'Hangat', izin: 'bergandengan, pelukan, dan kecupan di dahi, kening, pipi, atau tangan; TANPA ciuman bibir', pola: ['ciuman(?!\\s+(?:di\\s+)?(?:tangan|kening|dahi|pipi))', 'berciuman', 'mencium bibir', 'bibir(?:nya)? (?:menyentuh|bertemu)', 'mengecup bibir', 'kiss(?:ed|es|ing)? (?:her|him|me|you) on the lips', 'kissed (?:her|him)(?=[.,!?])'] },
+        manis: { label: 'Manis', izin: 'bergandengan, pelukan, kecupan, dan ciuman bibir yang singkat. Tulis lewat emosinya (ragu sebelum, debar, canggung sesudahnya), bukan sensasi fisik. Ciuman tidak berlanjut ke adegan lain', pola: [] }
+      },
+      // Frasa bermakna ganda: aman bila berdiri sendiri ("malam pertama di toko"). Diperiksa bersama kata pemicu di sekitarnya (±12 kata):
+      // pemicu >= ambang = KONFIRMASI, pemicu >= ambang + 1 = GAGAL.
+      konteks: [
+        { pola: 'malam pertama', ambang: 1 }, { pola: 'menghabiskan malam (?:bersama|berdua)', ambang: 1 }, { pola: 'tidur bersama', ambang: 1 }, { pola: 'satu ranjang', ambang: 1 }, { pola: 'di atas ranjang', ambang: 1 },
+        { pola: 'kamar hotel berdua', ambang: 1 }, { pola: 'menginap berdua', ambang: 1 }, { pola: 'membuka (?:baju|pakaian)(?:nya)?', ambang: 1 }, { pola: 'melepas (?:baju|pakaian)(?:nya)?', ambang: 1 },
+        { pola: 'memeluk (?:erat )?tubuh(?:nya)?', ambang: 1 }, { pola: 'menciumi', ambang: 1 }, { pola: 'napas(?:nya)? (?:memburu|terengah)', ambang: 1 }, { pola: 'mendesah', ambang: 2 }, { pola: 'desahan', ambang: 2 },
+        { pola: 'malam itu mereka', ambang: 1 }, { pola: 'spent the night', ambang: 1 }, { pola: 'bed together', ambang: 1 }, { pola: 'moan(?:ed|s|ing)?', ambang: 1 }
+      ],
+      pemicu: ['tubuh(?:nya)?', 'ranjang', 'kasur', 'selimut', 'lidah', 'leher(?:nya)?', 'dada(?:nya)?', 'pinggang(?:nya)?', 'paha(?:nya)?', 'kulit(?:nya)?', 'pengantin', 'bulan madu', 'akad', 'berduaan', 'kamar (?:pengantin|hotel|tidur)', 'memeluk(?:nya)?', 'mencium(?:nya)?', 'ciuman', 'kecupan', 'berciuman', 'melepas', 'membuka', 'gairah', 'hasrat', 'mendesah', 'desahan', 'telanjang', 'bed', 'body', 'skin', 'lips', 'tongue', 'neck', 'undress(?:ed)?'],
       leksikon_en: ['sex(?:ual|ually|y)?', 'sensual(?:ly)?', 'seductive(?:ly)?', 'naked', 'nude', 'undress(?:ed|es|ing)?', 'make out', 'making out', 'made love', 'making love', 'caress(?:ed|es|ing)?', 'cuddl(?:e|ed|es|ing)', 'aroused', 'lust(?:ful)?', 'lingerie', 'condom', 'orgasm', 'erotic', 'nipples?', 'cocaine', 'heroin', 'marijuana', 'meth', 'vodka', 'whisk(?:e)?y', 'tequila', 'beer', 'got drunk', 'suicide', 'kill (?:himself|herself|myself|themselves)', 'self-harm', 'fuck(?:ing|ed|er)?', 'shit(?:ty)?', 'bitch', 'bastard', 'asshole', 'goddamn'],
-      leksikon_ambigu_en: ['kiss(?:ed|es|ing)?', 'breasts?', 'weed', 'hug(?:ged|s|ging)?', 'embrace(?:d|s)?', 'thighs?', 'drunk', 'wine', 'alcohol', 'blood(?:y)?', 'punch(?:ed|es|ing)?', 'slap(?:ped|s)?', 'stab(?:bed|s)?', 'gun', 'knife', 'damn', 'hell', 'bed together', 'moan(?:ed|s|ing)?'],
+      leksikon_ambigu_en: ['breasts?', 'weed', 'thighs?', 'drunk', 'wine', 'alcohol', 'blood(?:y)?', 'punch(?:ed|es|ing)?', 'slap(?:ped|s)?', 'stab(?:bed|s)?', 'gun', 'knife', 'damn', 'hell'],
       leksikon_ambigu: [
         'menampar', 'ditampar', 'tamparan', 'memukul(?!\\s+meja)', 'dipukul', 'pukulan keras', 'menendang', 'ditendang', 'tendangan', 'mencekik', 'dicekik', 'menjambak', 'dijambak', 'ditusuk', 'tusukan', 'menyayat',
         'lebam', 'mayat', 'membuka kancing(?:nya)?', 'paha(?:nya)?(?!\\s+ayam)', 'pinggul(?:nya)?', 'mabuk', 'alkohol'
@@ -811,8 +825,8 @@
   // KONFIGURASI UMUM
   // ------------------------------------------------------------------------
   const KONFIG = {
-    versi_aplikasi: '1.5.0',
-    versi_prompt: 'P1.5',
+    versi_aplikasi: '1.6.0',
+    versi_prompt: 'P1.6',
     negara_latar: ['Jepang', 'Korea Selatan', 'Singapura', 'Malaysia', 'Australia', 'Belanda', 'Inggris', 'Jerman', 'Turki', 'Amerika Serikat'],
     bawaan_proyek: { target_bab: 12, kata_per_bab: 2000, tingkat_dramatisasi: 3, bahasa: 'id', bobot_sekunder: 0.3 },
     batas_percobaan: 2, // maksimal perbaikan per tahap sebelum MACET

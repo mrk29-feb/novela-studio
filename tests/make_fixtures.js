@@ -11,11 +11,11 @@ const sk = {}; const bk = {}; aspekK.forEach((a) => { sk[a.id] = a.id === 'batas
 out.kritikKonsep = `===NILAI===\n${JSON.stringify({ skor: sk, bukti: bk, masalah: [], catatan_editor: 'Kuat dan menjual.' })}\n===SELESAI===`;
 out.kerangka = `===KERANGKA===\n${JSON.stringify(F.kerangka)}\n===SELESAI===`;
 out.bab = []; out.kritikBab = [];
-const pp = NV.buatProyek(F.setelan, PAKET).proyek; const aspekB = NV.aspekKritik(pp, 'bab');
+const pp = NV.buatProyek(F.setelan, PAKET).proyek; 
 for (let n = 1; n <= F.N; n++) {
   const t = F.prosa(960, 11 + n * 7); // sama dengan babT
   out.bab.push(F.jawabanBab(n, t, F.ringkasanBab(n, t)));
-  const kal = NV.kalimat(t); const s = {}; const b = {}; aspekB.forEach((a) => { s[a.id] = a.id === 'batas_konten' ? 10 : 8; b[a.id] = kal.find((x) => NV.jumlahKata(x) >= 6 && NV.jumlahKata(x) <= 30); });
+  const kal = NV.kalimat(t); const s = {}; const b = {}; NV.aspekKritik(pp, 'bab', n).forEach((a) => { s[a.id] = a.id === 'batas_konten' ? 10 : 8; b[a.id] = kal.find((x) => NV.jumlahKata(x) >= 6 && NV.jumlahKata(x) <= 30); });
   out.kritikBab.push(`===NILAI===\n${JSON.stringify({ skor: s, bukti: b, masalah: [], catatan_editor: 'Baik.' })}\n===SELESAI===`);
 }
 const blurb = { tagline: 'Rumah itu menyimpan utang yang tidak pernah dibicarakan', blurb_pendek: 'Rina menanggung ibu dan rumah tua keluarganya dengan gaji pegawai bank. Lalu surat koperasi datang atas nama ibu yang tidak pernah berutang, dan semua yang Rina percayai mulai retak.', blurb_panjang: Array(9).fill('Rina menjaga rumah keluarga dengan gaji yang pas-pasan setiap bulan.').join(' '), sinopsis: Array(14).fill('Rina menelusuri utang keluarga sampai menemukan kebenaran tentang ayahnya.').join(' '), kata_kunci: ['drama keluarga', 'novel keluarga', 'utang keluarga', 'novela', 'novel bersih'], catatan_penulis: Array(5).fill('Cerita ini lahir dari obrolan tentang uang di meja makan.').join(' ') };
