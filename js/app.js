@@ -283,11 +283,23 @@
     return `${metrik}<details ${gerbang && t.status === 'lulus' ? 'open' : ''}><summary>Baca naskah${gerbang ? ' (WAJIB dibaca: gerbang penulis)' : ''}</summary><div class="naskah">${naskah}</div></details>${d.hasil.ringkasan ? `<details><summary>Ringkasan untuk mesin</summary><pre>${h(JSON.stringify(d.hasil.ringkasan, null, 2))}</pre></details>` : ''}`;
   }
 
+  // Perbaikan ringan & sunting langsung untuk bab yang sudah LULUS kritikus
+  function panelRingan(p, key, t) {
+    const d = NV.drafTerakhir(t); const masalah = NV.masalahEditor(t); const hasil = S.ringan && S.ringan.key === key ? S.ringan : null;
+    const isu = hasil ? `${hasil.ok ? `<p class="ok">${h(hasil.pesan)}</p>` : `<p class="isu gagal">${h(hasil.pesan)}</p>`}${(hasil.isu || []).filter((x) => x.tingkat !== 'INFO').map((x) => `<div class="isu ${x.tingkat === 'GAGAL' ? 'gagal' : 'peringatan'}"><b>${x.tingkat}</b> ${h(x.pesan)}${x.kutipan ? ` <span class="kecil">(${h(NV.potong(x.kutipan, 25))})</span>` : ''}</div>`).join('')}` : '';
+    return `<div class="panel ringan"><h4>Perbaikan ringan${d && d.ringan ? ' <span class="kecil">(sudah diterapkan sekali: masalah editor ditangani)</span>' : ''}</h4>
+    <p class="kecil">Untuk masalah kecil yang dicatat editor walau bab sudah lulus. Hanya bagian yang bermasalah diubah (minimal 80% naskah tetap sama). Diperiksa mesin, tidak perlu kritikus ulang.</p>
+    ${masalah.length ? `<div class="aksi"><button data-aksi="salinRingan" data-key="${key}">Salin prompt perbaikan ringan (${masalah.length} masalah)</button></div>
+    <label>Tempel jawaban Gemini<textarea id="ringan-${key}" rows="4" placeholder="===BAB ${key}=== ===NASKAH=== ... ===SELESAI==="></textarea></label>
+    <div class="aksi"><button class="utama kecil" data-aksi="terapkanRingan" data-key="${key}">Terapkan perbaikan</button></div>` : '<p class="kecil">Editor tidak mencatat masalah.</p>'}
+    <details><summary>Sunting langsung (satu-dua kalimat)</summary><textarea id="sunting-${key}" rows="16">${h(d ? d.hasil.naskah : '')}</textarea><div class="aksi"><button class="kecil" data-aksi="simpanSunting" data-key="${key}">Simpan suntingan</button></div></details>${isu}</div>`;
+  }
   function aksiTahap(p, key, t) {
     const out = [];
     if (t.status === 'lulus') {
       if (typeof key === 'number' && NV.perluGerbang(p, key)) out.push(`<label class="cek"><input type="checkbox" id="gerbang-${key}"> Saya sudah membaca Bab ${key} dan menyetujuinya.</label>`);
       out.push(`<button class="utama" data-aksi="kunci" data-key="${key}">Kunci ${NV.labelTahap(key)}</button>`);
+      if (typeof key === 'number' || key === 'BONUS') out.push(panelRingan(p, key, t));
     }
     if (['gagal', 'kritik_gagal', 'konfirmasi', 'macet', 'menunggu_kritik'].includes(t.status)) out.push(`<button class="sekunder" data-aksi="ulang" data-key="${key}">Ulangi dari awal (prompt baru)</button>`);
     if (t.status === 'macet') { const c = NV.bisaDikecualikan(p, key); if (c.bisa) out.push(`<div class="kecualikan"><input id="alasan-${key}" placeholder="Alasan pengecualian (dicatat)"><button class="peringatan" data-aksi="kecualikan" data-key="${key}">Kecualikan & loloskan</button></div>`); else out.push(`<p class="kecil">Pengecualian: ${h(c.alasan)}</p>`); }
@@ -700,7 +712,18 @@
         case 'tempel': { const v = nilai('tempel-' + key); if (!v.trim()) return toast('Tempel jawaban AI dulu.', 'peringatan'); const r = NV.terimaDraf(p, key, v); if (!r.ok) return toast(r.pesan, 'galat'); await simpan(p); toast(`Diperiksa: ${LABEL_STATUS[r.status]}`, r.status === 'menunggu_kritik' || r.status === 'lulus' ? 'ok' : 'peringatan'); render(); break; }
         case 'tempelKritik': { const v = nilai('tempel-' + key); if (!v.trim()) return toast('Tempel penilaian kritikus dulu.', 'peringatan'); const r = NV.terimaKritik(p, key, v); if (!r.ok) return toast(r.pesan, 'galat'); await simpan(p); toast(r.kritik.sahFormat ? (r.kritik.lulus ? 'Kritikus: LULUS' : 'Kritikus: di bawah ambang') : 'Penilaian tidak sah. Jalankan ulang di percakapan baru.', r.kritik.lulus ? 'ok' : 'peringatan'); render(); break; }
         case 'izinkan': { const tk = el.dataset.token; const st = tk.startsWith('kiasan:') ? NV.izinkanKiasan(p, key, tk.slice(7)) : NV.izinkanIstilah(p, key, tk); await simpan(p); toast(`"${tk.replace(/^kiasan:/, '')}" diizinkan. Status: ${LABEL_STATUS[st] || st}`, 'ok'); render(); break; }
-        case 'kunci': { const r = NV.kunci(p, key, { dibaca: cek('gerbang-' + key) }); if (!r.ok) return toast(r.pesan, 'galat'); await simpan(p); toast(`${NV.labelTahap(key)} dikunci.${key === 'konsep' && p.setelan.pov === 'otomatis' ? ' POV: ' + NV.labelPOV(NV.pov(p)) + '.' : ''}`, 'ok'); if (typeof key === 'number' && key < p.setelan.target_bab) S.babPilih = key + 1; render(); break; }
+        case 'salinRingan': { if (await salinTeks(NV.promptPerbaikanRingan(p, key))) toast('Prompt perbaikan ringan disalin. Tempel ke Gemini (percakapan yang sama boleh).', 'ok'); break; }
+        case 'terapkanRingan': case 'simpanSunting': {
+          const manual = a === 'simpanSunting'; const isi = nilai((manual ? 'sunting-' : 'ringan-') + key); if (!isi.trim()) return toast('Kosong.', 'galat');
+          const r = NV.terimaPerbaikanRingan(p, key, isi, { sumber: manual ? 'manual' : 'gemini' });
+          S.ringan = { key, ok: r.ok, pesan: r.ok ? (manual ? 'Suntingan disimpan dan lolos pemeriksaan mesin.' : 'Perbaikan diterapkan dan lolos pemeriksaan mesin.') : r.pesan, isu: r.isu || [] };
+          if (r.ok) await simpan(p); render(); break;
+        }
+        case 'kunci': {
+          const tk = NV.tahap(p, key); const fakta = NV.masalahFakta(tk);
+          if (fakta.length && !confirm(`Editor mencatat ${fakta.length} masalah logika/konsistensi yang belum diperbaiki:\n\n${fakta.map((m, i) => `${i + 1}. ${m.masalah}`).join('\n')}\n\nOK = kunci saja (sudah saya pertimbangkan). Batal = perbaiki dulu lewat "Perbaikan ringan".`)) return;
+          if (fakta.length) NV.catatLog(p, NV.labelTahap(key), 'kunci_dengan_catatan', `${fakta.length} masalah logika/konsistensi diabaikan penulis`);
+          const r = NV.kunci(p, key, { dibaca: cek('gerbang-' + key) }); if (!r.ok) return toast(r.pesan, 'galat'); await simpan(p); toast(`${NV.labelTahap(key)} dikunci.${key === 'konsep' && p.setelan.pov === 'otomatis' ? ' POV: ' + NV.labelPOV(NV.pov(p)) + '.' : ''}`, 'ok'); if (typeof key === 'number' && key < p.setelan.target_bab) S.babPilih = key + 1; render(); break; }
         case 'ulang': { if (!confirm('Mulai ulang tahap ini dengan prompt baru? Draf lama tetap tersimpan di riwayat.')) return; NV.ulangDariAwal(p, key, 'diminta penulis'); await simpan(p); render(); break; }
         case 'kecualikan': { const r = NV.kecualikan(p, key, nilai('alasan-' + key)); if (!r.ok) return toast(r.pesan, 'galat'); await simpan(p); toast('Dikecualikan dan dicatat.', 'peringatan'); render(); break; }
         case 'bukaKunci': { if (!confirm('Buka kunci tahap ini?')) return; const r = NV.bukaKunci(p, key, 'diminta penulis'); if (!r.ok) return toast(r.pesan, 'galat'); await simpan(p); render(); break; }

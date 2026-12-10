@@ -1,5 +1,13 @@
 # Changelog — Novela Studio byLia
 
+## v1.8.0 (2026-12-11)
+Bab yang lulus kritikus tetapi masih punya catatan editor kini bisa dirapikan tanpa macet.
+- **Perbaikan ringan**: untuk bab berstatus LULUS, dashboard menyusun prompt dari "Masalah dari editor" (ubah hanya bagian yang dikutip). Hasilnya diperiksa mesin seperti biasa dan wajib mirip naskah lama (minimal 80% sama); tidak perlu kritikus ulang. Bila ditolak, naskah lama tetap dipakai.
+- **Sunting langsung**: koreksi satu-dua kalimat di dashboard, diperiksa mesin yang sama.
+- **Kunci yang sadar**: bila editor mencatat masalah logika/konsistensi yang belum diperbaiki, tombol kunci menampilkannya dulu (kunci saja atau perbaiki dulu); pilihan dicatat di log.
+- **Pemisah adegan**: varian seperti "- * *", "* * -", "***", "• * *", juga yang menempel di tengah baris, otomatis menjadi "* * *" di paragraf sendiri (berlaku juga saat ekspor naskah lama).
+- **Peringatan emosi dinamai langsung** (mis. "debar hangat bercampur canggung", "merasa sangat malu") bila muncul 3 kali atau lebih; hanya peringatan.
+
 ## v1.7.1 (2026-12-10)
 Adendum format baku Ruang Analis v1.3/v1.4 (pencatat ID resmi: Studio Analis).
 - Brief v1.2, v1.3, dan v1.4 diterima.

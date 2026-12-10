@@ -933,7 +933,10 @@ ${inti ? `- mekanisme_uang: ${kat.mekanisme_uang.map((m) => `${m.id} (${m.label}
   // Pemisah adegan selalu berdiri di paragraf sendiri
   NV.rapikanPemisah = (teks) => {
     const asal = String(teks == null ? '' : teks);
-    let t = asal.replace(/[ \t]*\n?[ \t]*\*[ \t]?\*[ \t]?\*(?!\*)[ \t]*\n?[ \t]*/g, '\n\n* * *\n\n').replace(/\n{3,}/g, '\n\n');
+    // varian pemisah (- * *, * * -, ***, * *, • * *, ~ ~ ~) diseragamkan dulu menjadi * * *, juga bila menempel di tengah baris
+    let t = asal.replace(/^[ \t]*(?:[*~#=•◆◇·\-–—][ \t]*){3,}$/gm, (m) => (/[*~#•◆◇·]/.test(m) ? '* * *' : m))
+      .replace(/(^|[ \t\n])(?:[-–—•·~#][ \t]?)?\*[ \t]?\*(?:[ \t]?[*\-–—•·~#])?(?=[ \t\n]|$)/g, (m, a) => `${a}* * *`);
+    t = t.replace(/[ \t]*\n?[ \t]*\*[ \t]?\*[ \t]?\*(?!\*)[ \t]*\n?[ \t]*/g, '\n\n* * *\n\n').replace(/\n{3,}/g, '\n\n');
     t = t.replace(/^\s*\n/, '');
     return { teks: t, berubah: t !== asal };
   };
@@ -1624,7 +1627,7 @@ ${gratis ? `- Paragraf terakhir: berhenti tepat di titik paling menegangkan atau
         if (sama.length > 10) isu.push(NV.isu('GAGAL', 'daur_ulang', `${sama.length} frasa 6-kata sama persis dengan bab sebelumnya (maks 10). Contoh: "${sama.slice(0, 3).map((x) => x.frasa).join('", "')}".`));
         else if (sama.length > 3) isu.push(NV.isu('PERINGATAN', 'daur_ulang', `${sama.length} frasa 6-kata sama dengan bab sebelumnya.`, sama[0].frasa));
       }
-      isu.push(...NV.cekUlangAntarbab(p, n, naskah), ...NV.cekBabGratis(p, n, naskah));
+      isu.push(...NV.cekUlangAntarbab(p, n, naskah), ...NV.cekBabGratis(p, n, naskah), ...NV.cekNamaEmosi(naskah, bhs));
       if (bhs.id === 'en') isu.push(...NV.cekEjaInggris(naskah, NV.abaikanEja(p)));
       if (NV.v15(p)) isu.push(...NV.cekTempatNaskah(p, naskah));
     } else if (!u.bagian.NASKAH) { /* sudah dicatat */ } else isu.push(NV.isu('GAGAL', 'kosong', 'Naskah kosong.'));
@@ -2429,6 +2432,70 @@ ${adaSampulAI ? '• Ilustrasi sampul dibuat dengan AI (Gemini); tata letak dan 
     return NV.perluKritik(key) ? 'menunggu_kritik' : 'lulus';
   };
 
+  // ---------- PERBAIKAN RINGAN (v1.8): untuk bab yang sudah LULUS kritikus tetapi editor masih mencatat masalah ----------
+  NV.masalahEditor = (t) => { const d = t && NV.drafTerakhir(t); return (d && d.kritik && d.kritik.nilai && Array.isArray(d.kritik.nilai.masalah)) ? d.kritik.nilai.masalah.filter((m) => m && m.aspek) : []; };
+  NV.ASPEK_FAKTA = ['logika', 'konsistensi', 'kesetiaan'];
+  NV.masalahFakta = (t) => { const d = t && NV.drafTerakhir(t); if (!d || d.ringan) return []; return NV.masalahEditor(t).filter((m) => NV.ASPEK_FAKTA.includes(m.aspek)); };
+  NV.kemiripanNaskah = (lama, baru) => {
+    const g = (x) => { const w = NV.kata(NV.untukBanding(x)); const s = new Set(); for (let i = 0; i + 3 <= w.length; i++) s.add(w.slice(i, i + 3).join(' ')); return s; };
+    const a = g(lama), b = g(baru); if (!a.size) return 1; let sama = 0; a.forEach((x) => { if (b.has(x)) sama++; }); return sama / a.size;
+  };
+  NV.promptPerbaikanRingan = (p, key) => {
+    const t = NV.tahap(p, key); const d = NV.drafTerakhir(t); const masalah = NV.masalahEditor(t); const label = key === 'BONUS' ? 'EPILOG' : `BAB ${key}`;
+    return `${NV.kepala(p, `PERBAIKAN RINGAN ${label}`)}
+
+[TUGAS]
+Bab ini sudah LULUS penilaian editor. Perbaiki HANYA masalah di bawah ini. Semua kalimat lain harus tetap SAMA PERSIS, kata demi kata. Jangan menambah adegan, jangan memotong, jangan menulis ulang bagian yang tidak disebut. Mesin menolak jika perubahan terlalu besar.
+
+[MASALAH DARI EDITOR]
+${masalah.map((m, i) => `${i + 1}. (${m.aspek}) ${m.masalah}\n   Kutipan: "${m.kutipan}"\n   Saran: ${m.saran}`).join('\n')}
+
+[ATURAN]
+- Bila dua masalah saling terkait (misalnya detail yang sama di dua adegan), perbaiki dengan SATU versi fakta yang konsisten di seluruh bab.
+- Tunjukkan emosi lewat tindakan, gestur, atau dialog; jangan menamai emosi.
+- Pemisah adegan: satu baris "* * *" dengan baris kosong di atas dan bawahnya.
+- Tanpa tanda pisah panjang (—/–). Tanpa judul bab, catatan, atau komentar.
+
+[NASKAH SAAT INI]
+${d.hasil.naskah}
+
+${NV.blokAturanJawaban()}
+
+[FORMAT JAWABAN: WAJIB PERSIS]
+===BAB ${key}===
+===NASKAH===
+(naskah lengkap yang sudah diperbaiki)
+===SELESAI===`;
+  };
+  // input = jawaban Gemini (sumber 'gemini') atau naskah hasil sunting langsung (sumber 'manual'). Tidak pernah mengubah status bila ditolak.
+  NV.terimaPerbaikanRingan = (p, key, input, opsi) => {
+    opsi = opsi || {}; const t = NV.tahap(p, key);
+    if (t.status !== 'lulus') return { ok: false, pesan: 'Perbaikan ringan hanya untuk bab berstatus LULUS (belum dikunci).' };
+    const lama = NV.drafTerakhir(t); let naskah = input;
+    if (opsi.sumber !== 'manual') {
+      const u = NV.uraiJawaban(input, ['BAB', 'NASKAH']); if (!u.bagian.NASKAH) return { ok: false, pesan: 'Penanda ===NASKAH=== tidak ditemukan.', isu: u.isu };
+      if (u.bagian.BAB && String(u.bagian.BAB.arg) !== String(key)) return { ok: false, pesan: `Penanda ===BAB ${u.bagian.BAB.arg}=== tidak sesuai.` };
+      naskah = u.bagian.NASKAH.isi;
+    }
+    naskah = String(naskah || '').trim(); if (!naskah) return { ok: false, pesan: 'Naskah kosong.' };
+    const mentah = NV.adaptasi(p) ? `===BAB ${key}===\n===NASKAH===\n${naskah}\n===SELESAI===` : `===BAB ${key}===\n===NASKAH===\n${naskah}\n===RINGKASAN===\n${JSON.stringify(lama.hasil.ringkasan)}\n===SELESAI===`;
+    const v = NV.validasiTahap(p, key, mentah); const isu = v.isu.slice();
+    if (v.hasil) { const mirip = NV.kemiripanNaskah(lama.hasil.naskah, v.hasil.naskah); if (mirip < 0.8) isu.push(NV.isu('GAGAL', 'perubahan_besar', `Perubahan terlalu besar untuk perbaikan ringan (${Math.round(mirip * 100)}% naskah lama tetap sama; minimal 80%). Tempel sebagai draf baru lewat alur biasa agar dinilai ulang kritikus.`)); }
+    if (isu.some((x) => x.tingkat === 'GAGAL' || x.tingkat === 'KONFIRMASI')) return { ok: false, pesan: 'Perbaikan ditolak; naskah lama tetap dipakai.', isu };
+    const d = { waktu: NV.sekarang(), mentah: NV.norm(mentah), hasil: v.hasil, isu, kritik: lama.kritik ? NV.salin(lama.kritik) : null, ringan: { sumber: opsi.sumber || 'gemini', dari_draf: t.draf.length, masalah: NV.masalahEditor(t).length } };
+    t.draf.push(d); t.kritik = d.kritik; t.status = 'lulus';
+    NV.catatLog(p, NV.labelTahap(key), 'perbaikan_ringan', `${d.ringan.sumber}: ${d.ringan.masalah} masalah editor ditangani`);
+    return { ok: true, draf: d, isu };
+  };
+  // 5. Peringatan: emosi yang dinamai langsung di narasi (gaya byLia menunjukkan lewat tindakan)
+  NV.EMOSI = 'marah|malu|takut|cemas|sedih|bahagia|senang|lega|kecewa|canggung|gugup|bersalah|rindu|haru|debar(?:an)?|gelisah|panik|cemburu|kesal|bingung|ragu|hangat|sesak|perih|getir|bangga|sungkan|risau';
+  NV.cekNamaEmosi = (naskah, bhs) => {
+    if (bhs && bhs.id === 'en') return [];
+    const nar = NV.narasi(naskah); const E = NV.EMOSI;
+    const re = new RegExp(`\\b(?:(?:rasa|perasaan)\\s+(?:${E})\\b|merasa\\s+(?:sangat\\s+|begitu\\s+|agak\\s+)?(?:${E})\\b|(?:${E})\\s+(?:bercampur|berbaur|beradu)\\s+(?:dengan\\s+)?(?:rasa\\s+)?(?:${E})\\b|(?:${E}),\\s*(?:${E}),?\\s+(?:dan|sekaligus)\\s+(?:${E})\\b)`, 'giu');
+    const hit = nar.match(re) || []; if (hit.length < 3) return [];
+    return [NV.isu('PERINGATAN', 'nama_emosi', `Emosi dinamai langsung ${hit.length}× di narasi. Gaya byLia menunjukkan emosi lewat tindakan, gestur, atau dialog.`, hit.slice(0, 3).join(' | '))];
+  };
   NV.terimaDraf = (p, key, mentah) => {
     const syarat = NV.syaratTahap(p, key); if (syarat) return { ok: false, pesan: syarat };
     const t = NV.tahap(p, key);

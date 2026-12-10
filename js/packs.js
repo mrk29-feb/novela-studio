@@ -825,7 +825,7 @@
   // KONFIGURASI UMUM
   // ------------------------------------------------------------------------
   const KONFIG = {
-    versi_aplikasi: '1.7.1',
+    versi_aplikasi: '1.8.0',
     versi_prompt: 'P1.6',
     negara_latar: ['Jepang', 'Korea Selatan', 'Singapura', 'Malaysia', 'Australia', 'Belanda', 'Inggris', 'Jerman', 'Turki', 'Amerika Serikat'],
     bawaan_proyek: { target_bab: 12, kata_per_bab: 2000, tingkat_dramatisasi: 3, bahasa: 'id', bobot_sekunder: 0.3 },
