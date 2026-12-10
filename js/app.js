@@ -571,8 +571,8 @@
     const baris = S.brief.slice().sort((a, b) => (b.diterima || '').localeCompare(a.diterima || '')).map((x) => { const p = S.proyek.find((q) => q.id === x.proyek_id);
       return `<tr><td><b>${h(x.id)}</b></td><td>${h(x.brief.tanggal)}</td><td>${h(x.brief.kampanye)}</td><td>${h(p ? BR.judul(p) : x.brief.novel.judul)}</td><td>${h(x.brief.peran)}${x.brief.sisi ? ' · ' + h(x.brief.sisi) : ''}</td><td><span class="badge st-${x.status === 'dilaporkan' ? 'terkunci' : x.status === 'diterima' ? 'belum' : 'lulus'}">${LABEL_BRIEF[x.status]}</span></td><td><button class="kecil" data-aksi="briefBuka" data-id="${h(x.id)}">Buka</button></td></tr>`; }).join('');
     return `<h1>Brief Ruang Analis</h1>
-    <p class="kecil">Modul tambahan: Ruang Analis memberi arahan (BRIEF-INTEL v1.2), dashboard menyusun bahan promosi dari novel yang sudah siap, lalu menyiapkan LAPOR-INTEL. Tidak mengubah tahapan menulis. ID hanya dari Ruang Analis.</p>
-    <div class="panel"><h3>Tempel brief atau pola</h3><textarea id="br-teks" rows="10" placeholder="===BRIEF-INTEL v1.2=== ... ===AKHIR-BRIEF===  atau  ===POLA-INTEL v1=== ... ===AKHIR-POLA==="></textarea>
+    <p class="kecil">Modul tambahan: Ruang Analis memberi arahan (BRIEF-INTEL v1.2-v1.4), dashboard menyusun bahan promosi dari novel yang sudah siap, lalu menyiapkan LAPOR-INTEL. Tidak mengubah tahapan menulis. ID hanya dari Ruang Analis.</p>
+    <div class="panel"><h3>Tempel brief atau pola</h3><textarea id="br-teks" rows="10" placeholder="===BRIEF-INTEL v1.4=== ... ===AKHIR-BRIEF===  atau  ===POLA-INTEL v1=== ... ===AKHIR-POLA==="></textarea>
     <div class="aksi"><button class="utama" data-aksi="briefTerima">Periksa & terima</button></div></div>${isu}
     <div class="panel"><h3>Riwayat brief</h3>${baris ? `<table class="tabel"><tr><th>ID</th><th>Tanggal</th><th>Kampanye</th><th>Novel</th><th>Peran</th><th>Status</th><th></th></tr>${baris}</table>` : '<p class="kosong">Belum ada brief.</p>'}</div>
     <div class="panel"><h3>Bank pola (${S.pola.length})</h3>${S.pola.length ? S.pola.map((x) => `<details><summary><b>${h(x.kode)}</b> ${h(x.nama)} <span class="kecil">(${h(x.berlaku.join('; '))})</span></summary><p>${h(x.aturan)}</p>${x.contoh ? `<p class="kecil">Contoh: ${h(x.contoh)}</p>` : ''}</details>`).join('') : '<p class="kecil">Tempel blok POLA-INTEL v1 di kotak di atas untuk menyimpan pola.</p>'}</div>`;
@@ -590,7 +590,7 @@
         <p class="kecil">Pilih kutipan (kalimat asli dari Bab ${b.bab_sumber_teks}; yang sudah dipakai brief lain tidak ditawarkan):</p>
         ${kand.length ? kand.map((k, i) => `<label class="cek"><input type="radio" name="kut-${h(ps.kunci)}" data-br-kutipan="${h(ps.kunci)}" data-i="${i}" ${pil && pil.teks === k.teks ? 'checked' : ''}> <span>Bab ${k.bab}: "${h(k.teks)}"</span></label>`).join('<br>') : '<p class="kecil">Tidak ada kandidat yang lolos saringan.</p>'}
         <label>Caption (${cap.panjang}/${cap.batas} karakter)<textarea rows="${ps.platform === 'story' ? 3 : 7}" readonly>${h(cap.teks)}</textarea></label>${cap.peringatan ? `<p class="isu peringatan">${h(cap.peringatan)}</p>` : ''}
-        ${ps.platform === 'reels' ? `<p class="kecil">Teks layar: ${BR.teksLayar(p, b, e, pil).map(h).join(' / ')}</p>` : ''}
+        ${['reels', 'reels-sudut', 'video'].includes(ps.platform) ? `<p class="kecil">Teks layar: ${BR.teksLayar(p, b, e, pil).map(h).join(' / ')}</p>` : ''}
         <div class="aksi"><button class="kecil" data-aksi="briefSalinCaption" data-k="${h(ps.kunci)}">Salin caption</button></div></div>`; }).join('')}</div>`;
     }).join('');
     let trailer = '';

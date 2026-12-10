@@ -1,5 +1,5 @@
 /* ==========================================================================
-   NOVELA STUDIO: MODUL BRIEF RUANG ANALIS (format baku v1.2)
+   NOVELA STUDIO: MODUL BRIEF RUANG ANALIS (format baku v1.2-v1.4)
    Modul tambahan. Tidak mengubah tahapan menulis yang sudah ada.
    - Menerima BRIEF-INTEL v1.2 dan POLA-INTEL v1, memvalidasi, mencocokkan novel
    - Merakit bahan promosi dari naskah (tanpa AI): kutipan, teaser, caption, kartu
@@ -10,8 +10,9 @@
   'use strict';
   const NV = root.NV || (typeof require === 'function' ? require('./core.js') : null);
   const B = {};
-  const FORMAT_SAH = ['carousel', 'reels', 'story', 'threads'];
-  const BATAS_KARAKTER = { threads: 500, story: 220, reels: 2200, carousel: 2200 };
+  const FORMAT_SAH = ['carousel', 'reels', 'reels-sudut', 'story', 'threads', 'video'];
+  const VERSI_SAH = ['1.2', '1.3', '1.4'];
+  const BATAS_KARAKTER = { threads: 500, story: 220, reels: 2200, 'reels-sudut': 2200, video: 2200, carousel: 2200 };
   const isu = (tingkat, kode, pesan) => ({ tingkat, kode, pesan });
   const kosong = (v) => v == null || String(v).trim() === '' || String(v).trim() === '-';
   const bersihNilai = (v) => (kosong(v) ? '' : String(v).trim());
@@ -42,11 +43,12 @@
     const semua = B.blok(teks); const bb = semua.find((x) => x.jenis === 'BRIEF-INTEL');
     if (!bb) return { brief: null, isu: [isu('GAGAL', 'format', 'Tidak ditemukan blok ===BRIEF-INTEL v1.2=== ... ===AKHIR-BRIEF===.')] };
     const k = B.uraiKolom(bb.isi, ['EPISODE']); const daftar = [];
-    if (bb.versi !== '1.2') daftar.push(isu('PERINGATAN', 'versi', `Versi brief ${bb.versi}; dashboard memakai format baku v1.2.`));
+    if (!VERSI_SAH.includes(bb.versi)) daftar.push(isu('PERINGATAN', 'versi', `Versi brief ${bb.versi}; dashboard mengenal format baku v${VERSI_SAH.join(', v')}.`));
     const novel = String(k.NOVEL || '').split('|').map((x) => x.trim());
     const episode = (k.EPISODE || []).map((baris, i) => {
       const c = baris.split('|').map((x) => x.trim());
-      return { no: +c[0] || i + 1, tanggal: bersihNilai(c[1]), hook: bersihNilai(c[2]), isi: bersihNilai(c[3]), format: bersihNilai(c[4]).toLowerCase(), kolom: c.length };
+      const fm = bersihNilai(c[4]).toLowerCase().split(/\s*;\s*/).filter((x) => x && x !== '-');
+      return { no: +c[0] || i + 1, tanggal: bersihNilai(c[1]), hook: bersihNilai(c[2]), isi: bersihNilai(c[3]), format: fm.join('; '), formats: fm, kolom: c.length };
     });
     const kk = bersihNilai(k.KATA_KUNCI).toUpperCase();
     const brief = {
@@ -56,7 +58,7 @@
       novel_id: bersihNilai(k.NOVEL_ID).toUpperCase(), status_novel: bersihNilai(k.STATUS_NOVEL).toLowerCase(),
       bab_sumber: B.uraiRentang(k.BAB_SUMBER), bab_sumber_teks: bersihNilai(k.BAB_SUMBER), batas_bab: kosong(k.BATAS_BAB) ? null : +k.BATAS_BAB,
       pola: bersihNilai(k.POLA), format: bersihNilai(k.FORMAT).toLowerCase().split(/\s*[;,]\s*/).filter(Boolean), episode,
-      cta: bersihNilai(k.CTA), kata_kunci: kk, cara_ajakan: (bersihNilai(k.CARA_AJAKAN).toLowerCase() || (kk ? 'dm' : 'bio')),
+      cta: bersihNilai(k.CTA), kata_kunci: kk, kode_promo: bersihNilai(k.KODE_PROMO).toUpperCase(), cara_ajakan: (bersihNilai(k.CARA_AJAKAN).toLowerCase() || (kk ? 'dm' : 'bio')),
       jam: bersihNilai(k.JAM), ukur: bersihNilai(k.UKUR).split(/\s*;\s*/).filter(Boolean), hindari: bersihNilai(k.HINDARI).split(/\s*;\s*/).filter(Boolean),
       mentah: String(teks).slice(bb.mulai, bb.mulai + bb.isi.length + 60), versi: bb.versi
     };
@@ -96,10 +98,11 @@
       if (e.kolom > 5) g('episode', `EPISODE ${e.no}: terlalu banyak kolom; jangan memakai "|" di dalam teks.`);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(e.tanggal)) g('episode', `EPISODE ${e.no}: tanggal harus YYYY-MM-DD.`);
       if (!e.hook) g('episode', `EPISODE ${e.no}: hook kosong.`);
-      if (e.format && !brief.format.includes(e.format)) g('episode', `EPISODE ${e.no}: format "${e.format}" tidak ada di kolom FORMAT.`);
+      (e.formats || []).forEach((f) => { if (!brief.format.includes(f)) g('episode', `EPISODE ${e.no}: format "${f}" tidak ada di kolom FORMAT.`); });
     });
     if (new Set(brief.episode.map((e) => e.no)).size !== brief.episode.length) g('episode', 'Nomor EPISODE ganda.');
     if (!brief.cta) g('cta', 'CTA kosong.');
+    if (brief.kode_promo && !/^[A-Z0-9-]{2,24}$/.test(brief.kode_promo)) g('kode_promo', 'KODE_PROMO harus huruf besar/angka tanpa spasi, atau "-".');
     if (brief.kata_kunci && !/^[A-Z0-9]+$/.test(brief.kata_kunci)) g('kata_kunci', 'KATA_KUNCI harus satu kata huruf besar tanpa spasi.');
     if (brief.kata_kunci && brief.novel_id && brief.kata_kunci !== brief.novel_id) w('kata_kunci', `Untuk novel, KATA_KUNCI seharusnya sama dengan NOVEL_ID (${brief.novel_id}).`);
     if (!['bio', 'dm'].includes(brief.cara_ajakan)) g('cara_ajakan', 'CARA_AJAKAN harus bio atau dm.');
@@ -129,7 +132,12 @@
 
   // ---------------------------------------------------------------- BOCORAN & SARINGAN SENTUHAN
   // Nama/istilah berhuruf kapital yang pertama kali muncul SETELAH batas bab
+  const MEMO = new WeakMap();
   B.kataSetelah = (p, batas) => {
+    let m = MEMO.get(p); if (!m) { m = {}; MEMO.set(p, m); }
+    const kunci = `${batas}|${p.diubah || ''}`; if (!m[kunci]) m[kunci] = B.hitungKataSetelah(p, batas); return m[kunci];
+  };
+  B.hitungKataSetelah = (p, batas) => {
     // hanya kata berhuruf kapital di TENGAH kalimat (nama/istilah), dan yang tidak pernah muncul berhuruf kecil
     const kenal = new Set(); const baru = new Set(); const kecil = new Set();
     const kap = (t) => (NV.norm(t).match(/[\p{Ll},;]\s+(\p{Lu}\p{Ll}{2,})/gu) || []).map((x) => x.replace(/^[^\p{Lu}]+/u, ''));
@@ -139,16 +147,17 @@
     const umum = new Set((p.snap.bahasa.kapital_diizinkan || []).concat(['Bab', 'Ibu', 'Bapak', 'Pak', 'Bu', 'Mas', 'Mbak', 'Tuhan', 'Allah']));
     return [...baru].filter((w) => !umum.has(w) && !kenal.has(w));
   };
-  B.cekBocoran = (p, teks, batas) => { const set = B.kataSetelah(p, batas); const t = ` ${NV.norm(teks)} `; return set.filter((w) => new RegExp(`[^\\p{L}]${NV.escRe(w)}[^\\p{L}]`, 'u').test(t)).slice(0, 6); };
+  B.cekBocoran = (p, teks, batas) => { const set = B.kataSetelah(p, batas); if (!set.length) return []; const t = ` ${NV.norm(teks)} `; return set.filter((w) => t.includes(w) && new RegExp(`[^\\p{L}]${NV.escRe(w)}[^\\p{L}]`, 'u').test(t)).slice(0, 6); };
   // Tingkat promosi: grid/carousel/reels = bersih; threads/story dengan SISI kos = hangat. Ciuman tidak pernah dipajang.
   B.tingkatPromo = (brief, format) => (['threads', 'story'].includes(format) && brief.sisi === 'kos' ? 'hangat' : 'bersih');
   B.POLA_PROMO_BERSIH = ['memeluk', 'pelukan', 'dekapan', 'mendekap', 'merangkul', 'kecup', 'cium', 'hug', 'kiss', 'embrace'];
+  const REPEM = {};
+  B.regexPemicu = (tingkat) => (REPEM[tingkat] = REPEM[tingkat] || (NV.PEMICU_BAWAAN || []).filter((x) => tingkat !== 'hangat' || !/^(?:memeluk|melepas|membuka)/.test(x)).map((x) => { try { return new RegExp(`(?:^|\\s)${x}(?=\\s|$)`, 'iu'); } catch (e) { return null; } }).filter(Boolean));
   B.lolosPromo = (kalimat, tingkat) => {
     const t = NV.untukBanding(kalimat);
     if (/\b(?:cium|ciuman|berciuman|mencium|kecup|mengecup|kecupan|kiss\w*|bibir|lips)\b/.test(t)) return false;
     if (tingkat === 'bersih' && new RegExp(`\\b(?:${B.POLA_PROMO_BERSIH.join('|')})\\w*`).test(t)) return false;
-    const pem = (NV.PEMICU_BAWAAN || []).filter((x) => tingkat !== 'hangat' || !/^(?:memeluk|melepas|membuka)/.test(x)).map((x) => { try { return new RegExp(`(?:^|\\s)${x}(?=\\s|$)`, 'iu'); } catch (e) { return null; } }).filter(Boolean);
-    return !pem.some((r) => r.test(t));
+    return !B.regexPemicu(tingkat).some((r) => r.test(t));
   };
 
   // ---------------------------------------------------------------- BAHAN DARI NASKAH
@@ -196,12 +205,13 @@
   B.handle = (p) => p.snap.dna.handle || '@littlefindsbylia';
   B.barisAjakan = (p, brief) => {
     if (brief.status_novel === 'siap' || !brief.novel.tautan) return `Segera tayang. Ikuti ${B.handle(p)} supaya tidak ketinggalan.${brief.kata_kunci ? ` Komen ${brief.kata_kunci} kalau penasaran.` : ''}`;
-    if (brief.kata_kunci && brief.cara_ajakan === 'dm') return `Komen ${brief.kata_kunci}, tautan bacanya kukirim lewat DM.`;
-    if (brief.kata_kunci) return `Komen ${brief.kata_kunci} kalau penasaran. Tautan baca ada di bio.`;
-    return 'Tautan baca ada di bio.';
+    const kode = brief.kode_promo ? ` Pakai kode ${brief.kode_promo}.` : '';
+    if (brief.kata_kunci && brief.cara_ajakan === 'dm') return `Komen ${brief.kata_kunci}, tautan bacanya kukirim lewat DM.${kode}`;
+    if (brief.kata_kunci) return `Komen ${brief.kata_kunci} kalau penasaran. Tautan baca ada di bio.${kode}`;
+    return `Tautan baca ada di bio.${kode}`;
   };
   B.tagar = (p) => { const pr = p.promosi && p.promosi.final; const t = pr && pr.tagar ? NV.rapikanTagar(p, pr.tagar.map(NV.gantiNovelaTagar)) : ['#novelbylia']; return t.slice(0, 5).join(' '); };
-  B.formatEpisode = (brief, e) => (e.format ? [e.format] : brief.format);
+  B.formatEpisode = (brief, e) => ((e.formats && e.formats.length) ? e.formats : e.format ? e.format.split(/\s*;\s*/) : brief.format);
   B.caption = (p, brief, e, format, kutipan) => {
     const ajak = B.barisAjakan(p, brief); const cta = NV.gantiNovela(brief.cta); const k = kutipan ? `"${kutipan.teks.replace(/^["“]|["”]$/g, '')}"` : '';
     let t;
@@ -269,8 +279,15 @@
       await kartu('01-hook.png', 1080, 1920, { label: judul, teks: e.hook, judulGaya: true, miring: false, ukuran: 0.07 });
       if (kut) await kartu('02-kutipan.png', 1080, 1920, { label: `Bab ${kutipan.bab}`, teks: kut, kutip: true, latar: pal[0] });
       await kartu('03-ajakan.png', 1080, 1920, { label: judul, teks: NV.gantiNovela(brief.cta), ukuran: 0.06, subteks: ajak, sampulMini: true });
-    } else if (format === 'reels') {
-      await kartu('sampul-reels.png', 1080, 1920, { label: judul, teks: e.hook, judulGaya: true, miring: false, ukuran: 0.075, latar: pal[2] });
+    } else if (format === 'reels' || format === 'video') {
+      // reels = cuplikan (Bapak memotong video sendiri); dashboard menyiapkan sampul + teks layar
+      await kartu(`sampul-${format}.png`, 1080, 1920, { label: judul, teks: e.hook, judulGaya: true, miring: false, ukuran: 0.075, latar: pal[2] });
+    } else if (format === 'reels-sudut') {
+      // reels-sudut = gambar baru: rangkaian bingkai 9:16 untuk disusun menjadi reels
+      await kartu('01-hook.png', 1080, 1920, { label: judul, teks: e.hook, judulGaya: true, miring: false, ukuran: 0.075 });
+      if (e.isi) await kartu('02-isi.png', 1080, 1920, { label: 'Tentang cerita ini', teks: e.isi, ukuran: 0.05, latar: pal[0] });
+      if (kut) await kartu('03-kutipan.png', 1080, 1920, { label: `Bab ${kutipan.bab}`, teks: kut, kutip: true, latar: pal[2] });
+      await kartu('04-ajakan.png', 1080, 1920, { label: judul, teks: NV.gantiNovela(brief.cta), ukuran: 0.06, subteks: ajak, sampulMini: true });
     } else if (format === 'carousel') {
       await kartu('01-hook.png', 1080, 1350, { label: judul, teks: e.hook, judulGaya: true, miring: false, ukuran: 0.075, petunjuk: 'Geser →' });
       if (e.isi) await kartu('02-isi.png', 1080, 1350, { label: 'Tentang cerita ini', teks: e.isi, ukuran: 0.052, petunjuk: 'Geser →', latar: pal[0] });
@@ -292,11 +309,11 @@
       if (kut) dipakai.push(kut.teks);
       const d = akar.folder(`ep${pad(ps.no)}-${ps.platform}`); const cap = B.caption(p, brief, e, ps.platform, kut);
       d.file('caption.txt', cap.teks + '\n');
-      if (ps.platform === 'reels') d.file('teks-layar.txt', B.teksLayar(p, brief, e, kut).join('\n') + '\n');
+      if (['reels', 'reels-sudut', 'video'].includes(ps.platform)) d.file('teks-layar.txt', B.teksLayar(p, brief, e, kut).join('\n') + '\n');
       for (const g of await B.gambarPosting(p, brief, e, ps.platform, kut)) d.file(g.nama, await new Promise((res) => g.kanvas.toBlob(res, 'image/png')));
     }
     if (brief.trailer) akar.file('trailer-novel.txt', B.trailer(p, brief, (r.pilihan || {}).trailer || null, r.trailer_ubah).teks + '\n');
-    akar.file('BACA-DULU.txt', [`BRIEF ${brief.id} · ${brief.kampanye}`, `Tujuan: ${brief.tujuan}`, `Novel: ${B.judul(p)} (${brief.novel_id}) · status ${brief.status_novel}`, `Peran: ${brief.peran}${brief.sisi ? ' · sisi ' + brief.sisi : ''} · Pola: ${brief.pola}`, `Jam terbit: ${brief.jam || '-'} · Ukur: ${brief.ukur.join('; ') || '-'}`, `Hindari: ${brief.hindari.join('; ') || '-'} · Tidak ada bocoran setelah Bab ${brief.batas_bab}.`, '', 'Satu folder = satu posting (episode + platform). Salin caption.txt; unggah gambar sesuai urutan nomor.', 'Setelah terbit, tandai di dashboard (tab Brief), lalu isi angka untuk LAPOR-INTEL.'].join('\n') + '\n');
+    akar.file('BACA-DULU.txt', [`BRIEF ${brief.id} · ${brief.kampanye}`, `Tujuan: ${brief.tujuan}`, `Novel: ${B.judul(p)} (${brief.novel_id}) · status ${brief.status_novel}`, `Peran: ${brief.peran}${brief.sisi ? ' · sisi ' + brief.sisi : ''} · Pola: ${brief.pola}${brief.kode_promo ? ' · Kode promo: ' + brief.kode_promo : ''}`, `Jam terbit: ${brief.jam || '-'} · Ukur: ${brief.ukur.join('; ') || '-'}`, `Hindari: ${brief.hindari.join('; ') || '-'} · Tidak ada bocoran setelah Bab ${brief.batas_bab}.`, '', 'Satu folder = satu posting (episode + platform). Salin caption.txt; unggah gambar sesuai urutan nomor.', 'Setelah terbit, tandai di dashboard (tab Brief), lalu isi angka untuk LAPOR-INTEL.'].join('\n') + '\n');
     return zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
   };
 

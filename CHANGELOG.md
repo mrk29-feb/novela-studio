@@ -1,5 +1,13 @@
 # Changelog — Novela Studio byLia
 
+## v1.7.1 (2026-12-10)
+Adendum format baku Ruang Analis v1.3/v1.4 (pencatat ID resmi: Studio Analis).
+- Brief v1.2, v1.3, dan v1.4 diterima.
+- Kolom baru KODE_PROMO (huruf besar/angka atau "-"); bila diisi, masuk ke kalimat ajakan dan BACA-DULU.
+- FORMAT baru: reels-sudut (gambar baru: empat bingkai 9:16 + teks layar) dan video (sampul + teks layar). Reels biasa = cuplikan (sampul + teks layar).
+- Format per EPISODE boleh lebih dari satu (dipisah ";"), masing-masing harus ada di kolom FORMAT; "-" mengikuti kolom FORMAT.
+- Kandidat kutipan jauh lebih cepat (pemeriksa bocoran di-cache).
+
 ## v1.7.0 (2026-12-10)
 Modul tambahan **Brief Analis**: jembatan baku dengan Ruang Analis (format v1.2). Tahapan menulis yang ada tidak berubah.
 - Menu baru **Brief Analis**: tempel BRIEF-INTEL v1.2 (atau POLA-INTEL v1 untuk bank pola). Dashboard memeriksa format (kolom wajib per peran, "|" hanya pemisah, ID dari Ruang Analis termasuk revisi -r2, akhiran A/B), mencocokkan novel lewat NOVEL_ID atau judul, dan hanya menerima novel yang sudah siap (konsep, kerangka, semua bab, blurb terkunci).
