@@ -1046,6 +1046,11 @@ ${L.lemah.length ? `- Aspek yang sering hanya mencapai batas minimum: ${L.lemah.
 ${L.frasa.length ? `- Frasa yang terlalu sering dipakai di novel sebelumnya, HINDARI atau ganti variasinya: ${L.frasa.slice(0, 10).map((f) => `"${f.frasa}"`).join(', ')}.` : ''}`.replace(/\n{2,}/g, '\n');
   };
   // Peringatan (tidak pernah menolak): frasa yang sudah sering dipakai di bab-bab sebelumnya
+  NV.kataNamaDiri = (p, teks) => {
+    const s = new Set(NV.abaikanUlang(p).nama); const umum = new Set((p.snap.bahasa.kapital_diizinkan || []).map((x) => String(x).toLowerCase()));
+    (NV.norm(teks).match(/(?<=[\p{Ll},;][ \t]+)\p{Lu}\p{Ll}+(?:[ \t]+\p{Lu}\p{Ll}+)*/gu) || []).forEach((m) => m.split(/\s+/).forEach((x) => { const w = x.toLowerCase(); if (!umum.has(w) && w.length > 1) s.add(w); }));
+    return s;
+  };
   NV.cekUlangAntarbab = (p, n, naskah) => {
     if (!NV.v15(p) || n === 1) return [];
     const abaikan = NV.abaikanUlang(p); const henti = new Set(p.snap.bahasa.kata_henti || []);
@@ -1623,7 +1628,9 @@ ${gratis ? `- Paragraf terakhir: berhenti tepat di titik paling menegangkan atau
       if (sebelumnya) {
         const kanon = new Set(NV.cekNgram(NV.teksKanon(p), bhs, 6, 1).map((x) => x.frasa));
         const g6 = new Set(NV.cekNgram(sebelumnya, bhs, 6, 1, kanon).map((x) => x.frasa));
-        const sama = NV.cekNgram(naskah, bhs, 6, 1, kanon).filter((x) => g6.has(x.frasa));
+        // rangkaian yang memuat nama tokoh/tempat/istilah (dari konsep, atau kata berhuruf kapital di tengah kalimat) tidak dihitung
+        const nama = NV.kataNamaDiri(p, naskah + '\n' + sebelumnya);
+        const sama = NV.cekNgram(naskah, bhs, 6, 1, kanon).filter((x) => g6.has(x.frasa) && !NV.kata(String(x.frasa).toLowerCase()).some((w) => nama.has(w)));
         if (sama.length > 10) isu.push(NV.isu('GAGAL', 'daur_ulang', `${sama.length} frasa 6-kata sama persis dengan bab sebelumnya (maks 10). Contoh: "${sama.slice(0, 3).map((x) => x.frasa).join('", "')}".`));
         else if (sama.length > 3) isu.push(NV.isu('PERINGATAN', 'daur_ulang', `${sama.length} frasa 6-kata sama dengan bab sebelumnya.`, sama[0].frasa));
       }

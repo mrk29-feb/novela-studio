@@ -309,4 +309,6 @@ uji('perbaikan ringan ditolak bila perubahan besar; naskah lama tetap', () => { 
 uji('sunting langsung (manual) melewati pemeriksaan mesin yang sama', () => { const pp = babLulusDenganMasalah(); const lama = NV.drafTerakhir(pp.bab[0]).hasil.naskah; const r = NV.terimaPerbaikanRingan(pp, 1, lama.replace(/\.\s*$/, '. Bagas melumat bibir Rina.'), { sumber: 'manual' }); assert.ok(!r.ok && r.isu.some((x) => x.kode === 'konten')); });
 uji('perbaikan ringan hanya untuk status lulus', () => { const pp = babLulusDenganMasalah(); NV.kunci(pp, 1, { dibaca: true }); assert.ok(!NV.terimaPerbaikanRingan(pp, 1, 'x', { sumber: 'manual' }).ok); });
 
+uji('pengulangan lintas bab: rangkaian yang memuat nama tempat/tokoh tidak dihitung', () => { const pp = NV.buatProyek(setelan, PAKET).proyek; const s = NV.kataNamaDiri(pp, 'Ia duduk di sudut kedai kopi Ruang Temu. Lalu Sekar datang, dan Bima Aditya menyapa.'); ['ruang', 'temu', 'sekar', 'bima', 'aditya'].forEach((w) => assert.ok(s.has(w), w)); assert.ok(!s.has('lalu') && !s.has('ia')); });
+
 console.log(`\n${lulus} uji lulus${process.exitCode ? ' — ADA YANG GAGAL' : ''}.`);

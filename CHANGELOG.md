@@ -1,5 +1,8 @@
 # Changelog — Novela Studio byLia
 
+## v1.8.1 (2026-12-11)
+- Pemeriksa pengulangan lintas bab (frasa 6-kata) tidak lagi menghitung rangkaian yang memuat nama tokoh, tempat, atau istilah (dari konsep, atau kata berhuruf kapital di tengah kalimat seperti "kedai kopi Ruang Temu"). Peringatan kini hanya muncul untuk kalimat deskripsi yang benar-benar berulang.
+
 ## v1.8.0 (2026-12-11)
 Bab yang lulus kritikus tetapi masih punya catatan editor kini bisa dirapikan tanpa macet.
 - **Perbaikan ringan**: untuk bab berstatus LULUS, dashboard menyusun prompt dari "Masalah dari editor" (ubah hanya bagian yang dikutip). Hasilnya diperiksa mesin seperti biasa dan wajib mirip naskah lama (minimal 80% sama); tidak perlu kritikus ulang. Bila ditolak, naskah lama tetap dipakai.
