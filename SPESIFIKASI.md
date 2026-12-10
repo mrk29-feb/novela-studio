@@ -168,3 +168,8 @@ Ringkasan perubahan terhadap bagian di atas; rincian ada di CHANGELOG.
 - Setelan: `sentuhan`. Kerangka P1.6: `pertanyaan_dibuka`, `pertanyaan_dijawab`, `teaser_lanjut`, `momen_hubungan` (bila ada dinamika hubungan).
 - Kritikus bab gratis (`NV.babGratis`, bawaan 3): aspek `penasaran` (+`chemistry` untuk romance); hook/emosi/chemistry/cliffhanger/penasaran berambang 8 dengan ambang lunak 7 setelah minimal satu perbaikan.
 - Tagar promosi P1.6: 3-5, dirapikan otomatis.
+
+## 20. Modul Brief Analis v1.7 (10 Desember 2026)
+- Berkas `js/brief.js` (NVBrief), terpisah dari mesin inti. Penyimpanan: kunci `brief_intel` dan `pola_intel` di IndexedDB; `p.novel_id` dicatat saat brief pertama diterima.
+- Format baku Ruang Analis v1.2: BRIEF-INTEL v1.2, TRAILER-NOVEL v1.1, POLA-INTEL v1, LAPOR-INTEL v1.2. Novela Studio hanya menerima SEGMEN novel dan ID tanpa akhiran B.
+- Uji: `node tests/test_brief.js`.

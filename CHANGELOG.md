@@ -1,5 +1,14 @@
 # Changelog — Novela Studio byLia
 
+## v1.7.0 (2026-12-10)
+Modul tambahan **Brief Analis**: jembatan baku dengan Ruang Analis (format v1.2). Tahapan menulis yang ada tidak berubah.
+- Menu baru **Brief Analis**: tempel BRIEF-INTEL v1.2 (atau POLA-INTEL v1 untuk bank pola). Dashboard memeriksa format (kolom wajib per peran, "|" hanya pemisah, ID dari Ruang Analis termasuk revisi -r2, akhiran A/B), mencocokkan novel lewat NOVEL_ID atau judul, dan hanya menerima novel yang sudah siap (konsep, kerangka, semua bab, blurb terkunci).
+- Bahan promosi dirakit dari naskah tanpa AI: hook & isi dari brief; kandidat kutipan asli dari BAB_SUMBER (tidak melewati BATAS_BAB, tidak mengulang kutipan brief lain); caption per platform dengan CTA dan kata kunci (DM atau link di bio; "segera tayang" bila belum ada tautan); kartu Story/carousel/Reels/Threads dengan palet berbeda per episode.
+- Penjaga bocoran: nama/istilah yang baru muncul setelah BATAS_BAB diberi peringatan.
+- Saringan promosi untuk akun bersama: kutipan bersentuhan romantis tidak ditawarkan; ciuman tidak pernah dipajang; pelukan hanya untuk Threads/Story dengan SISI kos.
+- Paket TRAILER-NOVEL v1.1 untuk brief 00xA: konflik, adegan kunci, kutipan persis, pertanyaan yang terjawab paling lambat di BATAS_BAB (dari mesin penasaran, atau kalimat tanya penutup bab untuk novel lama).
+- Pelacakan posting (terbit, tautan, 8 metrik) dan LAPOR-INTEL v1.2 siap salin; PEMBACA_PER_BAB diambil dari Statistik. Status brief: Diterima → Disiapkan → Terbit → Dilaporkan. Brief & pola ikut dicadangkan.
+
 ## v1.6.0 (2026-12-08)
 Getaran romance, rasa penasaran di bab gratis, dan pemeriksa konten yang membaca konteks.
 - **Tingkat sentuhan per novel**: Bersih (bergandengan), Hangat (sampai pelukan dan kecupan dahi/pipi), Manis (sampai ciuman bibir singkat, bawaan; genre religi bawaannya Hangat). Adegan seksual, fade-to-black, deskripsi sensual, dan kontak romantis dengan tokoh di bawah 18 tahun tetap mutlak dilarang di semua tingkat.

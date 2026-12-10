@@ -186,6 +186,22 @@ try:
             # promosi tab: ajakan
             pg.click(f'[data-aksi=tutup]'); pg.click(f'[data-aksi=buka][data-id="{pid}"]'); pg.click('[data-aksi=tab][data-t=promosi]'); pg.wait_for_selector('#aj-tautan')
             pg.select_option('#aj-tautan', 'lynk'); pg.wait_for_function("document.body.innerText.includes('Teks di kartu ajakan: lynk.id/kap29')"); pg.screenshot(path=OUT + '/11-ajakan.png', full_page=True)
+        # v1.7: modul Brief Ruang Analis dengan novel kedua
+        if os.path.exists(nyata2):
+            brief_teks = open(os.path.join(ROOT, 'tests', 'contoh_brief.txt')).read()
+            pg.click('[data-aksi=view][data-v=brief]'); pg.wait_for_selector('#br-teks')
+            pg.fill('#br-teks', brief_teks); pg.click('[data-aksi=briefTerima]'); pg.wait_for_selector('text=Brief 005A')
+            pg.locator('input[data-br-kutipan]').nth(1).check(); pg.wait_for_selector('#br-trailer')
+            tr = pg.input_value('#br-trailer'); assert tr.startswith('===TRAILER-NOVEL v1.1===') and 'NOVEL_ID: BLOKC' in tr, tr
+            pg.locator('input[data-br-post][data-f=terbit]').first.check(); pg.wait_for_selector('input[data-f="m:TAYANGAN"]')
+            pg.fill('input[data-f="m:TAYANGAN"]', '1200'); pg.locator('input[data-f="m:TAYANGAN"]').dispatch_event('change'); pg.wait_for_timeout(1000)
+            lap = pg.input_value('#br-lapor'); print(lap[:400]); assert 'TAYANGAN: 1200' in lap, lap; assert 'PEMBACA_PER_BAB:' in lap and lap.count('POSTING:') == 1, lap
+            with pg.expect_download() as dl: pg.click('[data-aksi=briefUnduh]')
+            zb = zipfile.ZipFile(dl.value.path()); nm = zb.namelist()
+            assert any(n.endswith('ep01-threads/caption.txt') for n in nm) and any(n.endswith('trailer-novel.txt') for n in nm) and any('ep02-carousel/' in n and n.endswith('.png') for n in nm), nm
+            zb.extractall(OUT + '/brief-005A'); pg.screenshot(path=OUT + '/12-brief.png', full_page=True); print('brief 005A:', len(nm), 'berkas')
+            pg.click('[data-aksi=briefTutup]'); pg.wait_for_selector('text=Riwayat brief'); assert pg.locator('text=Disiapkan').count() + pg.locator('text=Terbit').count() >= 1
+            pg.click('[data-aksi=view][data-v=proyek]'); pg.wait_for_selector('[data-aksi=tab][data-t=ringkasan]')
         # mobile
         pg.set_viewport_size({'width': 390, 'height': 844}); pg.click('[data-aksi=tab][data-t=ringkasan]'); pg.screenshot(path=OUT + '/06-mobile.png', full_page=True)
         b.close()

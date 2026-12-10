@@ -1,0 +1,27 @@
+===BRIEF-INTEL v1.2===
+ID: 005A
+TANGGAL: 2026-12-10
+SEGMEN: novel
+PERAN: jembatan
+SISI: kos
+KAMPANYE: Rahasia Blok C
+TUJUAN: Mendorong pembaca membuka bab 1-3 gratis di KaryaKarsa
+PRODUK: -
+TAMPILKAN: -
+NOVEL: Alamat yang Salah di Blok C | KaryaKarsa | https://karyakarsa.com/bylia/blokc
+NOVEL_ID: BLOKC
+STATUS_NOVEL: tayang
+BAB_SUMBER: 1-3
+BATAS_BAB: 3
+POLA: P-01 Hook pertanyaan
+FORMAT: threads; story; carousel
+EPISODE: 1 | 2026-12-11 | Paket yang salah alamat itu ternyata bukan kebetulan. | Kirana menerima kiriman untuk rumah nomor lima belas. | threads
+EPISODE: 2 | 2026-12-12 | Kenapa tetangga sebelah selalu menutup pagar sebelum magrib? | Teka-teki kecil di kompleks yang terlalu tenang. | carousel
+CTA: Baca tiga bab pertamanya gratis.
+KATA_KUNCI: BLOKC
+CARA_AJAKAN: dm
+JAM: 19.00-21.00
+UKUR: komentar kata kunci; simpan
+HINDARI: spoiler setelah bab 3
+SUMBER_TRAILER: -
+===AKHIR-BRIEF===

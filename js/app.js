@@ -28,6 +28,7 @@
     S.catatanGlobal = await Store.ambil('catatan_global', []);
     S.arsipManual = await Store.ambil('arsip_manual', {}); NV.KAT_GLOBAL = PAKET.KATALOG;
     S.arsipEksternal = await Store.ambil('arsip_eksternal', []);
+    S.brief = await Store.ambil('brief_intel', []); S.pola = await Store.ambil('pola_intel', []); S.briefPilih = null; S.briefIsu = null;
     S.cadanganTerakhir = await Store.ambil('cadangan_terakhir', null);
     Object.assign(PAKET.GENRE, S.genreKustom);
     if (S.dnaKustom) PAKET.DNA = Object.assign(JSON.parse(JSON.stringify(window.NOVELA_PAKET.DNA)), S.dnaKustom);
@@ -41,7 +42,7 @@
   // ------------------------------------------------------------------ RENDER
   function render() {
     const p = proyekAktif();
-    $('#nav').innerHTML = [['proyek', 'Proyek'], ['arsip', 'Arsip Karya'], ['pengaturan', 'DNA byLia'], ['genre', 'Paket Genre'], ['catatan', 'Catatan Perbaikan'], ['panduan', 'Panduan']]
+    $('#nav').innerHTML = [['proyek', 'Proyek'], ['brief', 'Brief Analis'], ['arsip', 'Arsip Karya'], ['pengaturan', 'DNA byLia'], ['genre', 'Paket Genre'], ['catatan', 'Catatan Perbaikan'], ['panduan', 'Panduan']]
       .map(([v, l]) => `<button class="navbtn ${S.view === v ? 'aktif' : ''}" data-aksi="view" data-v="${v}">${l}</button>`).join('');
     let isi = '';
     if (S.view === 'proyek') isi = p ? viewProyek(p) : viewDaftarProyek();
@@ -49,6 +50,7 @@
     else if (S.view === 'genre') isi = viewGenre();
     else if (S.view === 'catatan') isi = viewCatatan();
     else if (S.view === 'arsip') isi = viewArsip();
+    else if (S.view === 'brief') isi = viewBrief();
     else isi = viewPanduan();
     $('#main').innerHTML = isi;
     renderModal();
@@ -558,6 +560,77 @@
     <div class="panel"><button data-aksi="unduhCatatan">Unduh semua catatan (.md)</button><ul class="catatan">${semua.map((c) => `<li><span class="kecil">${new Date(c.waktu).toLocaleString('id-ID')} · ${h(c.sumber)} · ${h(c.jenis || '')}</span><br>${h(c.teks)}</li>`).join('') || '<li class="kosong">Belum ada catatan.</li>'}</ul></div>`;
   }
 
+  // ------------------------------------------------------------------ BRIEF RUANG ANALIS (modul tambahan)
+  const BR = window.NVBrief;
+  const LABEL_BRIEF = { diterima: 'Diterima', disiapkan: 'Disiapkan', terbit: 'Terbit', dilaporkan: 'Dilaporkan' };
+  const simpanBrief = async () => { await Store.simpan('brief_intel', S.brief); };
+  const briefAktif = () => S.brief.find((r) => r.id === S.briefPilih) || null;
+  function viewBrief() {
+    const r = briefAktif(); if (r) return viewBriefDetail(r);
+    const isu = S.briefIsu ? `<div class="panel">${S.briefIsu.ok ? `<p class="ok">${h(S.briefIsu.ok)}</p>` : ''}${(S.briefIsu.isu || []).map((x) => `<div class="isu ${x.tingkat === 'GAGAL' ? 'gagal' : 'peringatan'}"><b>${x.tingkat}</b> ${h(x.pesan)}</div>`).join('')}</div>` : '';
+    const baris = S.brief.slice().sort((a, b) => (b.diterima || '').localeCompare(a.diterima || '')).map((x) => { const p = S.proyek.find((q) => q.id === x.proyek_id);
+      return `<tr><td><b>${h(x.id)}</b></td><td>${h(x.brief.tanggal)}</td><td>${h(x.brief.kampanye)}</td><td>${h(p ? BR.judul(p) : x.brief.novel.judul)}</td><td>${h(x.brief.peran)}${x.brief.sisi ? ' · ' + h(x.brief.sisi) : ''}</td><td><span class="badge st-${x.status === 'dilaporkan' ? 'terkunci' : x.status === 'diterima' ? 'belum' : 'lulus'}">${LABEL_BRIEF[x.status]}</span></td><td><button class="kecil" data-aksi="briefBuka" data-id="${h(x.id)}">Buka</button></td></tr>`; }).join('');
+    return `<h1>Brief Ruang Analis</h1>
+    <p class="kecil">Modul tambahan: Ruang Analis memberi arahan (BRIEF-INTEL v1.2), dashboard menyusun bahan promosi dari novel yang sudah siap, lalu menyiapkan LAPOR-INTEL. Tidak mengubah tahapan menulis. ID hanya dari Ruang Analis.</p>
+    <div class="panel"><h3>Tempel brief atau pola</h3><textarea id="br-teks" rows="10" placeholder="===BRIEF-INTEL v1.2=== ... ===AKHIR-BRIEF===  atau  ===POLA-INTEL v1=== ... ===AKHIR-POLA==="></textarea>
+    <div class="aksi"><button class="utama" data-aksi="briefTerima">Periksa & terima</button></div></div>${isu}
+    <div class="panel"><h3>Riwayat brief</h3>${baris ? `<table class="tabel"><tr><th>ID</th><th>Tanggal</th><th>Kampanye</th><th>Novel</th><th>Peran</th><th>Status</th><th></th></tr>${baris}</table>` : '<p class="kosong">Belum ada brief.</p>'}</div>
+    <div class="panel"><h3>Bank pola (${S.pola.length})</h3>${S.pola.length ? S.pola.map((x) => `<details><summary><b>${h(x.kode)}</b> ${h(x.nama)} <span class="kecil">(${h(x.berlaku.join('; '))})</span></summary><p>${h(x.aturan)}</p>${x.contoh ? `<p class="kecil">Contoh: ${h(x.contoh)}</p>` : ''}</details>`).join('') : '<p class="kecil">Tempel blok POLA-INTEL v1 di kotak di atas untuk menyimpan pola.</p>'}</div>`;
+  }
+  function viewBriefDetail(r) {
+    const b = r.brief; const p = S.proyek.find((q) => q.id === r.proyek_id);
+    if (!p) return `<p><button data-aksi="briefTutup">← Kembali</button></p><div class="panel"><p>Novel untuk brief ini tidak ditemukan lagi di dashboard.</p><button class="bahaya" data-aksi="briefHapus">Hapus brief</button></div>`;
+    const kode = (b.pola.match(/^P-\d+/i) || [''])[0].toUpperCase(); const pola = S.pola.find((x) => x.kode === kode);
+    const dipakai = BR.kutipanDipakai(S.brief, r.id);
+    const ep = b.episode.map((e) => {
+      const pos = r.posting.filter((x) => x.no === e.no);
+      return `<div class="panel"><h3>Episode ${e.no} · ${h(e.tanggal)}</h3><p><b>${h(e.hook)}</b><br><span class="kecil">${h(e.isi)}</span></p>${pos.map((ps) => {
+        const kand = BR.kandidatKutipan(p, b, ps.platform, dipakai, 5); const pil = (r.pilihan || {})[ps.kunci] || kand[0] || null; const cap = BR.caption(p, b, e, ps.platform, pil);
+        return `<div class="subpanel"><h4>${h(ps.platform)} <span class="kecil">(saringan sentuhan: ${BR.tingkatPromo(b, ps.platform)})</span></h4>
+        <p class="kecil">Pilih kutipan (kalimat asli dari Bab ${b.bab_sumber_teks}; yang sudah dipakai brief lain tidak ditawarkan):</p>
+        ${kand.length ? kand.map((k, i) => `<label class="cek"><input type="radio" name="kut-${h(ps.kunci)}" data-br-kutipan="${h(ps.kunci)}" data-i="${i}" ${pil && pil.teks === k.teks ? 'checked' : ''}> <span>Bab ${k.bab}: "${h(k.teks)}"</span></label>`).join('<br>') : '<p class="kecil">Tidak ada kandidat yang lolos saringan.</p>'}
+        <label>Caption (${cap.panjang}/${cap.batas} karakter)<textarea rows="${ps.platform === 'story' ? 3 : 7}" readonly>${h(cap.teks)}</textarea></label>${cap.peringatan ? `<p class="isu peringatan">${h(cap.peringatan)}</p>` : ''}
+        ${ps.platform === 'reels' ? `<p class="kecil">Teks layar: ${BR.teksLayar(p, b, e, pil).map(h).join(' / ')}</p>` : ''}
+        <div class="aksi"><button class="kecil" data-aksi="briefSalinCaption" data-k="${h(ps.kunci)}">Salin caption</button></div></div>`; }).join('')}</div>`;
+    }).join('');
+    let trailer = '';
+    if (b.trailer) { const t = BR.trailer(p, b, (r.pilihan || {}).trailer || BR.kandidatKutipan(p, b, 'carousel', dipakai, 1)[0] || null, r.trailer_ubah); const u = r.trailer_ubah || {};
+      trailer = `<div class="panel"><h3>Paket trailer ${h(b.id)} (untuk ruang komik ${h(b.id_dasar.replace(/A$/i, 'B'))})</h3>
+      <p class="kecil">Terisi otomatis dari konsep, kerangka, dan naskah. Ubah bila perlu; kutipan wajib persis dari naskah sampai Bab ${b.batas_bab}.</p>
+      ${['KONFLIK', 'ADEGAN', 'KUTIPAN', 'PERTANYAAN'].map((k) => `<label>${k}<textarea rows="2" data-br-trailer="${k}">${h(u[k] || t.kolom[k])}</textarea></label>`).join('')}
+      <label>Terjawab di bab<input type="number" min="1" max="${b.batas_bab}" data-br-trailer="TERJAWAB" value="${h(u.TERJAWAB || String(t.kolom.TERJAWAB_DI).replace(/\D/g, ''))}"></label>
+      ${t.isu.map((x) => `<div class="isu ${x.tingkat === 'GAGAL' ? 'gagal' : 'peringatan'}">${h(x.pesan)}</div>`).join('')}
+      <textarea rows="10" readonly id="br-trailer">${h(t.teks)}</textarea><div class="aksi"><button data-aksi="briefSalin" data-sumber="br-trailer">Salin blok trailer</button></div></div>`; }
+    const lp = r.lapor || {}; const hariIni = new Date().toISOString().slice(0, 10);
+    const terbit = r.posting.map((ps) => `<tr><td>${ps.no}</td><td>${h(ps.platform)}</td><td><input type="checkbox" data-br-post="${h(ps.kunci)}" data-f="terbit" ${ps.terbit ? 'checked' : ''}></td><td><input type="date" data-br-post="${h(ps.kunci)}" data-f="tanggal" value="${h(ps.tanggal)}"></td><td><input data-br-post="${h(ps.kunci)}" data-f="tautan" value="${h(ps.tautan)}" placeholder="tautan posting"></td></tr>${ps.terbit ? `<tr><td></td><td colspan="4"><div class="metrik">${BR.METRIK.map((m) => `<label>${m.replace(/_/g, ' ').toLowerCase()}<input type="number" min="0" data-br-post="${h(ps.kunci)}" data-f="m:${m}" value="${h((ps.metrik || {})[m] == null ? '' : ps.metrik[m])}"></label>`).join('')}</div></td></tr>` : ''}`).join('');
+    const laporTeks = BR.lapor(r, p, Object.assign({ tanggal_data: hariIni, waktu_ukur: '48 jam', bab_terbit: (p.statistik || []).length || '' }, lp));
+    return `<p><button data-aksi="briefTutup">← Riwayat brief</button></p>
+    <h1>Brief ${h(b.id)} · ${h(b.kampanye)}</h1>
+    <div class="panel"><dl class="dl"><dt>Tujuan</dt><dd>${h(b.tujuan)}</dd><dt>Novel</dt><dd>${h(BR.judul(p))} (${h(b.novel_id)}) · ${h(b.status_novel)} · ${h(b.novel.platform || '-')} ${b.novel.tautan ? `· <a href="${h(b.novel.tautan)}" target="_blank" rel="noopener">tautan</a>` : ''}</dd>
+    <dt>Peran</dt><dd>${h(b.peran)}${b.sisi ? ' · sisi ' + h(b.sisi) : ''} · ajakan ${h(b.cara_ajakan)}${b.kata_kunci ? ' · kata kunci <b>' + h(b.kata_kunci) + '</b>' : ''}</dd>
+    <dt>Bahan</dt><dd>Bab ${h(b.bab_sumber_teks)} · tidak ada bocoran setelah Bab ${b.batas_bab}</dd><dt>Pola</dt><dd>${h(b.pola)}${pola ? `<br><span class="kecil">${h(pola.aturan)}</span>` : ''}</dd>
+    <dt>Jam · Ukur</dt><dd>${h(b.jam || '-')} · ${h(b.ukur.join('; ') || '-')}</dd><dt>Hindari</dt><dd>${h(b.hindari.join('; ') || '-')}</dd><dt>Status</dt><dd>${LABEL_BRIEF[r.status]}</dd></dl>
+    <div class="aksi"><button class="utama" data-aksi="briefUnduh">Unduh paket brief (.zip)</button><button class="bahaya kecil" data-aksi="briefHapus">Hapus brief</button></div></div>
+    ${trailer}${ep}
+    <div class="panel"><h3>Posting & angka</h3><p class="kecil">Centang posting yang sudah terbit, isi tautannya, lalu angka setelah 48 jam atau 7 hari.</p><table class="tabel"><tr><th>Ep</th><th>Platform</th><th>Terbit</th><th>Tanggal</th><th>Tautan</th></tr>${terbit}</table></div>
+    <div class="panel"><h3>LAPOR-INTEL v1.2</h3><div class="baris"><label>Tanggal data<input type="date" data-br-lapor="tanggal_data" value="${h(lp.tanggal_data || hariIni)}"></label><label>Waktu ukur<select data-br-lapor="waktu_ukur">${['48 jam', '7 hari'].map((x) => `<option ${((lp.waktu_ukur || '48 jam') === x) ? 'selected' : ''}>${x}</option>`).join('')}</select></label><label>Bab terbit<input type="number" min="0" data-br-lapor="bab_terbit" value="${h(lp.bab_terbit == null ? '' : lp.bab_terbit)}"></label></div>
+    <div class="baris"><label>Penjualan (jumlah)<input type="number" min="0" data-br-lapor="penjualan_jumlah" value="${h(lp.penjualan_jumlah == null ? '' : lp.penjualan_jumlah)}"></label><label>Penjualan (nominal)<input data-br-lapor="penjualan_nominal" value="${h(lp.penjualan_nominal || '')}" placeholder="mis. Rp120.000"></label></div>
+    <label>Catatan<input data-br-lapor="catatan" value="${h(lp.catatan || '')}"></label>
+    <p class="kecil">PEMBACA_PER_BAB diambil dari tab Statistik novel ini (${h(BR.pembacaPerBab(p))}).</p>
+    <textarea rows="14" readonly id="br-lapor">${h(laporTeks)}</textarea><div class="aksi"><button class="utama" data-aksi="briefSalinLapor">Salin LAPOR untuk Ruang Analis</button></div></div>`;
+  }
+  async function briefTerima() {
+    const teks = nilai('br-teks'); if (!teks.trim()) return toast('Tempel brief atau pola dulu.', 'galat');
+    const pola = BR.uraiPola(teks); if (pola.length) { pola.forEach((x) => { S.pola = S.pola.filter((y) => y.kode !== x.kode).concat([x]); }); await Store.simpan('pola_intel', S.pola); }
+    if (!/BRIEF-INTEL/.test(teks)) { S.briefIsu = pola.length ? { ok: `${pola.length} pola disimpan: ${pola.map((x) => x.kode).join(', ')}.`, isu: [] } : { isu: [{ tingkat: 'GAGAL', pesan: 'Tidak ditemukan blok BRIEF-INTEL atau POLA-INTEL.' }] }; return render(); }
+    const u = BR.uraiBrief(teks); if (!u.brief) { S.briefIsu = { isu: u.isu }; return render(); }
+    const v = BR.validasi(u.brief, S.proyek, S.brief); const isu = u.isu.concat(v.isu);
+    if (isu.some((x) => x.tingkat === 'GAGAL')) { S.briefIsu = { isu }; return render(); }
+    const r = BR.rekam(u.brief, v.proyek); S.brief.push(r); await simpanBrief();
+    if (v.proyek && !v.proyek.novel_id) { v.proyek.novel_id = u.brief.novel_id; await simpan(v.proyek); }
+    S.briefIsu = { ok: `Brief ${r.id} diterima.${pola.length ? ` ${pola.length} pola disimpan.` : ''}`, isu }; S.briefPilih = r.id; render();
+  }
+
   function viewArsip() {
     const K = PAKET.KATALOG; const daftar = arsipSekarang(null);
     const baris = daftar.map((a) => { const m = S.arsipManual[a.id] || {};
@@ -594,6 +667,14 @@
     const key = el.dataset.key ? (/^\d+$/.test(el.dataset.key) ? +el.dataset.key : el.dataset.key) : null;
     try {
       switch (a) {
+        case 'briefTerima': await briefTerima(); break;
+        case 'briefBuka': S.briefPilih = el.dataset.id; render(); break;
+        case 'briefTutup': S.briefPilih = null; render(); break;
+        case 'briefHapus': { const r = briefAktif(); if (r && confirm(`Hapus brief ${r.id} dari riwayat?`)) { S.brief = S.brief.filter((x) => x.id !== r.id); S.briefPilih = null; await simpanBrief(); render(); } break; }
+        case 'briefSalin': { const t = document.getElementById(el.dataset.sumber); if (t && await salinTeks(t.value)) toast('Disalin.', 'ok'); break; }
+        case 'briefSalinCaption': { const r = briefAktif(); const pp = S.proyek.find((q) => q.id === r.proyek_id); const ps = r.posting.find((x) => x.kunci === el.dataset.k); const e = r.brief.episode.find((x) => x.no === ps.no); const pil = (r.pilihan || {})[ps.kunci] || BR.kandidatKutipan(pp, r.brief, ps.platform, BR.kutipanDipakai(S.brief, r.id), 5)[0] || null; if (await salinTeks(BR.caption(pp, r.brief, e, ps.platform, pil).teks)) toast('Caption disalin.', 'ok'); break; }
+        case 'briefSalinLapor': { const r = briefAktif(); const t = document.getElementById('br-lapor'); if (await salinTeks(t.value)) { if (r.posting.some((x) => x.terbit)) { r.status = 'dilaporkan'; await simpanBrief(); render(); } toast('LAPOR disalin. Tempel di Ruang Analis.', 'ok'); } break; }
+        case 'briefUnduh': { const r = briefAktif(); const pp = S.proyek.find((q) => q.id === r.proyek_id); el.disabled = true; try { EX.unduhBlob(await BR.zip(r, pp), `brief-${r.id}-${EX.namaBerkas(BR.judul(pp))}.zip`); if (r.status === 'diterima') { r.status = 'disiapkan'; await simpanBrief(); render(); } } finally { el.disabled = false; } break; }
         case 'view': S.view = el.dataset.v; if (S.view !== 'proyek') S.aktif = S.aktif; render(); break;
         case 'buka': S.aktif = el.dataset.id; S.view = 'proyek'; S.tab = 'ringkasan'; render(); break;
         case 'tutup': S.aktif = null; render(); break;
@@ -629,7 +710,7 @@
         case 'unduhCatatan': { const md = ['# Catatan Perbaikan Novela Studio', `Diunduh ${new Date().toLocaleString('id-ID')}`, '', ...S.catatanGlobal.map((c) => `- [Umum · ${c.jenis}] ${c.teks}`), ...S.proyek.flatMap((p2) => p2.catatan.map((c) => `- [${p2.konsep.final ? p2.konsep.final.judul : p2.setelan.judul_kerja} · ${c.jenis || ''}] ${c.teks}`))].join('\n'); unduhTeks(md, 'catatan-perbaikan.md', 'text/markdown'); break; }
         case 'eksporProyek': unduhTeks(JSON.stringify(p, null, 1), `proyek-${EX.namaBerkas(p.konsep.final ? p.konsep.final.judul : p.setelan.judul_kerja)}.json`, 'application/json'); break;
         case 'hapusProyek': { if (prompt('Ketik HAPUS untuk menghapus proyek ini secara permanen.') !== 'HAPUS') return; await Store.hapusProyek(p.id); S.proyek = S.proyek.filter((x) => x.id !== p.id); S.aktif = null; render(); break; }
-        case 'cadangkan': { const data = { jenis: 'cadangan_novela_studio', versi: PAKET.KONFIG.versi_aplikasi, waktu: new Date().toISOString(), proyek: S.proyek, genre_kustom: S.genreKustom, dna_kustom: S.dnaKustom, catatan_global: S.catatanGlobal }; unduhTeks(JSON.stringify(data), `cadangan-novela-${new Date().toISOString().slice(0, 10)}.json`, 'application/json'); S.cadanganTerakhir = new Date().toISOString(); await Store.simpan('cadangan_terakhir', S.cadanganTerakhir); render(); break; }
+        case 'cadangkan': { const data = { jenis: 'cadangan_novela_studio', versi: PAKET.KONFIG.versi_aplikasi, waktu: new Date().toISOString(), proyek: S.proyek, genre_kustom: S.genreKustom, dna_kustom: S.dnaKustom, catatan_global: S.catatanGlobal, brief_intel: S.brief, pola_intel: S.pola }; unduhTeks(JSON.stringify(data), `cadangan-novela-${new Date().toISOString().slice(0, 10)}.json`, 'application/json'); S.cadanganTerakhir = new Date().toISOString(); await Store.simpan('cadangan_terakhir', S.cadanganTerakhir); render(); break; }
         case 'simpanPersembahan': p.persembahan = nilai('persembahan').trim(); NV.catatLog(p, 'Kelengkapan', 'persembahan', p.persembahan ? 'diisi' : 'dikosongkan'); await simpan(p); toast('Persembahan disimpan.', 'ok'); break;
         case 'pratinjauBelakang': { const c = await EX.sampulBelakang(p, 500, 800); document.getElementById('pratinjau-belakang').src = c.toDataURL('image/jpeg', 0.85); if (c.peringatan) toast(c.peringatan, 'peringatan'); break; }
         case 'unduhBelakang': await EX.unduhKanvas(await EX.sampulBelakang(p, 1600, 2560), 'sampul-belakang-1600x2560.jpg', 'image/jpeg'); break;
@@ -683,6 +764,14 @@
     const el = e.target; const p = proyekAktif();
     try {
       if (el.id === 'pulihkan' && el.files[0]) return pulihkan(el.files[0]);
+      if (el.dataset.brKutipan || el.dataset.brTrailer || el.dataset.brPost || el.dataset.brLapor) {
+        const r = briefAktif(); if (!r) return; const pp = S.proyek.find((q) => q.id === r.proyek_id);
+        if (el.dataset.brKutipan) { const ps = r.posting.find((x) => x.kunci === el.dataset.brKutipan); const kand = BR.kandidatKutipan(pp, r.brief, ps.platform, BR.kutipanDipakai(S.brief, r.id), 5); r.pilihan = r.pilihan || {}; r.pilihan[ps.kunci] = kand[+el.dataset.i]; if (!r.pilihan.trailer) r.pilihan.trailer = kand[+el.dataset.i]; }
+        if (el.dataset.brTrailer) { r.trailer_ubah = r.trailer_ubah || {}; r.trailer_ubah[el.dataset.brTrailer] = el.value.trim(); }
+        if (el.dataset.brPost) { const ps = r.posting.find((x) => x.kunci === el.dataset.brPost); const f = el.dataset.f; if (f === 'terbit') ps.terbit = el.checked; else if (f.startsWith('m:')) ps.metrik[f.slice(2)] = el.value === '' ? null : +el.value; else ps[f] = el.value.trim(); if (ps.terbit && ['diterima', 'disiapkan'].includes(r.status)) r.status = 'terbit'; }
+        if (el.dataset.brLapor) { r.lapor = r.lapor || {}; r.lapor[el.dataset.brLapor] = el.type === 'number' ? (el.value === '' ? null : +el.value) : el.value.trim(); }
+        await simpanBrief(); render(); return;
+      }
       if (el.id === 'impor-arsip' && el.files.length) return imporArsip(el.files);
       if (el.dataset.tata && p) { p.sampul.tata = bacaTata(p); await simpan(p); gambarUlangSampul(p); return; }
       if (el.dataset.ks && p) { p.sampul.konsep = Object.assign({}, NV.konsepSampul(p) || {}, p.sampul.konsep || {}); p.sampul.konsep[el.dataset.ks] = el.value; await simpan(p); render(); perbaruiSampul(p); return; }
@@ -792,6 +881,8 @@
     if (data.genre_kustom) { S.genreKustom = Object.assign(S.genreKustom, data.genre_kustom); await Store.simpan('genre_kustom', S.genreKustom); Object.assign(PAKET.GENRE, S.genreKustom); }
     if (data.dna_kustom) { S.dnaKustom = data.dna_kustom; await Store.simpan('dna_kustom', data.dna_kustom); }
     if (data.catatan_global) { S.catatanGlobal = data.catatan_global; await Store.simpan('catatan_global', S.catatanGlobal); }
+    if (Array.isArray(data.brief_intel)) { data.brief_intel.forEach((r) => { S.brief = S.brief.filter((x) => x.id !== r.id).concat([r]); }); await Store.simpan('brief_intel', S.brief); }
+    if (Array.isArray(data.pola_intel)) { data.pola_intel.forEach((x) => { S.pola = S.pola.filter((y) => y.kode !== x.kode).concat([x]); }); await Store.simpan('pola_intel', S.pola); }
     S.proyek = (await Store.semuaProyek()).sort((a, b) => (b.diubah || '').localeCompare(a.diubah || '')); toast('Pemulihan selesai.', 'ok'); render();
   }
 
