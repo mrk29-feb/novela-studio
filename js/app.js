@@ -3,7 +3,7 @@
    ========================================================================== */
 (function () {
   'use strict';
-  const NV = window.NV, Store = window.NVStore, EX = window.NVEkspor;
+  const NV = window.NV, Store = window.NVStore, EX = window.NVEkspor, TM = window.NVTamat;
   const PAKET = JSON.parse(JSON.stringify(window.NOVELA_PAKET));
   const S = { proyek: [], aktif: null, view: 'proyek', tab: 'ringkasan', babPilih: 1, catatanGlobal: [], genreKustom: {}, dnaKustom: null, pratinjau: {}, genreDraf: null, arsipManual: {}, arsipEksternal: [], benihDraf: null, risetTerapan: null, riset: null, modal: null };
   const $ = (sel) => document.querySelector(sel);
@@ -93,6 +93,7 @@
     <label>POV (sudut pandang)<select id="np-pov"><option value="otomatis" selected>Otomatis (rekomendasi saat konsep)</option><option value="orang_ketiga_terbatas">Orang ketiga terbatas ("ia"/nama)</option><option value="orang_pertama">Orang pertama ("aku")</option></select></label></div>
     <div class="baris"><label>Jumlah bab<input id="np-bab" type="number" min="6" max="30" value="${D.target_bab}"></label>
     <label>Kata per bab<input id="np-kata" type="number" min="1000" max="4000" step="100" value="${D.kata_per_bab}"></label>
+    <label title="Bab gratis di platform per bab (KaryaKarsa). Kerangka, prompt bab, dan kritikus menyesuaikan: bab gratis terakhir ditutup dengan belokan terbesar.">Bab gratis<input id="np-gratis" type="number" min="1" max="15" value="5"></label>
     <label>Bahasa<select id="np-bahasa">${Object.values(PAKET.BAHASA).map((b) => `<option value="${b.id}">${h(b.nama)}</option>`).join('')}</select></label></div>
     ${formHubungan()}
     <div class="baris"><label>Peran uang dalam cerita<select id="np-uang"><option value="lapisan" selected>Lapisan (bawaan): genre jadi poros, uang sekadar realistis</option><option value="inti">Inti: konflik utama berakar pada uang</option></select></label>
@@ -277,6 +278,8 @@
     if (key === 'kerangka') return `<details open><summary>Isi kerangka (draf terakhir)</summary>${viewKerangka(p, d.hasil.kerangka)}</details>`;
     if (key === 'blurb') { const b = d.hasil.blurb; return `<details open><summary>Isi blurb (draf terakhir)</summary><dl class="dl"><dt>Tagline</dt><dd>${h(b.tagline)}</dd><dt>Blurb pendek</dt><dd>${h(b.blurb_pendek)}</dd><dt>Blurb panjang</dt><dd>${h(b.blurb_panjang)}</dd><dt>Sinopsis (untuk platform)</dt><dd>${h(b.sinopsis)}</dd><dt>Kata kunci</dt><dd>${h((b.kata_kunci || []).join(', '))}</dd><dt>Catatan penulis</dt><dd>${h(b.catatan_penulis)}</dd></dl></details>`; }
     if (key === 'promosi') { const x = d.hasil.promosi; return `<details open><summary>Isi materi promosi (draf terakhir)</summary><dl class="dl"><dt>Hook</dt><dd>${h(x.hook)}</dd><dt>Premis</dt><dd>${h(x.premis)}</dd><dt>Kutipan</dt><dd>${(x.kutipan || []).map((q) => `<div class="kutip">Bab ${h(q.bab)}: ${h(q.teks)}</div>`).join('')}</dd><dt>Ajakan</dt><dd>${h(x.cta)}</dd><dt>Caption IG</dt><dd>${h(x.caption_ig)}</dd><dt>Utas Threads</dt><dd>${(x.threads || []).map((t, i) => `<div>${i + 1}. ${h(t)}</div>`).join('')}</dd><dt>TikTok</dt><dd>${h(x.caption_tiktok)}</dd><dt>Tagar</dt><dd>${h((x.tagar || []).join(' '))}</dd><dt>Teaser per bab</dt><dd>${(x.teaser_bab || []).length} kartu</dd></dl></details>`; }
+    if (key === 'rekap') { const x = d.hasil.rekap; let t0 = 0; return `<details open><summary>Isi promosi tamat (draf terakhir, sampai Bab ${h(x.batas_bab)})</summary><dl class="dl"><dt>Hook</dt><dd>${h(x.hook)}</dd><dt>Carousel</dt><dd>${(x.carousel || []).map((s, i) => `<div>${i + 1}. <b>${h(s.judul)}</b>: ${h(s.isi)}</div>`).join('')}</dd><dt>Pertanyaan</dt><dd>${h(x.pertanyaan)}</dd><dt>Kutipan</dt><dd>${(x.kutipan || []).map((q) => `<div class="kutip">Bab ${h(q.bab)}: ${h(q.teks)}</div>`).join('') || '-'}</dd><dt>Story</dt><dd>${(x.story || []).map((s, i) => `<div>${i + 1}. ${h(s)}</div>`).join('')}</dd><dt>Reels</dt><dd>${((x.reels && x.reels.adegan) || []).map((a) => { const a0 = t0; t0 += a.detik || 0; return `<div>[${a0}-${t0} dtk] <b>${h(a.teks_layar)}</b> · ${h(a.visual)}${a.narasi ? ` · <i>${h(a.narasi)}</i>` : ''}</div>`; }).join('')}</dd><dt>Caption feed</dt><dd>${h(x.caption_feed)}</dd><dt>Caption reels</dt><dd>${h(x.caption_reels)}</dd><dt>Tagar</dt><dd>${h((x.tagar || []).join(' '))}</dd></dl></details>`; }
+    if (key === 'adegan') { const x = d.hasil.adegan; return `<details open><summary>Isi paket adegan (draf terakhir, sampai Bab ${h(x.batas_bab)})</summary><dl class="dl"><dt>Nada</dt><dd>${h(x.nada)}</dd><dt>Tokoh</dt><dd>${(x.tokoh || []).map((t) => `<div><b>${h(t.nama)}</b>: ${h(t.tampilan)} · ${h(t.sifat)} · suara ${h(t.suara)}</div>`).join('')}</dd><dt>Lokasi</dt><dd>${(x.lokasi || []).map((l) => `<div><b>${h(l.nama)}</b> (${h(l.id)}): ${h(l.deskripsi)}</div>`).join('')}</dd><dt>Adegan</dt><dd>${(x.adegan || []).map((a) => `<div>Bab ${h(a.bab)}. <b>${h(a.judul)}</b>: ${h(a.ringkasan)} <i>[${h(a.latar)}, ${h(a.kondisi)}; ${h((a.tokoh || []).join(', '))}; ${h(a.emosi)}]</i>${a.kutipan ? `<div class="kutip">${h(a.kutipan)}</div>` : ''}</div>`).join('')}</dd><dt>Visual</dt><dd>${h([x.visual && x.visual.gaya, x.visual && x.visual.palet, x.visual && x.visual.sampul, x.visual && x.visual.acuan].filter(Boolean).join(' · '))}</dd></dl></details>`; }
     const a = d.hasil.analisis || {}; const gerbang = typeof key === 'number' && NV.perluGerbang(p, key);
     const metrik = a.kata ? `<div class="metrik"><span>${a.kata} kata</span><span>${a.adegan} adegan</span><span>dialog ${(a.rasio_dialog * 100).toFixed(0)}%</span><span>rerata kalimat ${a.rerata_kalimat.toFixed(1)}</span><span>variasi ${a.simpangan_kalimat.toFixed(1)}</span><span>tanda seru ${a.seru}</span></div>` : '';
     const naskah = (t.final ? t.final.naskah : NV.rapikanKutip(d.hasil.naskah, p.snap.bahasa.id)).split(/\n\s*\n/).map((x) => /^(\*\s*){3}$/.test(x.trim()) ? '<p class="adegan">* * *</p>' : `<p>${h(x)}</p>`).join('');
@@ -455,6 +458,26 @@
       <p class="kecil">Folder posting: satu folder per unggahan (rilis Bab 1-${(p.rilis && p.rilis.gratis) || 3} berisi sampul feed 4:5, hook, premis, teaser, ajakan; lalu satu folder per bab; lalu tamat), masing-masing dengan caption.txt. Jadwal opsional: tanpa jadwal, caption menulis "Bab N sudah tayang".</p><div id="galeri-promosi" class="galeri"></div>
       <details><summary>Teks caption & utas</summary><pre>${h(EX.teksPromosi(p))}</pre></details></div>`;
     }
+    return out + panelTamat(p);
+  }
+  // Promosi novel tamat (v1.9): rangkuman sampai pertengahan tanpa membuka akhir
+  function panelTamat(p) {
+    const r = TM.rilis(p); const N = p.setelan.target_bab; const Bt = TM.batas(p); const t = NV.tahap(p, 'rekap');
+    let out = `<h2>Promosi novel tamat</h2><div class="panel"><p class="kecil">Untuk novel yang sudah tamat di KaryaKarsa: carousel rangkuman, story untuk sorotan Instagram, dan naskah reels 20-30 detik. Rangkuman berhenti di bab batas; twist, jawaban misteri, dan akhir cerita diperiksa mesin agar tidak bocor.</p>
+    <div class="baris"><label>Rangkum sampai bab<input type="number" id="tm-batas" min="1" max="${N - 1}" value="${Bt}" ${t.status === 'terkunci' || NV.tahap(p, 'adegan').status === 'terkunci' ? 'disabled' : ''}></label><label>Nama sorotan IG<input id="tm-sorotan" maxlength="15" value="${h(TM.namaSorotan(p))}"></label></div>
+    <div class="baris"><label>Tautan KaryaKarsa (seri)<input id="tm-kk" value="${h(r.url_karyakarsa || '')}" placeholder="https://karyakarsa.com/..."></label><label>Tautan Google Play Books (edisi lengkap, opsional)<input id="tm-gpb" value="${h(r.url_gpb || '')}" placeholder="https://play.google.com/store/books/details?id=..."></label></div>
+    <label class="cek"><input type="checkbox" id="tm-tamat" ${r.tamat || TM.tamat(p) ? 'checked' : ''}> Sudah tamat di KaryaKarsa</label>
+    <button data-aksi="simpanTamat">Simpan</button> <span class="kecil">Bab gratis: 1-${NV.babGratis(p)} (atur di tab Rilis). Tautan dipakai di kartu "di mana membaca", teks stiker story, dan caption; bisa diisi belakangan lalu unduh ulang.</span></div>`;
+    out += panelTahap(p, 'rekap');
+    if (!NV.syaratTahap(p, 'rekap') && t.status === 'terkunci') out += `<div class="panel"><h3>Materi siap unggah</h3><div class="aksi"><button class="utama" data-aksi="unduhTamat">Unduh promosi tamat (.zip)</button><button data-aksi="pratinjauTamat">Pratinjau</button></div><div id="galeri-tamat" class="galeri"></div><details><summary>Teks caption & naskah reels</summary><pre>${h(TM.teks(p))}</pre></details></div>`;
+    return out + panelAdegan(p);
+  }
+  // Paket adegan untuk Shorts di Studio Animasi (format "paket-adegan-novel" versi 1)
+  function panelAdegan(p) {
+    const t = NV.tahap(p, 'adegan');
+    let out = `<h2>Paket adegan untuk Shorts</h2><div class="panel"><p class="kecil">Bahan video pendek di Studio Animasi: tampilan tokoh, lokasi, adegan kunci Bab 1-${TM.batas(p)}, dan gaya visual. Batasnya sama dengan promosi tamat; twist, rahasia tokoh, dan akhir cerita masuk daftar larangan, bukan isi. Unduh berkas .json lalu muat di Studio Animasi.</p></div>`;
+    out += panelTahap(p, 'adegan');
+    if (!NV.syaratTahap(p, 'adegan') && t.status === 'terkunci') { const pk = TM.paketAdegan(p); out += `<div class="panel"><h3>Paket siap</h3><p class="kecil">${pk.adegan.length} adegan dari Bab 1-${pk.batas_aman.bab_sampai}, ${pk.tokoh.length} tokoh, ${pk.lokasi.length} lokasi. Status novel: ${h(pk.novel.status)}. Tautan dan status ikut setelan terbaru saat diunduh.</p><div class="aksi"><button class="utama" data-aksi="unduhAdegan">Unduh ${h(TM.namaBerkasAdegan(p))}</button></div><details><summary>Isi berkas</summary><pre>${h(JSON.stringify(pk, null, 2))}</pre></details></div>`; }
     return out;
   }
 
@@ -480,7 +503,7 @@
     <button data-aksi="ekspor" data-f="paket" ${siap ? '' : 'disabled'}>Paket lengkap (.zip)</button></div>
     <p class="kecil">PDF A5 langsung terunduh (nomor halaman, daftar isi bernomor, kepala halaman, ornamen byLia). Paket lengkap berisi PDF, EPUB, DOCX, TXT per bab, sampul depan & belakang, mockup, blurb, metadata, pernyataan AI, paket promosi (jika sudah dikunci), dan folder unggah platform.</p></div>
     <div class="panel"><h2>Paket unggah platform (KaryaKarsa & Novelah)</h2><p class="kecil">Berisi panduan langkah demi langkah, teks siap salin untuk seri, paket, dan setiap bab (judul, deskripsi dari teaser promosi, tipe, harga, tag), naskah per bab, jadwal terbit, sampul 1200×1800, serta pemeriksaan syarat Novelah (15 bab, 20.000 kata).</p>
-    <div class="baris"><label>Bab gratis<input type="number" id="pl-gratis" min="0" max="10" value="${(p.rilis && Number.isInteger(p.rilis.gratis)) ? p.rilis.gratis : 3}"></label><label>Harga per bab (Kakoin)<input type="number" id="pl-bab" min="0" value="40"></label><label>Harga paket (Kakoin)<input type="number" id="pl-paket" min="0" value="199"></label></div>
+    <div class="baris"><label>Bab gratis<input type="number" id="pl-gratis" min="1" max="${Math.max(1, p.setelan.target_bab - 1)}" value="${NV.babGratis(p)}"></label><label>Harga per bab (Kakoin)<input type="number" id="pl-bab" min="0" value="40"></label><label>Harga paket (Kakoin)<input type="number" id="pl-paket" min="0" value="199"></label></div>
     <button class="utama" data-aksi="ekspor" data-f="platform" ${p.blurb.final ? '' : 'disabled'}>Unduh paket unggah platform (.zip)</button>${p.promosi && p.promosi.status === 'terkunci' ? '' : '<p class="kecil">Kunci tahap Promosi dulu agar deskripsi tiap bab terisi dari teaser.</p>'}</div>`;
   }
 
@@ -490,15 +513,26 @@
     const babs = NV.pastikanBab(p); const jadwal = hitungJadwal(R, babs.length);
     const st = NV.analisisStatistik(p.statistik);
     return `<div class="panel"><h2>Jadwal rilis bersambung</h2><p class="kecil">Prinsip: semua bab selesai dulu, baru bab 1 terbit. Bab awal gratis sebagai umpan, sisanya berbayar. Setelah tamat, rilis edisi lengkap + epilog bonus.</p>
-    <div class="baris"><label>Mulai<input type="date" id="rl-mulai" value="${h(R.mulai)}"></label><label>Pola<select id="rl-pola">${[['7', 'Setiap hari'], ['3', '3×/minggu (Sen, Rab, Jum)'], ['2', '2×/minggu (Sen, Kam)'], ['1', '1×/minggu (Senin)']].map(([v, l]) => `<option value="${v}" ${R.pola === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-    <label>Bab gratis<input type="number" id="rl-gratis" min="0" max="6" value="${R.gratis}"></label><button data-aksi="simpanRilis">Simpan jadwal</button></div>
+    <div class="baris"><label>Mulai<input type="date" id="rl-mulai" value="${h(R.mulai)}"></label><label>Pola<select id="rl-pola">${[['7', 'Setiap hari'], ['s2', '2 hari sekali'], ['3', '3×/minggu (Sen, Rab, Jum)'], ['2', '2×/minggu (Sen, Kam)'], ['1', '1×/minggu (Senin)']].map(([v, l]) => `<option value="${v}" ${R.pola === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+    <label>Bab gratis<input type="number" id="rl-gratis" min="1" max="${Math.max(1, babs.length - 1)}" value="${NV.babGratis(p)}"></label><button data-aksi="simpanRilis">Simpan jadwal</button></div>
     <label>Tautan edisi lengkap (lynk/Gumroad)<input id="rl-tautan" value="${h(R.tautan_lengkap)}"></label>
     ${jadwal.length ? `<table class="tabel"><tr><th>Bab</th><th>Tanggal</th><th>Akses</th><th>Status</th><th>Terbit</th></tr>${jadwal.map((j) => `<tr><td>${j.no}</td><td>${j.tanggal}</td><td>${j.no <= R.gratis ? 'Gratis' : 'Berbayar'}</td><td>${badge(babs[j.no - 1].status)}</td><td><input type="checkbox" data-aksi="terbit" data-n="${j.no}" ${R.terbit[j.no] ? 'checked' : ''}></td></tr>`).join('')}</table>` : '<p class="kecil">Isi tanggal mulai untuk membuat jadwal.</p>'}</div>
     <div class="panel"><h2>Statistik per bab (input manual dari platform)</h2><table class="tabel"><tr><th>Bab</th><th>Pembaca</th><th>Pembelian/buka</th></tr>${babs.map((b) => { const x = p.statistik.find((y) => y.no === b.no) || {}; return `<tr><td>${b.no}</td><td><input type="number" min="0" data-stat="pembaca" data-n="${b.no}" value="${h(x.pembaca == null ? '' : x.pembaca)}"></td><td><input type="number" min="0" data-stat="beli" data-n="${b.no}" value="${h(x.beli == null ? '' : x.beli)}"></td></tr>`; }).join('')}</table>
     <button data-aksi="simpanStat">Simpan & analisis</button>
     ${st.retensi.length ? `<div class="pita">${st.retensi.map((r) => `<span class="sel" style="opacity:${Math.max(0.25, r.retensi)}" title="Bab ${r.no}: ${(r.retensi * 100).toFixed(0)}%">${r.no}<br><small>${(r.retensi * 100).toFixed(0)}%</small></span>`).join('')}</div>${st.penurunan_terbesar ? `<p><b>Penurunan terbesar:</b> dari Bab ${st.penurunan_terbesar.dari} ke Bab ${st.penurunan_terbesar.ke} (${(st.penurunan_terbesar.turun * 100).toFixed(0)}%). Pelajari bab ini dan catat temuannya untuk menyetel paket genre berikutnya.</p>` : ''}
     <p><b>Bertahan dari bab sebelumnya:</b> ${NV.retensiBertahap(p.statistik).map((r) => `Bab ${r.dari}→${r.ke}: <b>${r.persen == null ? '-' : r.persen + '%'}</b>${r.ke <= R.gratis + 1 ? '' : ''}`).join(' · ')}</p>` : ''}
-    ${panelRetensiLintas(p)}</div>`;
+    ${panelRetensiLintas(p)}</div>${panelBabGratis(p)}`;
+  }
+  // Bab gratis terakhir: pemeriksaan (saran saja) + prompt dorongan untuk mempertajam penutupnya
+  function panelBabGratis(p) {
+    const G = NV.babGratis(p); const N = p.setelan.target_bab; const b = p.bab[G - 1];
+    const isu = TM.cekBabGratisTerakhir(p); const akhir = TM.paragrafAkhir(p, G, 1)[0] || '';
+    return `<div class="panel"><h2>Bab gratis terakhir: Bab ${G}</h2><p class="kecil">Di akhir Bab ${G} pembaca memutuskan membeli Bab ${G + 1}. Jumlah bab gratis berlaku untuk jadwal, paket KaryaKarsa (tipe Gratis/berbayar, ajakan di akhir bab), materi promosi, dan untuk proyek yang kerangkanya belum dikunci juga kerangka, prompt bab, dan kritikus.${p.kerangka.status === 'terkunci' ? ' Kerangka novel ini sudah dikunci, jadi perubahan jumlah bab gratis tidak mengubah naskah; pakai pemeriksaan dan prompt di bawah.' : ''}</p>
+    ${G < N && b && b.final ? `<p><b>Paragraf terakhir Bab ${G}:</b></p><div class="kutip">${h(akhir)}</div>` : ''}
+    ${isu.length ? viewIsu(isu, 'gratis') : (b && b.final ? '<div class="isu ok">✓ Akhir Bab ' + G + ' sudah menggantung.</div>' : '')}
+    ${G < N && b && b.final ? `<details><summary>Prompt: pertajam penutup Bab ${G}</summary><p class="kecil">Tempel ke Gemini (/penulis-bylia). Tempel hasilnya di bawah: dashboard memeriksa batas konten dan panjangnya, lalu mengganti paragraf penutup Bab ${G} (paket KaryaKarsa ikut berubah; bila bab ini sudah diunggah, perbarui juga di platform).</p><textarea readonly rows="6" id="prompt-pertajam">${h(TM.promptPertajam(p))}</textarea><button data-aksi="salinId" data-id="prompt-pertajam">Salin prompt</button>
+    <label><b>Tempel paragraf pengganti dari Gemini</b><textarea rows="5" id="tempel-pertajam" placeholder="Hanya paragraf penutup yang baru"></textarea></label><button class="utama" data-aksi="terapkanPertajam">Periksa & ganti penutup Bab ${G}</button>${b.final.naskah_sebelum_pertajam ? ' <button class="sekunder" data-aksi="batalPertajam">Kembalikan penutup lama</button>' : ''}
+    ${S.pertajam && S.pertajam.id === p.id ? `<p class="${S.pertajam.ok ? 'ok' : 'isu gagal'}">${h(S.pertajam.pesan)}</p>${(S.pertajam.isu || []).length ? viewIsu(S.pertajam.isu, 'pertajam') : ''}` : ''}</details>` : ''}</div>`;
   }
   // Perbandingan antarnovel: berapa persen pembaca bertahan di bab-bab awal
   function panelRetensiLintas(p) {
@@ -509,6 +543,7 @@
   function hitungJadwal(R, N) {
     if (!R.mulai) return []; const hari = { '7': [0, 1, 2, 3, 4, 5, 6], '3': [1, 3, 5], '2': [1, 4], '1': [1] }[R.pola] || [1, 3, 5];
     const out = []; const d = new Date(R.mulai + 'T00:00:00'); let guard = 0;
+    if (R.pola === 's2') { while (out.length < N && guard++ < 400) { out.push({ no: out.length + 1, tanggal: d.toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) }); d.setDate(d.getDate() + 2); } return out; }
     while (out.length < N && guard++ < 400) { if (hari.includes(d.getDay())) out.push({ no: out.length + 1, tanggal: d.toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) }); d.setDate(d.getDate() + 1); }
     return out;
   }
@@ -740,6 +775,12 @@
         case 'keluarGerbang': if (window.NV_GERBANG_KELUAR) window.NV_GERBANG_KELUAR(); break;
         case 'unduhPosting': { el.disabled = true; try { EX.unduhBlob(await EX.zipPosting(p), `posting - ${EX.namaBerkas(NV.judulBuku(p))}.zip`); NV.catatLog(p, 'Promosi', 'unduh_posting', ''); await simpan(p); } finally { el.disabled = false; } break; }
         case 'buatAdaptasi': { if (!confirm('Buat proyek baru: adaptasi bahasa Inggris dari novel ini? Novel ini tidak berubah.')) return; const r = NV.buatAdaptasi(p, PAKET, { bahasa: 'en' }); if (!r.proyek) return toast(r.isu.map((x) => x.pesan).join(' | '), 'galat'); await simpan(r.proyek); S.proyek.unshift(r.proyek); S.aktif = r.proyek.id; S.tab = 'glosarium'; render(); toast('Proyek adaptasi dibuat. Mulai dari Glosarium & judul.', 'ok'); break; }
+        case 'terapkanPertajam': { const r = TM.terapkanPertajam(p, nilai('tempel-pertajam')); S.pertajam = Object.assign({ id: p.id }, r); if (r.ok) await simpan(p); render(); break; }
+        case 'batalPertajam': { if (!confirm('Kembalikan penutup lama?')) return; if (TM.batalPertajam(p)) { S.pertajam = null; await simpan(p); toast('Penutup lama dikembalikan.', 'ok'); } render(); break; }
+        case 'simpanTamat': { const r = TM.rilis(p); const bt = Math.round(+nilai('tm-batas')); if (NV.tahap(p, 'rekap').status !== 'terkunci' && bt >= 1 && bt < p.setelan.target_bab) r.rekap_batas = bt; r.nama_sorotan = nilai('tm-sorotan').trim().slice(0, 15); r.url_karyakarsa = nilai('tm-kk').trim(); r.url_gpb = nilai('tm-gpb').trim(); r.tamat = !!(document.getElementById('tm-tamat') || {}).checked; NV.catatLog(p, 'Promosi novel tamat', 'setelan', `batas Bab ${TM.batas(p)}`); await simpan(p); toast('Disimpan. Prompt menyesuaikan.', 'ok'); render(); break; }
+        case 'unduhTamat': { el.disabled = true; try { EX.unduhBlob(await TM.zip(p), `promosi tamat - ${EX.namaBerkas(NV.judulBuku(p))}.zip`); NV.catatLog(p, 'Promosi novel tamat', 'unduh', ''); await simpan(p); } finally { el.disabled = false; } break; }
+        case 'unduhAdegan': { const pk = TM.paketAdegan(p); EX.unduhBlob(new Blob([JSON.stringify(pk, null, 2)], { type: 'application/json' }), TM.namaBerkasAdegan(p)); NV.catatLog(p, 'Paket adegan Shorts', 'unduh', `${pk.adegan.length} adegan`); await simpan(p); break; }
+        case 'pratinjauTamat': { el.disabled = true; try { const g = await TM.gambar(p); document.getElementById('galeri-tamat').innerHTML = g.map((x) => `<figure><img src="${x.kanvas.toDataURL('image/jpeg', 0.7)}" alt=""><figcaption>${h(x.nama)}</figcaption></figure>`).join(''); } finally { el.disabled = false; } break; }
         case 'unduhPromosi': { el.disabled = true; try { EX.unduhBlob(await EX.zipPromosi(p), `promosi - ${EX.namaBerkas(NV.judulBuku(p))}.zip`); NV.catatLog(p, 'Promosi', 'unduh', ''); await simpan(p); } finally { el.disabled = false; } break; }
         case 'pratinjauPromosi': { const g = await EX.gambarPromosi(p); document.getElementById('galeri-promosi').innerHTML = g.map((x) => `<figure><img src="${x.kanvas.toDataURL('image/jpeg', 0.7)}" alt=""><figcaption>${h(x.nama)}</figcaption></figure>`).join(''); break; }
         case 'salinSampul': if (await salinTeks(nilai('prompt-sampul'))) toast('Prompt ilustrasi disalin. Tempel di chat Gemini yang baru.', 'ok'); break;
@@ -753,7 +794,7 @@
         case 'unduhMockup': { const c = await EX.mockup(p, 1600); await EX.unduhKanvas(c, 'mockup-ponsel.png'); break; }
         case 'pratinjauPromo': case 'unduhPromo': { const [w, hh] = nilai('promo-ukuran').split('x').map(Number); const c = await EX.kartuPromo(p, w, hh, nilai('promo-kutipan')); if (a === 'unduhPromo') await EX.unduhKanvas(c, `promo-${w}x${hh}.png`); else document.getElementById('pratinjau-promo').src = c.toDataURL('image/jpeg', 0.85); break; }
         case 'ekspor': return ekspor(p, el.dataset.f, el);
-        case 'simpanRilis': { p.rilis.mulai = nilai('rl-mulai'); p.rilis.pola = nilai('rl-pola'); p.rilis.gratis = Math.max(0, +nilai('rl-gratis') || 0); p.rilis.tautan_lengkap = nilai('rl-tautan'); p.rilis.jadwal_teks = {}; hitungJadwal(p.rilis, p.setelan.target_bab).forEach((j) => (p.rilis.jadwal_teks[j.no] = j.tanggal)); await simpan(p); render(); break; }
+        case 'simpanRilis': { p.rilis.mulai = nilai('rl-mulai'); p.rilis.pola = nilai('rl-pola'); p.rilis.gratis = Math.max(1, Math.min(p.setelan.target_bab - 1, Math.round(+nilai('rl-gratis')) || 1)); p.rilis.tautan_lengkap = nilai('rl-tautan'); p.rilis.jadwal_teks = {}; hitungJadwal(p.rilis, p.setelan.target_bab).forEach((j) => (p.rilis.jadwal_teks[j.no] = j.tanggal)); await simpan(p); render(); break; }
         case 'simpanStat': { const baris = {}; document.querySelectorAll('[data-stat]').forEach((i) => { const n = +i.dataset.n; baris[n] = baris[n] || { no: n }; if (i.value !== '') baris[n][i.dataset.stat] = +i.value; }); p.statistik = Object.values(baris).filter((x) => x.pembaca != null).sort((x, y) => x.no - y.no); await simpan(p); render(); break; }
         case 'hapusIstilah': p.istilah = p.istilah.filter((x) => x !== el.dataset.token); NV.catatLog(p, 'Story Bible', 'hapus_istilah', el.dataset.token); await simpan(p); render(); break;
         case 'salinId': if (await salinTeks(nilai(el.dataset.id))) toast('Disalin.', 'ok'); break;
@@ -890,6 +931,7 @@
     const r = NV.buatProyek(setelan, PAKET, konteks);
     if (!r.proyek) { toast('Periksa isian: ' + r.isu.map((x) => x.pesan).join(' | '), 'galat'); return; }
     r.proyek.edisi_perdana = cek('np-perdana');
+    { const N = r.proyek.setelan.target_bab; const g = Math.round(+nilai('np-gratis')); r.proyek.rilis = { mulai: '', pola: '7', gratis: Math.max(1, Math.min(N - 1, Number.isFinite(g) && g > 0 ? g : 5)), terbit: {}, tautan_lengkap: '' }; }
     NV.catatLog(r.proyek, 'Proyek', 'dibuat', JSON.stringify({ genre: setelan.genre_utama, sekunder: setelan.genre_sekunder }));
     S.benihDraf = null; S.risetTerapan = null; S.riset = null;
     await simpan(r.proyek); S.proyek.unshift(r.proyek); S.aktif = r.proyek.id; S.tab = 'konsep'; render(); toast('Proyek dibuat. Mulai dari Konsep.', 'ok');

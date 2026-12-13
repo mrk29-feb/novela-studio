@@ -1,5 +1,12 @@
 # Changelog — Novela Studio byLia
 
+## v1.9.0 (2026-12-14)
+Bab gratis yang bisa diatur, promosi novel tamat, dan paket adegan untuk Shorts.
+- **Bab gratis per novel**: atur jumlahnya di Proyek baru (bawaan 5) atau tab Rilis (1 sampai jumlah bab dikurangi 1). Ekspor KaryaKarsa, teks platform, dan promosi mengikuti angka ini. Pola rilis baru: 2 hari sekali.
+- **Penutup bab gratis terakhir** (tab Rilis): pemeriksa mesin (tanpa pertanyaan terbuka, paragraf akhir terlalu panjang, kalimat penutup yang menenangkan) dan prompt "pertajam penutup" untuk Gemini. Hasilnya menggantikan paragraf penutup bab yang sudah terkunci, diperiksa mesin, dan bisa dikembalikan.
+- **Promosi novel tamat** (tab Promosi): tahap Gemini baru yang merangkum sampai bab batas (bawaan setengah novel) tanpa membuka akhir. Hasil: carousel feed, story untuk sorotan IG beserta sampul sorotan, naskah reels 20-30 detik dengan kartu teks layar, caption, tagar. Twist, rahasia, jawaban misteri, dan peristiwa bab sesudah batas diperiksa mesin. Tautan KaryaKarsa dan Google Play Books (opsional) masuk kartu "di mana membaca" dan caption.
+- **Paket adegan untuk Shorts** (tab Promosi): tahap Gemini yang menyusun tampilan tokoh, lokasi, adegan kunci, dan gaya visual dari bab yang aman, lalu dashboard mengunduh `paket-adegan_<id-novel>.json` sesuai format "paket-adegan-novel" versi 1 untuk Studio Animasi. Rahasia dan akhir cerita masuk daftar larangan, bukan isi.
+
 ## v1.8.1 (2026-12-11)
 - Pemeriksa pengulangan lintas bab (frasa 6-kata) tidak lagi menghitung rangkaian yang memuat nama tokoh, tempat, atau istilah (dari konsep, atau kata berhuruf kapital di tengah kalimat seperti "kedai kopi Ruang Temu"). Peringatan kini hanya muncul untuk kalimat deskripsi yang benar-benar berulang.
 

@@ -2389,11 +2389,14 @@ ${adaSampulAI ? '• Ilustrasi sampul dibuat dengan AI (Gemini); tata letak dan 
   // ======================================================================
   NV.KODE_BISA_DIKECUALIKAN = new Set(['panjang', 'adegan', 'paragraf_pertama', 'paragraf_panjang', 'ritme', 'kalimat_panjang', 'dialog', 'lebay', 'frasa_batas', 'frasa_dilarang', 'pengulangan', 'daur_ulang', 'pembuka', 'ejaan', 'kurva', 'beat_posisi', 'judul']);
   NV.perluKritik = (key) => key === 'konsep' || key === 'BONUS' || typeof key === 'number';
-  NV.labelTahap = (key) => (key === 'glosarium' ? 'Glosarium & judul' : key === 'konsep' ? 'Konsep' : key === 'kerangka' ? 'Kerangka' : key === 'blurb' ? 'Blurb & metadata' : key === 'promosi' ? 'Paket promosi' : key === 'BONUS' ? 'Epilog bonus' : `Bab ${key}`);
+  // Tahap tambahan (v1.9): modul lain mendaftarkan tahap di sini, mis. 'rekap' (promosi novel tamat, js/tamat.js)
+  NV.EKSTRA = NV.EKSTRA || {};
+  NV.labelTahap = (key) => (NV.EKSTRA[key] ? NV.EKSTRA[key].label : key === 'glosarium' ? 'Glosarium & judul' : key === 'konsep' ? 'Konsep' : key === 'kerangka' ? 'Kerangka' : key === 'blurb' ? 'Blurb & metadata' : key === 'promosi' ? 'Paket promosi' : key === 'BONUS' ? 'Epilog bonus' : `Bab ${key}`);
   NV.tahap = (p, key) => {
     if (key === 'konsep') return p.konsep; if (key === 'kerangka') return p.kerangka; if (key === 'blurb') return p.blurb;
     if (key === 'glosarium') { if (!p.glosarium) p.glosarium = NV.tahapBaru(); return p.glosarium; }
     if (key === 'promosi') { if (!p.promosi) p.promosi = NV.tahapBaru(); return p.promosi; }
+    if (NV.EKSTRA[key]) { if (!p[key]) p[key] = NV.tahapBaru(); return p[key]; }
     if (key === 'BONUS') { if (!p.bonus) p.bonus = Object.assign(NV.babBaru('BONUS'), {}); return p.bonus; }
     NV.pastikanBab(p); return p.bab[key - 1];
   };
@@ -2401,6 +2404,7 @@ ${adaSampulAI ? '• Ilustrasi sampul dibuat dengan AI (Gemini); tata letak dan 
   NV.drafTerakhir = (t) => t.draf[t.draf.length - 1] || null;
 
   NV.syaratTahap = (p, key) => {
+    if (NV.EKSTRA[key]) return NV.EKSTRA[key].syarat(p);
     if (NV.adaptasi(p)) {
       if (key === 'glosarium') return null;
       if (key === 'konsep' || key === 'kerangka') return 'Konsep dan kerangka mengikuti novel sumber.';
@@ -2423,6 +2427,7 @@ ${adaSampulAI ? '• Ilustrasi sampul dibuat dengan AI (Gemini); tata letak dan 
   };
 
   NV.validasiTahap = (p, key, mentah) => {
+    if (NV.EKSTRA[key]) { const r = NV.EKSTRA[key].validasi(p, mentah); return { hasil: r.hasil ? { [key]: r.hasil } : null, isu: r.isu }; }
     if (key === 'glosarium') { const r = NV.validasiGlosarium(p, mentah); return { hasil: r.glosarium ? { glosarium: r.glosarium } : null, isu: r.isu }; }
     if (NV.adaptasi(p) && (typeof key === 'number' || key === 'BONUS')) { const r = NV.validasiAdaptasiBab(p, key, mentah); return { hasil: r.naskah ? { naskah: r.naskah, ringkasan: r.ringkasan, analisis: r.analisis ? Object.assign({}, r.analisis, { par: undefined, kalimat_panjang: r.analisis.kalimat_panjang.length }) : null, perbaikan: r.perbaikan } : null, isu: r.isu }; }
     if (key === 'konsep') { const r = NV.validasiKonsep(p, mentah); return { hasil: r.konsep ? { konsep: r.konsep } : null, isu: r.isu }; }
@@ -2568,6 +2573,7 @@ ${NV.blokAturanJawaban()}
     else if (key === 'kerangka') { t.final = NV.salin(d.hasil.kerangka); NV.pastikanBab(p); }
     else if (key === 'blurb') t.final = NV.salin(d.hasil.blurb);
     else if (key === 'promosi') t.final = NV.salin(d.hasil.promosi);
+    else if (NV.EKSTRA[key]) t.final = NV.salin(d.hasil[key]);
     else { t.final = { naskah: NV.rapikanKutip(d.hasil.naskah, p.snap.bahasa.id), ringkasan: NV.salin(d.hasil.ringkasan), analisis: d.hasil.analisis, kritik: d.kritik ? NV.salin(d.kritik.nilai) : null }; t.gerbang_dibaca = !!opsi.dibaca; }
     t.status = 'terkunci';
     NV.catatLog(p, NV.labelTahap(key), 'kunci', opsi.dibaca ? 'dibaca & disetujui penulis' : '');
@@ -2616,7 +2622,7 @@ ${NV.blokAturanJawaban()}
   NV.promptUntuk = (p, key) => {
     const syarat = NV.syaratTahap(p, key); if (syarat) return { jenis: 'terkunci_syarat', teks: '', pesan: syarat };
     const t = NV.tahap(p, key); const d = NV.drafTerakhir(t);
-    const buat = (perb) => key === 'glosarium' ? NV.promptGlosarium(p, perb) : NV.adaptasi(p) && (typeof key === 'number' || key === 'BONUS') ? NV.promptAdaptasiBab(p, key, perb) : key === 'konsep' ? NV.promptKonsep(p, perb) : key === 'kerangka' ? NV.promptKerangka(p, perb) : key === 'blurb' ? NV.promptBlurb(p, perb) : key === 'promosi' ? NV.promptPromosi(p, perb) : NV.promptBab(p, key, perb);
+    const buat = (perb) => key === 'glosarium' ? NV.promptGlosarium(p, perb) : NV.adaptasi(p) && (typeof key === 'number' || key === 'BONUS') ? NV.promptAdaptasiBab(p, key, perb) : key === 'konsep' ? NV.promptKonsep(p, perb) : key === 'kerangka' ? NV.promptKerangka(p, perb) : key === 'blurb' ? NV.promptBlurb(p, perb) : key === 'promosi' ? NV.promptPromosi(p, perb) : NV.EKSTRA[key] ? NV.EKSTRA[key].prompt(p, perb) : NV.promptBab(p, key, perb);
     if (t.status === 'belum') return { jenis: 'awal', teks: buat('') };
     if (t.status === 'gagal' || t.status === 'kritik_gagal') return { jenis: 'perbaikan', teks: buat(NV.blokPerbaikan(d.isu, d.kritik, d.mentah, NV.labelTahap(key), d)) };
     if (t.status === 'menunggu_kritik') return { jenis: 'kritik', teks: key === 'konsep' ? NV.promptKritikKonsep(p, d.hasil.konsep) : NV.promptKritikBab(p, key, d.hasil.naskah) };

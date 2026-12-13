@@ -1,4 +1,4 @@
-# Novela Studio · byLia (v1.8.1)
+# Novela Studio · byLia (v1.9.0)
 
 Dashboard penulisan novela **tanpa AI** untuk GitHub Pages. Prinsipnya: **AI menulis, dashboard mengatur.** Gemini (skill **/penulis-bylia**) menulis kalimat; dashboard menyusun paket prompt yang ketat, memeriksa setiap jawaban baris demi baris, menjaga Story Bible, lalu memproduksi buku siap jual.
 
@@ -8,6 +8,7 @@ Dashboard penulisan novela **tanpa AI** untuk GitHub Pages. Prinsipnya: **AI men
 |---|---|
 | `index.html` | Halaman dashboard |
 | `js/packs.js` | **Data**: DNA byLia, batas konten, 12 paket genre + matriks kombinasi, paket bahasa Indonesia & English (US) |
+| `js/tamat.js` | Bab gratis terakhir, promosi novel tamat, dan paket adegan (JSON) untuk Shorts di Studio Animasi |
 | `js/brief.js` | Modul Brief Analis: terima BRIEF-INTEL, rakit bahan promosi dari naskah, trailer, LAPOR-INTEL |
 | `js/tempat.js` | Daftar nama tempat nyata untuk pemeriksa latar fiktif |
 | `js/kunci.js` · `alat/ganti-sandi.html` | Gerbang kata sandi sederhana dan alat ganti sandi |
@@ -43,7 +44,8 @@ Catatan privasi: data proyek tersimpan **di browser perangkat Anda**, bukan di G
 6. **Kelengkapan**: blurb & metadata, sampul depan (ilustrasi Gemini + teks dashboard) dan belakang, persembahan, kartu promosi, epilog bonus.
 7. **Promosi**: carousel IG, story, teaser per bab, caption IG/Threads/TikTok.
 8. **Ekspor**: PDF A5 bernomor halaman, EPUB, DOCX, TXT per bab, sampel, paket lengkap.
-9. **Rilis & Statistik**: jadwal bersambung (bab gratis/berbayar) dan retensi pembaca per bab.
+9. **Rilis & Statistik**: jadwal bersambung (bab gratis/berbayar) dan retensi pembaca per bab. Jumlah bab gratis diatur per novel; tab Rilis juga memeriksa dan mempertajam penutup bab gratis terakhir.
+10. **Setelah tamat** (tab Promosi): promosi novel tamat (carousel, story sorotan, reels) dan paket adegan `.json` untuk Studio Animasi, keduanya berhenti di bab batas tanpa membuka akhir.
 
 ## Menjalankan uji (opsional)
 
