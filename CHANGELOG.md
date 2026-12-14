@@ -1,5 +1,12 @@
 # Changelog — Novela Studio byLia
 
+## v1.9.1 (2026-12-15)
+Jawaban bab dari Gemini kini di dalam blok kode, supaya bisa disalin dengan tombol salin di pojok kanan atas.
+- Prompt naskah bab (termasuk prompt perbaikan bab), adaptasi bab bahasa Inggris, perbaikan ringan, dan pertajam penutup meminta Gemini menulis seluruh jawaban di dalam satu blok kode ```text, dari ===BAB n=== sampai ===SELESAI===. Di dalam blok kode, pemisah adegan * * * dan tanda kutip tidak diubah tampilan Gemini.
+- Tempelan tetap diterima dalam semua bentuk: teks biasa tanpa blok kode, isi blok kode (tombol salin), atau seluruh jawaban yang memuat ``` beserta salam/catatan Gemini di luar blok (isi blok saja yang dipakai). Pagar ``` dengan nama bahasa apa pun (text, plaintext, markdown) dan ~~~ dibuang otomatis.
+- Prompt lain (konsep, kerangka, kritikus, blurb, promosi) tidak berubah.
+- Skill Gemini penulis-bylia diperbarui (aturan 3): blok kode boleh bila paket memintanya.
+
 ## v1.9.0 (2026-12-14)
 Bab gratis yang bisa diatur, promosi novel tamat, dan paket adegan untuk Shorts.
 - **Bab gratis per novel**: atur jumlahnya di Proyek baru (bawaan 5) atau tab Rilis (1 sampai jumlah bab dikurangi 1). Ekspor KaryaKarsa, teks platform, dan promosi mengikuti angka ini. Pola rilis baru: 2 hari sekali.

@@ -46,7 +46,23 @@
   // 2. PARSER JAWABAN AI (format penanda)
   // ======================================================================
   const RE_PENANDA = /^[ \t]*={3,}[ \t]*([A-Z_]+)(?:[ \t]+([0-9]+|BONUS))?[ \t]*={3,}[ \t]*$/gm;
-  NV.buangPagar = (s) => NV.norm(s).split('\n').filter((b) => !/^\s*```[a-zA-Z]*\s*$/.test(b)).join('\n');
+  const RE_PAGAR = /^\s*(?:```|~~~)[\w+.-]*\s*$/;
+  NV.buangPagar = (s) => NV.norm(s).split('\n').filter((b) => !RE_PAGAR.test(b)).join('\n');
+  // v1.9.1: bila jawaban disalin utuh (bukan lewat tombol salin blok kode) dan memuat blok kode ``` berisi jawaban,
+  // ambil isi blok kode saja; salam atau catatan AI di luar blok dibuang. `cocok` (regex, opsional): blok yang dipakai
+  // hanya yang memuat pola itu. Bila tidak ada blok yang cocok, atau pagar tidak berpasangan, teks dikembalikan apa adanya.
+  NV.ambilBlokKode = (s, cocok) => {
+    const baris = NV.norm(s).split('\n'); const blok = []; let buka = -1;
+    baris.forEach((b, i) => { if (!RE_PAGAR.test(b)) return; if (buka < 0) buka = i; else { blok.push(baris.slice(buka + 1, i).join('\n')); buka = -1; } });
+    if (buka >= 0 || !blok.length) return NV.norm(s);
+    const pakai = cocok ? blok.filter((x) => cocok.test(x)) : blok;
+    if (!pakai.length) return NV.norm(s);
+    if (cocok) { // jangan membuang penanda yang tertulis di luar blok
+      const luar = []; let dalam = false; baris.forEach((b) => { if (RE_PAGAR.test(b)) { dalam = !dalam; return; } if (!dalam) luar.push(b); });
+      if (cocok.test(luar.join('\n'))) return NV.norm(s);
+    }
+    return pakai.join('\n');
+  };
   // Rapikan penanda yang "rusak" saat disalin dari antarmuka chat: di-escape (\=), ditebalkan (**...**),
   // dijadikan judul (# ...), huruf kecil, tanda = lebar penuh, atau menempel di baris yang sama dengan isi.
   NV.rapikanPenanda = (s) => {
@@ -60,7 +76,7 @@
   /** @returns {{ok:boolean, bagian:Object, urutan:string[], isu:Array}} */
   NV.uraiJawaban = (mentah, wajib, opsi) => {
     const isu = []; opsi = opsi || {};
-    const teks = NV.buangPagar(NV.rapikanPenanda(mentah)).trim();
+    const teks = NV.buangPagar(NV.rapikanPenanda(NV.ambilBlokKode(mentah, /={3,}[ \t]*[A-Za-z_]+/))).trim();
     if (!teks) return { ok: false, bagian: {}, urutan: [], isu: [NV.isu('GAGAL', 'kosong', 'Jawaban kosong. Tempel seluruh jawaban AI.')] };
     const temu = [];
     let m; RE_PENANDA.lastIndex = 0;
@@ -1189,13 +1205,15 @@ ${sebelumnya ? `\n[AKHIR BAB SEBELUMNYA (versi ${bhs.nama}, untuk kesinambungan 
 [NASKAH SUMBER: ${isBonus ? 'EPILOG' : 'BAB ' + n}]
 ${s.naskah}
 
-${NV.blokAturanJawaban()}
+${NV.blokAturanJawaban({ blokKode: true, awal: `===BAB ${n}===` })}
 
 [FORMAT JAWABAN: WAJIB PERSIS]
+\`\`\`text
 ===BAB ${n}===
 ===NASKAH===
 (naskah ${bhs.nama})
-===SELESAI===${perbaikan ? '\n\n' + perbaikan : ''}`;
+===SELESAI===
+\`\`\`${perbaikan ? '\n\n' + perbaikan : ''}`;
   };
   NV.validasiAdaptasiBab = (p, n, mentah) => {
     const isu = []; const bhs = p.snap.bahasa; const s = NV.sumberBab(p, n);
@@ -1838,7 +1856,11 @@ ${NV.blokAturanJawaban()}
     const pb = (s.pembanding || []).filter(Boolean);
     return `[PASAR]\nPembaca sasaran: ${s.pembaca_sasaran}${pb.length ? `\nJudul pembanding yang sedang diminati (dari riset penulis): ${pb.join('; ')}` : ''}${s.catatan_tren ? `\nCatatan tren: ${s.catatan_tren}` : ''}${s.arah_rasa ? `\nArah rasa yang diinginkan penulis: ${s.arah_rasa}` : ''}${s.arahan ? `\nArahan khusus penulis: ${s.arahan}` : ''}${s.latar ? `\nLatar yang diminta: ${s.latar}` : NV.v15(p) ? '' : '\nLatar: bebas (kota nyata di Indonesia, kota fiktif, atau tanpa nama kota), pilih yang paling melayani cerita.'}`;
   };
-  NV.blokAturanJawaban = () => `[ATURAN JAWABAN]\n- Jawab HANYA dengan format di bawah. Tidak boleh ada salam, penjelasan, catatan, atau teks apa pun di luar penanda.\n- Jangan bungkus jawaban dengan \`\`\`.\n- JSON harus valid (kutip lurus "). Di dalam nilai teks JSON (termasuk kutipan dialog dari naskah), JANGAN memakai tanda kutip ganda; ganti dengan kutip tunggal (\'), mis. \'Aku pergi,\' katanya.\n- Jika ada data yang kurang sehingga tugas mustahil dikerjakan sesuai aturan, jawab hanya:\n===GALAT===\n(alasan singkat)\n===SELESAI===`;
+  NV.blokAturanJawaban = (opsi) => {
+    const kode = opsi && opsi.blokKode;
+    const bungkus = kode ? `- Tulis SELURUH jawaban di dalam SATU blok kode: baris pertama tepat \`\`\`text, baris terakhir tepat \`\`\`. Isi blok dimulai baris ${opsi.awal || 'penanda pertama'} dan diakhiri baris ===SELESAI===, supaya penulis bisa menyalinnya utuh dengan tombol salin di pojok kanan atas blok kode. Jangan menulis apa pun di luar blok kode itu (tanpa salam, penjelasan, atau catatan).\n- Di dalam blok kode tulis teks polos persis seperti format: penanda ===...=== di baris sendiri, pemisah adegan tetap satu baris * * *, dialog tetap memakai tanda kutip ganda, tanpa markdown (tanpa **, #, _miring_), dan tanpa \`\`\` lain di tengah jawaban.` : '- Jawab HANYA dengan format di bawah. Tidak boleh ada salam, penjelasan, catatan, atau teks apa pun di luar penanda.\n- Jangan bungkus jawaban dengan \`\`\`.';
+    return `[ATURAN JAWABAN]\n${bungkus}\n- JSON harus valid (kutip lurus "). Di dalam nilai teks JSON (termasuk kutipan dialog dari naskah), JANGAN memakai tanda kutip ganda; ganti dengan kutip tunggal (\'), mis. \'Aku pergi,\' katanya.\n- Jika ada data yang kurang sehingga tugas mustahil dikerjakan sesuai aturan, jawab hanya${kode ? ' (tetap di dalam blok kode)' : ''}:\n===GALAT===\n(alasan singkat)\n===SELESAI===`;
+  };
 
   NV.promptKonsep = (p, perbaikan) => {
     const ge = NV.genreEfektif(p); const s = p.setelan;
@@ -1902,7 +1924,7 @@ ${NV.blokAturanJawaban()}
     const daftar = isu.filter((x) => x.tingkat !== 'PERINGATAN').map((x, i) => `${i + 1}. [${x.kode}] ${x.pesan}${x.kutipan ? ` | kutipan: "${x.kutipan}"` : ''}`);
     const dk = kritik && kritik.nilai && Array.isArray(kritik.nilai.masalah) ? kritik.nilai.masalah.map((m, i) => `${i + 1}. [${m.aspek}] "${m.kutipan}" → ${m.masalah}. Saran: ${m.saran}`) : [];
     const ga = kritik && kritik.gagalAspek && kritik.gagalAspek.length ? `Aspek di bawah ambang: ${kritik.gagalAspek.map((a) => `${a.id} ${a.skor}/${a.min}`).join(', ')}` : '';
-    return `\n\n[PERBAIKAN WAJIB]\nDraf ${label} sebelumnya DITOLAK. Tulis ULANG secara UTUH dengan format yang sama, perbaiki SEMUA masalah di bawah, pertahankan bagian yang sudah baik, dan JANGAN menimbulkan pelanggaran baru.\n${daftar.length ? 'Masalah dari pemeriksa mesin:\n' + daftar.join('\n') : ''}${dk.length ? '\nMasalah dari editor:\n' + dk.join('\n') : ''}${ga ? '\n' + ga : ''}\n\n[DRAF SEBELUMNYA: UNTUK DIPERBAIKI]\n${drafMentah}`;
+    return `\n\n[PERBAIKAN WAJIB]\nDraf ${label} sebelumnya DITOLAK. Tulis ULANG secara UTUH dengan format yang sama, perbaiki SEMUA masalah di bawah, pertahankan bagian yang sudah baik, dan JANGAN menimbulkan pelanggaran baru.\n${daftar.length ? 'Masalah dari pemeriksa mesin:\n' + daftar.join('\n') : ''}${dk.length ? '\nMasalah dari editor:\n' + dk.join('\n') : ''}${ga ? '\n' + ga : ''}\n\n[DRAF SEBELUMNYA: UNTUK DIPERBAIKI]\n${NV.buangPagar(drafMentah || "").trim()}`;
   };
 
   NV.blokPerbaikanBab = (isu, kritik, d, label) => {
@@ -2113,11 +2135,12 @@ Batas panjang: ringkasan 40-120 kata; tiap peristiwa_kunci dan fakta_baru maks 2
 □ POV konsisten; semua tokoh hadir disebut; tidak ada nama baru.
 □ Batas konten dipatuhi, termasuk kiasan yang bisa disalahpahami.
 □ setup_ditanam, bayaran_dilunasi, jenis_cliffhanger persis sesuai rencana; kalimat_penutup = kalimat terakhir naskah.
-□ JSON RINGKASAN valid; jawaban diakhiri ===SELESAI===.
+□ JSON RINGKASAN valid; jawaban diakhiri ===SELESAI===; seluruh jawaban ada di dalam satu blok kode \`\`\`text.
 
-${NV.blokAturanJawaban()}
+${NV.blokAturanJawaban({ blokKode: true, awal: `===BAB ${n}===` })}
 
 [FORMAT JAWABAN: WAJIB PERSIS]
+\`\`\`text
 ===BAB ${n}===
 ===NASKAH===
 (paragraf adegan 1)
@@ -2127,7 +2150,8 @@ ${NV.blokAturanJawaban()}
 (paragraf adegan 2, dst.)
 ===RINGKASAN===
 {"ringkasan":"...","peristiwa_kunci":["...","..."],"pengetahuan_baru":[{"tokoh":"${r.pov}","fakta":"..."}],"kondisi_emosi":{"${r.pov}":"..."},"fakta_baru":["..."],"setup_ditanam":${JSON.stringify((r.setup_baru || []).map((s) => s.id))},"bayaran_dilunasi":${JSON.stringify(r.bayaran || [])},"jenis_cliffhanger":"${r.cliffhanger}","kalimat_penutup":"..."}
-===SELESAI===${perbaikan || ''}`;
+===SELESAI===
+\`\`\`${perbaikan || ''}`;
   };
 
   NV.promptKritikAdaptasi = (p, n, naskah) => {
@@ -2471,13 +2495,15 @@ ${masalah.map((m, i) => `${i + 1}. (${m.aspek}) ${m.masalah}\n   Kutipan: "${m.k
 [NASKAH SAAT INI]
 ${d.hasil.naskah}
 
-${NV.blokAturanJawaban()}
+${NV.blokAturanJawaban({ blokKode: true, awal: `===BAB ${key}===` })}
 
 [FORMAT JAWABAN: WAJIB PERSIS]
+\`\`\`text
 ===BAB ${key}===
 ===NASKAH===
 (naskah lengkap yang sudah diperbaiki)
-===SELESAI===`;
+===SELESAI===
+\`\`\``;
   };
   // input = jawaban Gemini (sumber 'gemini') atau naskah hasil sunting langsung (sumber 'manual'). Tidak pernah mengubah status bila ditolak.
   NV.terimaPerbaikanRingan = (p, key, input, opsi) => {

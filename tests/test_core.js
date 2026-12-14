@@ -22,6 +22,11 @@ console.log('Parser');
 uji('teks di luar format ditolak', () => { const u = NV.uraiJawaban('Tentu! Berikut:\n===KONSEP===\n{}\n===SELESAI===', ['KONSEP']); assert.ok(kodeGagal(u.isu).includes('teks_luar')); });
 uji('jawaban terpotong (tanpa SELESAI) ditolak', () => { const u = NV.uraiJawaban('===KONSEP===\n{"a":1', ['KONSEP']); assert.ok(kodeGagal(u.isu).includes('terpotong')); });
 uji('pagar ``` dibuang', () => { const u = NV.uraiJawaban('```\n===KONSEP===\n{"a":1}\n===SELESAI===\n```', ['KONSEP']); assert.ok(u.ok, JSON.stringify(u.isu)); });
+uji('blok kode ```text dengan salam & catatan di luar blok: isi blok saja yang dipakai', () => { const u = NV.uraiJawaban('Tentu, ini babnya:\n```text\n===KONSEP===\n{"a":1}\n===SELESAI===\n```\nSemoga membantu!', ['KONSEP']); assert.ok(u.ok, JSON.stringify(u.isu)); });
+uji('pagar ~~~ dan bahasa plain-text dibuang', () => { assert.ok(NV.uraiJawaban('~~~\n===KONSEP===\n{"a":1}\n===SELESAI===\n~~~', ['KONSEP']).ok); assert.ok(NV.uraiJawaban('```plain-text\n===KONSEP===\n{"a":1}\n===SELESAI===\n```', ['KONSEP']).ok); });
+uji('penanda di luar blok kode tidak dibuang', () => { const u = NV.uraiJawaban('===KONSEP===\n```json\n{"a":1}\n```\n===SELESAI===', ['KONSEP']); assert.ok(u.ok, JSON.stringify(u.isu)); assert.ok(u.bagian.KONSEP.isi.includes('"a":1')); });
+uji('pagar tanpa penutup (terpotong) tetap terbaca', () => { const u = NV.uraiJawaban('```text\n===KONSEP===\n{"a":1}\n===SELESAI===', ['KONSEP']); assert.ok(u.ok, JSON.stringify(u.isu)); });
+uji('aturan jawaban bawaan tidak berubah (tanpa blok kode)', () => { const a = NV.blokAturanJawaban(); assert.ok(a.includes('Jangan bungkus jawaban dengan ```')); assert.ok(!a.includes('```text')); });
 
 console.log('Konsep');
 const jawabKonsep = (k) => `===KONSEP===\n${JSON.stringify(k)}\n===SELESAI===`;
@@ -64,6 +69,14 @@ const nsk1 = prosa(960, 11);
 uji('prompt bab 1 tersusun dan memuat aturan kunci', () => { const t = NV.promptUntuk(p, 1).teks; ['===BAB 1===', 'STORY BIBLE', 'BATAS KONTEN', 'kalimat_penutup', 'Rina Kartika'].forEach((x) => assert.ok(t.includes(x), x)); });
 uji('bab 2 tidak bisa sebelum bab 1 terkunci', () => { const r = NV.terimaDraf(p, 2, 'x'); assert.ok(!r.ok); });
 uji('naskah sintetis bersih LULUS aturan mesin', () => { const r = NV.validasiBab(p, 1, jawabanBab(1, nsk1, ringkasanBab(1, nsk1))); assert.deepStrictEqual(kodeGagal(r.isu), [], JSON.stringify(r.isu.filter((x) => x.tingkat === 'GAGAL').slice(0, 6), null, 1) + JSON.stringify(r.analisis)); });
+uji('naskah bab dalam blok kode ```text (salin lewat tombol atau utuh) sama hasilnya dengan tempelan biasa', () => {
+  const biasa = jawabanBab(1, nsk1, ringkasanBab(1, nsk1)); const r0 = NV.validasiBab(p, 1, biasa);
+  [ '```text\n' + biasa + '\n```', 'Berikut Bab 1:\n\n```text\n' + biasa + '\n```\n\nCatatan: sudah sesuai aturan.', '```\n' + biasa ].forEach((x) => {
+    const r = NV.validasiBab(p, 1, x); assert.deepStrictEqual(kodeGagal(r.isu), kodeGagal(r0.isu)); assert.strictEqual(r.naskah, r0.naskah);
+  });
+  assert.ok((r0.naskah.match(/^\s*\* \* \*\s*$/gm) || []).length >= 1, 'pemisah adegan tetap ada');
+});
+uji('prompt bab meminta blok kode ```text, prompt konsep tidak', () => { const pb = NV.promptBab(p, 1, ''); assert.ok(pb.includes('SATU blok kode')); assert.ok(pb.includes('```text\n===BAB 1===')); assert.ok(pb.trimEnd().endsWith('===SELESAI===\n```')); assert.ok(!pb.includes('Jangan bungkus jawaban')); });
 uji('nomor bab salah ditolak', () => { const r = NV.validasiBab(p, 1, jawabanBab(2, nsk1, ringkasanBab(1, nsk1))); assert.ok(kodeGagal(r.isu).includes('nomor_bab')); });
 uji('konten tersirat di naskah ditolak & mutlak', () => { const t = nsk1.replace('Rina menyimpan kuitansi', 'Bagas melumat bibir Rina lalu Rina menyimpan kuitansi'); const r = NV.validasiBab(p, 1, jawabanBab(1, t, ringkasanBab(1, t))); assert.ok(r.isu.some((x) => x.kode === 'konten' && x.mutlak)); });
 uji('kekerasan ambigu → KONFIRMASI (bukan GAGAL), "memukul meja" lolos', () => {

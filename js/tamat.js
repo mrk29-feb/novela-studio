@@ -241,6 +241,7 @@ ${NV.blokAturanJawaban()}
   // Terapkan penutup baru ke bab gratis terakhir yang sudah terkunci (naskah lama disimpan untuk dibatalkan)
   T.terapkanPertajam = (p, teks) => {
     const G = NV.babGratis(p); const b = p.bab[G - 1]; if (!(b && b.final)) return { ok: false, pesan: `Bab ${G} belum terkunci.` };
+    teks = NV.ambilBlokKode ? NV.ambilBlokKode(teks) : teks;
     const baru = NV.paragraf(NV.buangPagar ? NV.buangPagar(teks) : teks).map((x) => NV.perbaikiTanda(x).teks).filter((x) => !/^(\*\s*){3}$/.test(x.trim()));
     const isu = [];
     if (!baru.length) return { ok: false, pesan: 'Tempel paragraf pengganti dulu.' };
@@ -276,7 +277,7 @@ Bab ${G} adalah bab GRATIS TERAKHIR novel "${NV.judulBuku(p)}". Di akhir bab ini
 ${akhir.join('\n\n')}
 
 [FORMAT JAWABAN]
-Tulis hanya paragraf pengganti, tanpa penjelasan.`;
+Tulis hanya paragraf pengganti di dalam SATU blok kode (baris pertama tepat \`\`\`text, baris terakhir tepat \`\`\`) supaya bisa disalin dengan tombol salin di pojok kanan atas blok kode. Di dalam blok: teks polos tanpa markdown, dialog memakai tanda kutip ganda. Tanpa penjelasan di luar blok kode.`;
   };
 
   // ---------------------------------------------------------------- PAKET ADEGAN (Studio Animasi)
