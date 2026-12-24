@@ -3,7 +3,7 @@
    ========================================================================== */
 (function () {
   'use strict';
-  const NV = window.NV, Store = window.NVStore, EX = window.NVEkspor, TM = window.NVTamat;
+  const NV = window.NV, Store = window.NVStore, EX = window.NVEkspor, TM = window.NVTamat, LM = window.NVLaman;
   const PAKET = JSON.parse(JSON.stringify(window.NOVELA_PAKET));
   const S = { proyek: [], aktif: null, view: 'proyek', tab: 'ringkasan', babPilih: 1, catatanGlobal: [], genreKustom: {}, dnaKustom: null, pratinjau: {}, genreDraf: null, arsipManual: {}, arsipEksternal: [], benihDraf: null, risetTerapan: null, riset: null, modal: null };
   const $ = (sel) => document.querySelector(sel);
@@ -504,7 +504,34 @@
     <p class="kecil">PDF A5 langsung terunduh (nomor halaman, daftar isi bernomor, kepala halaman, ornamen byLia). Paket lengkap berisi PDF, EPUB, DOCX, TXT per bab, sampul depan & belakang, mockup, blurb, metadata, pernyataan AI, paket promosi (jika sudah dikunci), dan folder unggah platform.</p></div>
     <div class="panel"><h2>Paket unggah platform (KaryaKarsa & Novelah)</h2><p class="kecil">Berisi panduan langkah demi langkah, teks siap salin untuk seri, paket, dan setiap bab (judul, deskripsi dari teaser promosi, tipe, harga, tag), naskah per bab, jadwal terbit, sampul 1200×1800, serta pemeriksaan syarat Novelah (15 bab, 20.000 kata).</p>
     <div class="baris"><label>Bab gratis<input type="number" id="pl-gratis" min="1" max="${Math.max(1, p.setelan.target_bab - 1)}" value="${NV.babGratis(p)}"></label><label>Harga per bab (Kakoin)<input type="number" id="pl-bab" min="0" value="40"></label><label>Harga paket (Kakoin)<input type="number" id="pl-paket" min="0" value="199"></label></div>
-    <button class="utama" data-aksi="ekspor" data-f="platform" ${p.blurb.final ? '' : 'disabled'}>Unduh paket unggah platform (.zip)</button>${p.promosi && p.promosi.status === 'terkunci' ? '' : '<p class="kecil">Kunci tahap Promosi dulu agar deskripsi tiap bab terisi dari teaser.</p>'}</div>`;
+    <button class="utama" data-aksi="ekspor" data-f="platform" ${p.blurb.final ? '' : 'disabled'}>Unduh paket unggah platform (.zip)</button>${p.promosi && p.promosi.status === 'terkunci' ? '' : '<p class="kecil">Kunci tahap Promosi dulu agar deskripsi tiap bab terisi dari teaser.</p>'}</div>${panelLaman(p)}`;
+  }
+  // Rak novel di littlefindsbylia.my.id/novel (js/laman.js)
+  function panelLaman(p) {
+    const o = LM.setelan(p); const ada = LM.token(); const m = p.laman || {}; const alamat = m.slug ? `${LM.SITUS}novel/${m.slug}/` : '';
+    return `<div class="panel" id="panel-laman"><h2>Ekspor ke laman byLia</h2><p class="kecil">Menaruh novel ini di rak littlefindsbylia.my.id/novel: sampul, sinopsis, bab gratis yang bisa dibalik seperti buku, dan tombol beli. Naskah bab berbayar tidak ikut; hanya judul dan cuplikannya. Tekan lagi setiap kali status, sampul, atau jumlah bab gratis berubah.</p>
+    ${m.terkirim ? `<p class="ok">Terakhir dikirim ${h(m.terkirim)}: <a href="${h(alamat)}" target="_blank" rel="noopener">${h(alamat)}</a></p>` : ''}
+    <div class="baris"><label>Status<select id="lm-status">${LM.STATUS.map(([v, t]) => `<option value="${v}" ${o.status === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label><label>Perkiraan rilis (untuk coming soon)<input id="lm-estimasi" value="${h(o.estimasi)}" placeholder="Februari 2027"></label></div>
+    <p class="kecil">Bab gratis: ${NV.babGratis(p)} bab (ubah di tab Rilis). Sinopsis diambil dari blurb panjang, bukan dari sinopsis lengkap yang memuat akhir cerita.</p>
+    <label>Kalimat pancingan<textarea id="lm-hook" rows="2">${h(o.hook)}</textarea></label>
+    <div class="baris"><label>Tautan produk lynk<input id="lm-lynk" value="${h(o.lynk)}" placeholder="https://lynk.id/..."></label><label>Tautan seri KaryaKarsa<input id="lm-kk" value="${h(o.karyakarsa)}" placeholder="https://karyakarsa.com/bylia/series/..."></label></div>
+    <label class="cek"><input type="checkbox" id="lm-unggulan" ${o.unggulan ? 'checked' : ''}> Jadikan novel utama di laman depan</label>
+    <label class="cek"><input type="checkbox" id="lm-laraya" ${o.laraya ? 'checked' : ''}> Diterbitkan oleh LARAYA</label><label>Halaman buku di LARAYA (opsional)<input id="lm-tlaraya" value="${h(o.tautan_laraya)}" placeholder="https://larayabooks.com/buku/..."></label>
+    <label class="cek"><input type="checkbox" id="lm-ai" ${o.pernyataan ? 'checked' : ''}> Cantumkan pernyataan AI singkat</label>
+    <label class="cek"><input type="checkbox" id="lm-yakin"> Khusus status Gratis: saya setuju seluruh bab dibuka untuk umum</label>
+    <div class="aksi"><button class="utama" data-aksi="lamanKirim" ${ada ? '' : 'disabled'}>Kirim ke laman</button><button data-aksi="lamanZip">Unduh ZIP (unggah sendiri)</button>${m.terkirim ? '<button data-aksi="lamanTurun">Turunkan dari laman</button>' : ''}</div>
+    <details ${ada ? '' : 'open'}><summary>${ada ? 'Token GitHub tersimpan di perangkat ini' : 'Sekali saja: pasang token GitHub untuk tombol Kirim'}</summary><p class="kecil">GitHub → Settings → Developer settings → Fine-grained tokens → Generate. Resource owner: littlefindsbylia. Repository access: hanya beranda. Permissions: Contents = Read and write. Token disimpan di browser ini saja dan tidak ikut cadangan. Tanpa token pun bisa: unduh ZIP, ekstrak, lalu unggah isinya ke repo beranda.</p><label>Token<input type="password" id="lm-token" autocomplete="off" placeholder="${ada ? 'Tersimpan. Isi hanya untuk mengganti.' : 'github_pat_…'}"></label><button data-aksi="lamanToken">Simpan token</button>${ada ? ' <button data-aksi="lamanTokenHapus">Hapus token</button>' : ''}</details></div>`;
+  }
+  const isianLaman = () => ({ status: nilai('lm-status'), estimasi: nilai('lm-estimasi').trim(), hook: nilai('lm-hook').trim(), lynk: nilai('lm-lynk').trim(), karyakarsa: nilai('lm-kk').trim(), unggulan: cek('lm-unggulan'), laraya: cek('lm-laraya'), tautan_laraya: nilai('lm-tlaraya').trim(), pernyataan: cek('lm-ai') });
+  async function jalankanLaman(p, a, el) {
+    if (a === 'lamanTurun' && !confirm(`Turunkan "${NV.judulBuku(p)}" dari rak laman? Halamannya akan hilang dari situs, data di studio tetap ada.`)) return;
+    const label = el.textContent; el.disabled = true; const lapor = (t) => { el.textContent = t; };
+    try {
+      if (a === 'lamanTurun') { await LM.turunkan(p.laman.slug, lapor); delete p.laman.terkirim; NV.catatLog(p, 'Laman', 'turunkan', p.laman.slug); await simpan(p); render(); toast('Novel diturunkan dari rak. Laman berubah dalam 1-2 menit.', 'ok'); return; }
+      p.laman = Object.assign({}, p.laman, isianLaman()); await simpan(p); const o = Object.assign({}, p.laman, { yakin_gratis: cek('lm-yakin') }); lapor('Menyiapkan…');
+      if (a === 'lamanZip') { const z = await LM.zip(p, o); p.laman.slug = z.meta.slug; await simpan(p); EX.unduhBlob(z.blob, `laman-${z.meta.slug}.zip`); toast('ZIP siap. Ekstrak, lalu unggah isinya ke repo beranda.', 'ok'); return; }
+      const m = await LM.kirim(p, o, lapor); p.laman.slug = m.slug; p.laman.terkirim = new Date().toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }); NV.catatLog(p, 'Laman', 'kirim', `${m.slug} (${m.status}, ${m.bab_gratis} bab gratis)`); await simpan(p); render(); toast('Terkirim. Laman berubah dalam 1-2 menit.', 'ok');
+    } catch (e) { toast(e.message, 'gagal'); } finally { if (el.isConnected) { el.disabled = false; el.textContent = label; } }
   }
 
   // ------------------------------------------------------------------ RILIS
@@ -794,6 +821,9 @@
         case 'unduhMockup': { const c = await EX.mockup(p, 1600); await EX.unduhKanvas(c, 'mockup-ponsel.png'); break; }
         case 'pratinjauPromo': case 'unduhPromo': { const [w, hh] = nilai('promo-ukuran').split('x').map(Number); const c = await EX.kartuPromo(p, w, hh, nilai('promo-kutipan')); if (a === 'unduhPromo') await EX.unduhKanvas(c, `promo-${w}x${hh}.png`); else document.getElementById('pratinjau-promo').src = c.toDataURL('image/jpeg', 0.85); break; }
         case 'ekspor': return ekspor(p, el.dataset.f, el);
+        case 'lamanKirim': case 'lamanZip': case 'lamanTurun': return jalankanLaman(p, a, el);
+        case 'lamanToken': { const t = nilai('lm-token').trim(); if (!t) { toast('Tempel tokennya dulu.', 'peringatan'); break; } LM.simpanToken(t); p.laman = Object.assign({}, p.laman, isianLaman()); await simpan(p); render(); toast('Token tersimpan di perangkat ini.', 'ok'); break; }
+        case 'lamanTokenHapus': LM.simpanToken(''); render(); toast('Token dihapus.', 'ok'); break;
         case 'simpanRilis': { p.rilis.mulai = nilai('rl-mulai'); p.rilis.pola = nilai('rl-pola'); p.rilis.gratis = Math.max(1, Math.min(p.setelan.target_bab - 1, Math.round(+nilai('rl-gratis')) || 1)); p.rilis.tautan_lengkap = nilai('rl-tautan'); p.rilis.jadwal_teks = {}; hitungJadwal(p.rilis, p.setelan.target_bab).forEach((j) => (p.rilis.jadwal_teks[j.no] = j.tanggal)); await simpan(p); render(); break; }
         case 'simpanStat': { const baris = {}; document.querySelectorAll('[data-stat]').forEach((i) => { const n = +i.dataset.n; baris[n] = baris[n] || { no: n }; if (i.value !== '') baris[n][i.dataset.stat] = +i.value; }); p.statistik = Object.values(baris).filter((x) => x.pembaca != null).sort((x, y) => x.no - y.no); await simpan(p); render(); break; }
         case 'hapusIstilah': p.istilah = p.istilah.filter((x) => x !== el.dataset.token); NV.catatLog(p, 'Story Bible', 'hapus_istilah', el.dataset.token); await simpan(p); render(); break;

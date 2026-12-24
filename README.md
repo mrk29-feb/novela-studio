@@ -1,4 +1,4 @@
-# Novela Studio · byLia (v1.9.1)
+# Novela Studio · byLia (v1.10.0)
 
 Dashboard penulisan novela **tanpa AI** untuk GitHub Pages. Prinsipnya: **AI menulis, dashboard mengatur.** Gemini (skill **/penulis-bylia**) menulis kalimat; dashboard menyusun paket prompt yang ketat, memeriksa setiap jawaban baris demi baris, menjaga Story Bible, lalu memproduksi buku siap jual.
 
@@ -52,4 +52,12 @@ Catatan privasi: data proyek tersimpan **di browser perangkat Anda**, bukan di G
 ```
 node tests/test_core.js          # 55 uji mesin
 node tests/make_fixtures.js && python3 tests/browser_smoke.py   # uji alur penuh di browser (butuh Playwright)
+python3 tests/laman_smoke.py   # uji Ekspor ke laman byLia dengan GitHub tiruan
 ```
+
+## Ekspor ke laman byLia
+Tab Ekspor, panel **Ekspor ke laman byLia**, menaruh novel di rak littlefindsbylia.my.id/novel (repo `littlefindsbylia/beranda`).
+- Pilih status: Tamat, Ongoing, Coming soon (maksimal 2 judul di rak), atau Gratis.
+- Tombol **Kirim ke laman** butuh token GitHub sekali saja (hanya repo beranda, izin Contents: Read and write). Tanpa token: **Unduh ZIP**, ekstrak, unggah isinya ke repo.
+- Naskah bab berbayar tidak pernah ikut. Sebelum mengirim, `js/laman.js` memeriksa hasilnya dan membatalkan bila ada kalimat dari bab berbayar yang terbawa.
+- Kirim ulang setiap kali status, sampul, harga tautan, atau jumlah bab gratis berubah. Alamat novel tidak berubah walau judulnya diganti.

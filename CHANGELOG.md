@@ -1,5 +1,12 @@
 # Changelog — Novela Studio byLia
 
+## v1.10.0 (2026-12-25)
+Ekspor ke laman byLia: satu tombol untuk menaruh novel di rak littlefindsbylia.my.id/novel.
+- Panel baru di tab Ekspor: status (Tamat, Ongoing, Coming soon, Gratis), kalimat pancingan, tautan lynk dan KaryaKarsa, novel utama, dan keterangan LARAYA. Isian tersimpan per novel.
+- **Kirim ke laman** langsung ke GitHub (token disimpan di perangkat ini saja), atau **Unduh ZIP**. Novel bisa diturunkan lagi dari rak.
+- Yang dikirim: sampul, sinopsis dari blurb panjang, bab gratis sesuai tab Rilis, judul dan cuplikan bab berbayar, jadwal terbit untuk novel ongoing, dan gambar pratinjau tautan.
+- Pengaman: pengiriman dibatalkan bila ada kalimat dari bab berbayar atau epilog yang terbawa.
+
 ## v1.9.1 (2026-12-15)
 Jawaban bab dari Gemini kini di dalam blok kode, supaya bisa disalin dengan tombol salin di pojok kanan atas.
 - Prompt naskah bab (termasuk prompt perbaikan bab), adaptasi bab bahasa Inggris, perbaikan ringan, dan pertajam penutup meminta Gemini menulis seluruh jawaban di dalam satu blok kode ```text, dari ===BAB n=== sampai ===SELESAI===. Di dalam blok kode, pemisah adegan * * * dan tanda kutip tidak diubah tampilan Gemini.
