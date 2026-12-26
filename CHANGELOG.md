@@ -1,5 +1,12 @@
 # Changelog — Novela Studio byLia
 
+## v1.11.0 (2026-12-26)
+Coming soon tanpa batas jumlah di laman byLia.
+- Batas dua judul coming soon dihapus. Rak menampilkan semuanya sebagai deretan sampul di bagian paling bawah, dari rilis terdekat; tanpa perkiraan rilis labelnya "Segera".
+- Halaman novel coming soon berisi tombol "Ikuti Instagram untuk kabar rilis" dan "Sambil menunggu, baca yang gratis".
+- Saat status diganti ke Ongoing, Tamat, atau Gratis lalu dikirim ulang, novelnya pindah sendiri ke papan yang sesuai.
+- Skill Gemini tidak berubah.
+
 ## v1.10.0 (2026-12-25)
 Ekspor ke laman byLia: satu tombol untuk menaruh novel di rak littlefindsbylia.my.id/novel.
 - Panel baru di tab Ekspor: status (Tamat, Ongoing, Coming soon, Gratis), kalimat pancingan, tautan lynk dan KaryaKarsa, novel utama, dan keterangan LARAYA. Isian tersimpan per novel.

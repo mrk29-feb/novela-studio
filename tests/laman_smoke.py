@@ -26,7 +26,7 @@ def gh(r):
 isi = lambda n: base64.b64decode(blob[next(x['sha'] for x in pohon if x['path'].endswith(n))])
 try:
     with sync_playwright() as pw:
-        b = pw.chromium.launch(); pg = b.new_page(viewport={'width': 1280, 'height': 900}, accept_downloads=True); pg.on('pageerror', lambda e: galat.append(str(e))); pg.on('dialog', lambda d: d.accept())
+        b = pw.chromium.launch(executable_path=os.environ.get('CHROME') or None, args=['--no-sandbox'] if os.environ.get('CHROME') else []); pg = b.new_page(viewport={'width': 1280, 'height': 900}, accept_downloads=True); pg.on('pageerror', lambda e: galat.append(str(e))); pg.on('dialog', lambda d: d.accept())
         pg.route('**/fonts.g*/**', lambda r: r.abort()); pg.route('**/js/kunci.js', lambda r: r.fulfill(status=200, content_type='application/javascript', body='window.NV_GERBANG=Promise.resolve(true);'))
         pg.route('https://api.github.com/**', gh); pg.route('https://raw.githubusercontent.com/**', lambda r: r.fulfill(status=200, headers={'Access-Control-Allow-Origin': '*'}, content_type='application/json', body=json.dumps(RAK)))
         pg.goto('http://localhost:8766/index.html'); pg.wait_for_selector('#np-judul'); pg.evaluate('p => NVStore.simpanProyek(p)', P); pg.reload(); pg.wait_for_selector('#np-judul')
@@ -46,6 +46,14 @@ try:
         for x in pohon: f = os.path.join(OUT, x['path']); os.makedirs(os.path.dirname(f), exist_ok=True); open(f, 'wb').write(base64.b64decode(blob[x['sha']]))
         print('ongoing ok:', slug, [x['path'] for x in pohon])
         kirim('segera', lm_estimasi='Februari 2027'); B = json.loads(isi('buku.json')); assert B['bab'] == [] and 'Penanda' not in json.dumps(B) and B['estimasi'] == 'Februari 2027'; print('segera ok')
+        # coming soon tanpa batas: rak sudah berisi 9 judul segera, yang ke-10 tetap masuk; lalu pindah status tanpa sisa ganda
+        lama = blob['d']; blob['d'] = base64.b64encode(json.dumps({'versi': 1, 'novel': [{'slug': 'gratisan', 'judul': 'Novel Gratisan', 'status': 'gratis'}] + [{'slug': f's{i}', 'judul': f'S{i}', 'status': 'segera'} for i in range(9)]}).encode()).decode()
+        kirim('segera', lm_estimasi=''); D = json.loads(isi('daftar.json')); H = isi('index.html').decode(); assert sum(n['status'] == 'segera' for n in D['novel']) == 10, 'coming soon tidak boleh dibatasi'
+        assert 'Ikuti Instagram untuk kabar rilis' in H and 'Sambil menunggu, baca yang gratis' in H and 'href="../gratisan/"' in H and 'novel.css?v=' in H and 'pembaca.js?v=' in H
+        for st in ('ongoing', 'tamat'):
+            blob['d'] = blob[next(x['sha'] for x in pohon if x['path'] == 'novel/daftar.json')]; kirim(st); D = json.loads(isi('daftar.json')); punya = [n for n in D['novel'] if n['slug'] == slug]
+            assert len(punya) == 1 and punya[0]['status'] == st and punya[0]['estimasi'] == '' and len(D['novel']) == 11 and 'Sambil menunggu' not in isi('index.html').decode()
+        blob['d'] = lama; print('segera tanpa batas dan pindah status ok')
         n = len(pohon); kirim('gratis'); assert not pohon, 'gratis harus ditolak tanpa persetujuan'; kirim('gratis', lm_yakin=True); assert all(x.get('isi') for x in json.loads(isi('buku.json'))['bab']); print('gratis ok (hanya setelah dicentang)')
         with pg.expect_download() as d: pg.select_option('#lm-status', 'tamat'); pg.click('[data-aksi=lamanZip]')
         z = zipfile.ZipFile(d.value.path()); assert 'novel/daftar.json' in z.namelist() and 'Penanda4' not in z.read(f'novel/{slug}/buku.json').decode(); print('zip ok:', z.namelist())

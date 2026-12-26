@@ -6,7 +6,7 @@
    ========================================================================== */
 (function (root, buat) { if (typeof module === 'object' && module.exports) module.exports = buat(require('./core.js'), null); else root.NVLaman = buat(root.NV, root.NVEkspor); })(typeof window !== 'undefined' ? window : globalThis, function (NV, E) {
   'use strict';
-  const L = { REPO: 'littlefindsbylia/beranda', SITUS: 'https://littlefindsbylia.my.id/', KUNCI: 'rahasia_token_beranda', MAKS_SEGERA: 2 };
+  const L = { REPO: 'littlefindsbylia/beranda', SITUS: 'https://littlefindsbylia.my.id/', KUNCI: 'rahasia_token_beranda', IG: 'https://www.instagram.com/littlefindsbylia', VERSI_BERKAS: 3 }; // VERSI_BERKAS = ?v= untuk novel.css dan pembaca.js di laman
   const hx = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   L.STATUS = [['tamat', 'Tamat (bab awal gratis, sisanya beli)'], ['ongoing', 'Ongoing (bab awal gratis, lanjut di KaryaKarsa)'], ['segera', 'Coming soon (sampul dan sinopsis saja)'], ['gratis', 'Gratis (seluruh bab dibuka)']];
   L.slug = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 70) || 'novel';
@@ -71,7 +71,13 @@
     return true;
   };
 
-  L.halaman = (n) => {
+  // Isi awal halaman coming soon; novel/pembaca.js di laman menggambar ulang dengan novel gratis terbaru
+  L.ajakanSegera = (n, daftar) => {
+    if (n.status !== 'segera') return ''; const g = ((daftar && daftar.novel) || []).find((x) => x.status === 'gratis' && x.slug !== n.slug); const f = g ? `../${hx(g.slug)}/` : '../';
+    return `<div class="aksi"><a class="tbl" href="${L.IG}" target="_blank" rel="noopener" data-klik="ikuti_ig">Ikuti Instagram untuk kabar rilis</a></div><a class="lanjut" href="${f}" data-klik="segera_baca_gratis">${g ? `<img src="${f}sampul.jpg" alt="">` : ''}<span><b>Sambil menunggu, baca yang gratis</b><small>${g ? hx(g.judul) : 'Novel lain di rak'}</small></span></a>`;
+  };
+
+  L.halaman = (n, daftar) => {
     const u = `${L.SITUS}novel/${n.slug}/`; const d = n.hook || String(n.sinopsis).slice(0, 180);
     return `<!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -81,12 +87,12 @@
 <meta property="og:type" content="book"><meta property="og:site_name" content="littlefindsbylia"><meta property="og:title" content="${hx(n.judul)}"><meta property="og:description" content="${hx(d)}"><meta property="og:url" content="${u}"><meta property="og:image" content="${u}bagikan.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#2B2F4F">
 <link rel="icon" href="../../favicon.ico" sizes="48x48"><link rel="icon" type="image/png" sizes="192x192" href="../../aset/ikon-192.png"><link rel="apple-touch-icon" href="../../aset/ikon-180.png">
-<link rel="stylesheet" href="../../aset/huruf.css"><link rel="stylesheet" href="../novel.css"></head>
+<link rel="stylesheet" href="../../aset/huruf.css"><link rel="stylesheet" href="../novel.css?v=${L.VERSI_BERKAS}"></head>
 <body data-slug="${hx(n.slug)}"><div class="wadah">
 <header class="atas"><a class="merek" href="../../"><img src="../../aset/logo.jpg" alt="">littlefindsbylia</a><nav><a href="../">Rak novel</a></nav></header>
-<main id="app"><div class="novel"><div class="sisi"><div class="buku-besar"><img src="sampul.jpg" alt="Sampul ${hx(n.judul)}"></div></div><div class="rinci"><h1>${hx(n.judul)}</h1><p class="hook">${hx(n.hook)}</p><div class="sinopsis">${String(n.sinopsis).split(/\n{2,}/).map((x) => `<p>${hx(x)}</p>`).join('')}</div></div></div></main></div>
+<main id="app"><div class="novel"><div class="sisi"><div class="buku-besar"><img src="sampul.jpg" alt="Sampul ${hx(n.judul)}"></div></div><div class="rinci">${n.status === 'segera' ? `<p class="status">Segera rilis${n.estimasi ? ', ' + hx(n.estimasi) : ''}</p>` : ''}<h1>${hx(n.judul)}</h1><p class="hook">${hx(n.hook)}</p><div class="sinopsis">${String(n.sinopsis).split(/\n{2,}/).map((x) => `<p>${hx(x)}</p>`).join('')}</div>${L.ajakanSegera(n, daftar)}</div></div></main></div>
 <footer class="kaki"><div class="wadah"><p>Buku yang sudah dibuka akan ingat halaman terakhirmu.</p><nav><a href="../">Novel lain di rak</a></nav></div></footer>
-<script src="../../pengaturan.js"></script><script src="../../aset/hitung.js"></script><script src="../pembaca.js"></script></body></html>
+<script src="../../pengaturan.js"></script><script src="../../aset/hitung.js"></script><script src="../pembaca.js?v=${L.VERSI_BERKAS}"></script></body></html>
 `;
   };
 
@@ -95,7 +101,7 @@
     const d = daftar && Array.isArray(daftar.novel) ? JSON.parse(JSON.stringify(daftar)) : { versi: 1, novel: [] };
     if (meta.unggulan) d.novel.forEach((x) => { delete x.unggulan; });
     const i = d.novel.findIndex((x) => x.slug === meta.slug); if (i >= 0) d.novel[i] = meta; else d.novel.unshift(meta);
-    const segera = d.novel.filter((x) => x.status === 'segera').length; if (meta.status === 'segera' && segera > L.MAKS_SEGERA) throw new Error(`Rak "Segera rilis" sudah berisi ${L.MAKS_SEGERA} judul. Ubah status atau turunkan salah satunya dulu.`);
+   
     d.versi = 1; d.diperbarui = new Date().toISOString().slice(0, 10); return d;
   };
   L.petaSitus = (d) => `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['', 'novel/', ...d.novel.map((n) => `novel/${n.slug}/`)].map((x) => `<url><loc>${L.SITUS}${x}</loc></url>`).join('\n')}\n</urlset>\n`;
@@ -114,7 +120,7 @@
   // Semua berkas untuk satu novel. daftarLama dibaca dari repo.
   L.berkas = async (p, o, daftarLama) => {
     const { meta, buku } = L.data(p, o); const daftar = L.gabung(daftarLama, meta); const s = await E.gambarSampul(p, 800, 1200); const f = `novel/${meta.slug}/`;
-    return { meta, daftar, files: { [f + 'index.html']: L.halaman(meta), [f + 'buku.json']: JSON.stringify(buku), [f + 'sampul.jpg']: await E.kanvasKeBlob(s, 'image/jpeg', 0.86), [f + 'bagikan.jpg']: await E.kanvasKeBlob(await L.kartuBagikan(s, meta), 'image/jpeg', 0.86), 'novel/daftar.json': JSON.stringify(daftar, null, 1) + '\n', 'sitemap.xml': L.petaSitus(daftar) } };
+    return { meta, daftar, files: { [f + 'index.html']: L.halaman(meta, daftar), [f + 'buku.json']: JSON.stringify(buku), [f + 'sampul.jpg']: await E.kanvasKeBlob(s, 'image/jpeg', 0.86), [f + 'bagikan.jpg']: await E.kanvasKeBlob(await L.kartuBagikan(s, meta), 'image/jpeg', 0.86), 'novel/daftar.json': JSON.stringify(daftar, null, 1) + '\n', 'sitemap.xml': L.petaSitus(daftar) } };
   };
 
   // ---------------- GitHub ----------------
