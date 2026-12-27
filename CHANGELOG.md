@@ -1,5 +1,20 @@
 # Changelog — Novela Studio byLia
 
+## v1.15.0 (2026-12-28)
+Naskah ditulis dengan standar yang sama ketatnya dengan kritikus, dan pelajaran dari penolakan lama dipakai ulang. Prompt P1.7.
+- **Kotak kode di semua tahap**: konsep, kerangka, blurb, promosi, dan glosarium kini meminta jawaban di satu blok kode dengan tombol salin.
+- **Bank pelajaran otomatis**: penolakan mesin (GAGAL), masalah editor per aspek (dengan contoh teks), dan Catatan Perbaikan (umum + proyek) dari semua proyek dihimpun; 5 teratas plus catatan terbaru masuk ke prompt bab sebagai aturan konkret.
+- **Rubrik bergambar** (nilai 9 vs nilai 6) per aspek, dipakai sama di prompt penulis dan prompt kritikus; **daftar periksa sebelum menjawab**; **standar editor profesional & pembaca** di prompt konsep dan kerangka.
+- **Buku fakta benda & tempat**: ringkasan bab mencatat detail benda/tulisan/tempat konkret; Story Bible menandainya WAJIB COCOK.
+- **Opsi "Romansa dewasa"** (centang utama, bukan genre): ketertarikan diakui terang-terangan, kerinduan dan imajinasi, ciuman lebih emosional, tema dewasa. Fade-to-black, imajinasi seksual, dan deskripsi tubuh tetap dilarang. Sentuhan otomatis "manis"; promosi tetap tersaring.
+- **Peran uang "Tipis"**: uang hanya detail kehidupan, tanpa simpul uang wajib; bawaan untuk genre romance.
+- **Hook dan akhir bab kuat di SEMUA bab**: hook dan cliffhanger ambang 8 (lunak 7 setelah satu perbaikan); bab terakhir dan epilog boleh menutup.
+- **Riset 5 ide berperingkat**: skor 1-10 per kriteria (premis, taruhan, mesin konflik, keunikan, daya tarik, hook bab 1), penalaran sebelum skor, kelemahan terbesar wajib, kalibrasi; dashboard mengurutkan dan menampilkan skor, kelemahan, bukti pasar.
+- **Romance utama lebih kuat**: beat romance wajib, minimal 40% adegan interaksi pasangan (di bawah 25% ditolak), teknik kerinduan, aspek kritikus baru "rasa_romansa" (ambang 8).
+- **Komedi romantis tidak nanggung**: konsep wajib `mesin_komedi` dan `lelucon_berulang`, kerangka wajib `adegan_komedi` per bab, humor dan chemistry ambang 8.
+- Pernyataan AI di halaman hak cipta **tidak dicentang** secara bawaan.
+- Proyek lama (P1.6 ke bawah) tetap memakai aturan lamanya; bank pelajaran dan kotak kode berlaku untuk semua.
+
 ## v1.14.0 (2026-12-27)
 Kritikus tidak lagi "tidak sah" berulang-ulang karena hal kecil.
 - **Jawaban kritikus di dalam kotak kode** dengan tombol salin (konsep, bab, adaptasi), seperti jawaban naskah.

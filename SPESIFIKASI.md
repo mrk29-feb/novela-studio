@@ -173,3 +173,13 @@ Ringkasan perubahan terhadap bagian di atas; rincian ada di CHANGELOG.
 - Berkas `js/brief.js` (NVBrief), terpisah dari mesin inti. Penyimpanan: kunci `brief_intel` dan `pola_intel` di IndexedDB; `p.novel_id` dicatat saat brief pertama diterima.
 - Format baku Ruang Analis v1.2: BRIEF-INTEL v1.2, TRAILER-NOVEL v1.1, POLA-INTEL v1, LAPOR-INTEL v1.2. Novela Studio hanya menerima SEGMEN novel dan ID tanpa akhiran B.
 - Uji: `node tests/test_brief.js`.
+
+## 21. Perubahan v1.15 (28 Desember 2026, prompt P1.7)
+- `NV.v17(p)` menggerbangi perubahan skema/ambang: hook & cliffhanger 8 (lunak 7) di semua bab bernomor (cliffhanger tidak dinaikkan di bab terakhir); `rasa_romansa`, `chemistry` (romance utama) dan `humor` (komedi romantis) ambang 8 lunak 7.
+- `NV.RUBRIK` + `NV.blokRubrik` (gambaran nilai 9/6), `NV.STANDAR_EDITOR`, `NV.blokDaftarPeriksa`.
+- `NV.bankPelajaran(proyek, catatanGlobal)` → `p.bank` (diperbarui saat proyek dibuka), `NV.blokBank` masuk lewat `NV.blokPelajaran`.
+- `setelan.romansa_dewasa` → `snap.dna.batas_konten.romansa_dewasa`; `NV.romansaDewasa(p)`.
+- `setelan.peran_uang = 'tipis'`: `NV.uangTipis(p)`; `NV.peranUang` tetap 'lapisan'/'inti'; `minSimpulUang` 0; `simpul_uang` konsep opsional.
+- Konsep komedi: `mesin_komedi`, `lelucon_berulang`; kerangka komedi: `adegan_komedi`; `NV.cekPorosRomance` (≥40% adegan pasangan; <25% GAGAL).
+- Riset: tepat 5 angle dengan `skor` (`NV.KRITERIA_RISET`), `alasan_skor`, `kelemahan`, `bukti_pasar`; `total` dihitung dashboard, diurutkan; `peran` opsional.
+

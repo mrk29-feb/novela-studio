@@ -96,10 +96,11 @@
     <label title="Bab gratis di platform per bab (KaryaKarsa). Kerangka, prompt bab, dan kritikus menyesuaikan: bab gratis terakhir ditutup dengan belokan terbesar.">Bab gratis<input id="np-gratis" type="number" min="1" max="15" value="5"></label>
     <label>Bahasa<select id="np-bahasa">${Object.values(PAKET.BAHASA).map((b) => `<option value="${b.id}">${h(b.nama)}</option>`).join('')}</select></label></div>
     ${formHubungan()}
-    <div class="baris"><label>Peran uang dalam cerita<select id="np-uang"><option value="lapisan" selected>Lapisan (bawaan): genre jadi poros, uang sekadar realistis</option><option value="inti">Inti: konflik utama berakar pada uang</option></select></label>
+    <div class="baris"><label>Peran uang dalam cerita<select id="np-uang"><option value="tipis" ${g[0] && NV.GENRE_ROMANCE.includes(g[0].id) ? 'selected' : ''}>Tipis: uang hanya detail kehidupan, bukan plot (bawaan untuk romance)</option><option value="lapisan" ${g[0] && NV.GENRE_ROMANCE.includes(g[0].id) ? '' : 'selected'}>Lapisan: genre jadi poros, uang sekadar realistis</option><option value="inti">Inti: konflik utama berakar pada uang</option></select></label>
     <label>Arah rasa (opsional)<input id="np-arah" placeholder="mis. office romance, second chance, tetangga baru"></label></div>
     <div class="panel sorot"><b>Riset pasar (opsional, disarankan)</b><p class="kecil">Isi genre, jumlah bab, dan kata per bab di atas, lalu buat prompt riset untuk ChatGPT (dengan penelusuran web). Hasilnya ditempel kembali dan mengisi kotak-kotak di bawah secara otomatis.</p><button data-aksi="bukaRiset">Buat prompt riset pasar (ChatGPT)</button>${S.risetTerapan ? `<p class="kecil hijau">Riset diterapkan: angle "${h(S.risetTerapan.riset.angle[S.risetTerapan.angle].nama)}".</p>` : ''}</div>
     <div class="baris"><label>Tingkat sentuhan romantis<select id="np-sentuhan">${Object.entries(PAKET.DNA.batas_konten.sentuhan || {}).map(([id, x]) => `<option value="${id}" ${id === 'manis' ? 'selected' : ''}>${h(x.label)}: ${h(x.izin.split('.')[0])}</option>`).join('')}</select></label></div>
+    <label class="cek"><input type="checkbox" id="np-dewasa"> <b>Romansa dewasa</b>: ketertarikan diakui terang-terangan, kerinduan dan imajinasi (dipeluk, dicium, hidup bersama), ciuman lebih emosional, tema dewasa (pernikahan, cemburu, godaan). Tingkat sentuhan otomatis "manis".</label>
     <p class="kecil">Adegan seksual, apa pun yang mengarah ke sana (termasuk fade-to-black), dan deskripsi sensual tetap mutlak dilarang di semua tingkat. Kontak romantis hanya antartokoh berusia minimal 18 tahun.</p>
     <div class="baris"><label>Lokasi cerita<select id="np-lokasi"><option value="indonesia" selected>Indonesia (kota fiktif)</option><option value="luar_negeri">Luar negeri (kota fiktif)</option><option value="dunia_fiksi">Dunia fiksi sepenuhnya</option></select></label>
     <label>Negara (untuk luar negeri)<select id="np-negara" disabled>${(PAKET.KONFIG.negara_latar || []).map((n) => `<option>${h(n)}</option>`).join('')}</select></label></div>
@@ -136,14 +137,14 @@
     <button class="sekunder kecil" data-aksi="acakBenih">Acak lagi</button></fieldset>`;
   }
   const bacaBenih = () => ({ profesi: nilai('nb-profesi').trim(), mekanisme_uang: nilai('np-uang') === 'inti' ? nilai('nb-mekanisme') : '', jenis_latar: nilai('nb-latar'), jenis_teka_teki: nilai('nb-teka'), dinamika: nilai('nb-dinamika') });
-  const inputRiset = () => ({ peran_uang: nilai('np-uang') || 'lapisan', arah_rasa: nilai('np-arah').trim(), genre_utama: nilai('np-genre'), genre_sekunder: nilai('np-genre2'), bobot_sekunder: +nilai('np-bobot'), target_bab: +nilai('np-bab'), kata_per_bab: +nilai('np-kata'), hubungan: { mode: nilai('np-hubungan') || 'baru', acuan_id: nilai('np-acuan') } });
+  const inputRiset = () => ({ romansa_dewasa: cek('np-dewasa'), peran_uang: nilai('np-uang') || 'lapisan', arah_rasa: nilai('np-arah').trim(), genre_utama: nilai('np-genre'), genre_sekunder: nilai('np-genre2'), bobot_sekunder: +nilai('np-bobot'), target_bab: +nilai('np-bab'), kata_per_bab: +nilai('np-kata'), hubungan: { mode: nilai('np-hubungan') || 'baru', acuan_id: nilai('np-acuan') } });
 
   // ---------- modal riset pasar
   function renderModal() {
     let el = document.getElementById('modal'); if (!el) { el = document.createElement('div'); el.id = 'modal'; document.body.appendChild(el); }
     if (S.modal !== 'riset' || !S.riset) { el.innerHTML = ''; el.className = ''; return; }
     const R = S.riset; const hasil = R.hasil;
-    const daftarAngle = hasil && hasil.riset && !NV.adaGagal(hasil.isu) ? hasil.riset.angle.map((a, i) => `<label class="kartu angle"><input type="radio" name="angle" value="${i}" ${i === (R.pilih || 0) ? 'checked' : ''}> <b>${h(a.nama)}</b><br><span class="kecil">${h(a.premis)}</span><br><span class="kecil">${a.peran ? `<b>${h(a.peran.toUpperCase())}</b> · ` : ''}${a.dinamika ? 'Dinamika: ' + h(NV.labelDinamika(PAKET.KATALOG, a.dinamika)) + ' · ' : ''}Protagonis: ${h(a.profesi_protagonis)}${a.mekanisme_uang ? ' · Uang: ' + h(NV.labelMekanisme(PAKET.KATALOG, a.mekanisme_uang)) : ''}${a.lapisan_uang ? ' · Lapisan uang: ' + h(a.lapisan_uang) : ''} · Latar: ${h(a.latar)} (${h(a.jenis_latar)})${a.jenis_teka_teki ? ' · Teka-teki: ' + h(NV.labelTekaTeki(PAKET.KATALOG, a.jenis_teka_teki)) : ''}</span><br><span class="kecil"><i>Keunikan:</i> ${h(a.keunikan)}</span>${(a.catatan || []).length ? `<br><span class="kecil merah">⚠ ${h(a.catatan.join(' '))}</span>` : ''}</label>`).join('') : '';
+    const daftarAngle = hasil && hasil.riset && !NV.adaGagal(hasil.isu) ? hasil.riset.angle.map((a, i) => `<label class="kartu angle"><input type="radio" name="angle" value="${i}" ${i === (R.pilih || 0) ? 'checked' : ''}> <b>${a.total ? `#${i + 1} · ${String(a.total).replace('.', ',')}/10 · ` : ''}${h(a.nama)}</b><br><span class="kecil">${h(a.premis)}</span><br>${a.skor && typeof a.skor === 'object' ? `<span class="kecil">${NV.KRITERIA_RISET.map((k) => `${h(k.label)} ${a.skor[k.id] || '-'}`).join(' · ')}</span><br>` : ''}${a.kelemahan ? `<span class="kecil"><b>Kelemahan:</b> ${h(a.kelemahan)}</span><br>` : ''}${a.bukti_pasar ? `<span class="kecil"><b>Bukti pasar:</b> ${h(a.bukti_pasar)}</span><br>` : ''}<span class="kecil">${a.peran ? `<b>${h(a.peran.toUpperCase())}</b> · ` : ''}${a.dinamika ? 'Dinamika: ' + h(NV.labelDinamika(PAKET.KATALOG, a.dinamika)) + ' · ' : ''}Protagonis: ${h(a.profesi_protagonis)}${a.mekanisme_uang ? ' · Uang: ' + h(NV.labelMekanisme(PAKET.KATALOG, a.mekanisme_uang)) : ''}${a.lapisan_uang ? ' · Lapisan uang: ' + h(a.lapisan_uang) : ''} · Latar: ${h(a.latar)} (${h(a.jenis_latar)})${a.jenis_teka_teki ? ' · Teka-teki: ' + h(NV.labelTekaTeki(PAKET.KATALOG, a.jenis_teka_teki)) : ''}</span><br><span class="kecil"><i>Keunikan:</i> ${h(a.keunikan)}</span>${(a.catatan || []).length ? `<br><span class="kecil merah">⚠ ${h(a.catatan.join(' '))}</span>` : ''}</label>`).join('') : '';
     const sumber = hasil && hasil.riset ? `<details><summary>Pembanding & tren (cek tautannya)</summary><ul class="rapat">${(hasil.riset.pembanding || []).map((x) => `<li><b>${h(x.judul)}</b> (${h(x.platform)}): ${h(x.alasan)} <a href="${h(x.tautan)}" target="_blank" rel="noopener">sumber</a></li>`).join('')}${(hasil.riset.tren || []).map((x) => `<li>Tren: ${h(x.tren)} (${h(x.tanggal)}) <a href="${h(x.tautan)}" target="_blank" rel="noopener">sumber</a></li>`).join('')}</ul></details>` : '';
     el.className = 'modal-latar';
     el.innerHTML = `<div class="modal"><div class="modal-kepala"><h2>Riset pasar (ChatGPT)</h2><button class="sekunder kecil" data-aksi="tutupModal">Tutup</button></div>
@@ -157,6 +158,7 @@
   // ------------------------------------------------------------------ proyek
   const TAB = [['ringkasan', 'Ringkasan'], ['konsep', '1 · Konsep'], ['kerangka', '2 · Kerangka'], ['bab', '3 · Bab'], ['kelengkapan', '4 · Kelengkapan'], ['promosi', '5 · Promosi'], ['ekspor', '6 · Ekspor'], ['rilis', '7 · Rilis & Statistik'], ['bible', 'Story Bible'], ['log', 'Log & Pengungkapan']];
   function viewProyek(p) {
+    if (!NV.adaptasi(p)) { try { p.bank = NV.bankPelajaran(S.proyek, S.catatanGlobal); } catch (e) { p.bank = null; } }
     const jd = NV.adaptasi(p) ? NV.judulBuku(p) : p.konsep.final ? p.konsep.final.judul : p.setelan.judul_kerja;
     const daftarTab = NV.adaptasi(p) ? TAB.filter(([k]) => k !== 'kerangka').map(([k, l]) => (k === 'konsep' ? ['glosarium', '1 · Glosarium & judul'] : [k, l])) : TAB;
     const tabs = daftarTab.map(([k, l]) => `<button class="tab ${S.tab === k ? 'aktif' : ''}" data-aksi="tab" data-t="${k}">${l}</button>`).join('');
@@ -489,7 +491,7 @@
     return `<div class="panel"><h2>Pemeriksaan akhir</h2>${isu.length ? viewIsu(isu, 'akhir') : '<div class="isu ok">✓ Semua lengkap.</div>'}</div>
     <div class="panel"><h2>Opsi</h2>
     <label class="cek"><input type="checkbox" id="ex-bonus" checked> Sertakan epilog bonus (jika terkunci)</label>
-    <label class="cek"><input type="checkbox" id="ex-ai" checked> Cantumkan pernyataan AI singkat di halaman hak cipta</label>
+    <label class="cek"><input type="checkbox" id="ex-ai"> Cantumkan pernyataan AI singkat di halaman hak cipta</label>
     <label class="cek"><input type="checkbox" id="ex-belakang-pdf" checked> Sampul belakang di PDF</label>
     <label class="cek"><input type="checkbox" id="ex-belakang-epub"> Sampul belakang di EPUB (tidak lazim untuk ebook)</label>
     <label>Tahun hak cipta<input id="ex-tahun" type="number" value="${new Date().getFullYear()}"></label>
@@ -911,7 +913,8 @@
       if (el.dataset.aksi === 'terbit') { p.rilis.terbit[el.dataset.n] = el.checked; NV.catatLog(p, `Bab ${el.dataset.n}`, el.checked ? 'terbit' : 'batal_terbit', ''); await simpan(p); return; }
       if (el.id === 'np-hubungan') { const a = document.getElementById('np-acuan'); if (a) { a.disabled = el.value === 'baru'; if (el.value === 'baru') a.value = ''; } }
       if (el.id === 'np-lokasi') { const n = document.getElementById('np-negara'); if (n) n.disabled = el.value !== 'luar_negeri'; }
-      if (el.id === 'np-genre') { const st = document.getElementById('np-sentuhan'); if (st) st.value = NV.sentuhanBawaan(el.value); }
+      if (el.id === 'np-genre') { const st = document.getElementById('np-sentuhan'); if (st) st.value = cek('np-dewasa') ? 'manis' : NV.sentuhanBawaan(el.value); const u = document.getElementById('np-uang'); if (u && u.value !== 'inti') u.value = NV.GENRE_ROMANCE.includes(el.value) ? 'tipis' : 'lapisan'; }
+      if (el.id === 'np-dewasa' && el.checked) { const st = document.getElementById('np-sentuhan'); if (st) st.value = 'manis'; }
       if (el.id === 'np-genre') { const g2 = document.getElementById('np-genre2'); if (g2) g2.innerHTML = opsiGenre2(el.value, g2.value); }
       if (el.dataset.ajak && p) { p.rilis = p.rilis || {}; p.rilis.cara_ajakan = nilai('aj-cara') || 'bio'; p.rilis.tautan_ajakan = nilai('aj-tautan'); p.rilis.url_karyakarsa = nilai('aj-kk').trim(); p.rilis.url_kustom = nilai('aj-kustom').trim(); await simpan(p); render(); return; }
       if (el.id === 'np-genre') { const g = PAKET.GENRE[el.value]; const pov = document.getElementById('np-pov'); if (g && pov) { [...pov.options].forEach((o) => (o.disabled = o.value !== 'otomatis' && !g.pov_diizinkan.includes(o.value))); if (pov.selectedOptions[0] && pov.selectedOptions[0].disabled) pov.value = 'otomatis'; } }
@@ -979,7 +982,7 @@
       latar: nilai('np-latar').trim(), pembaca_sasaran: nilai('np-sasaran').trim(), pembanding: [nilai('np-banding1'), nilai('np-banding2'), nilai('np-banding3')].map((x) => x.trim()).filter(Boolean),
       catatan_tren: nilai('np-tren').trim(), arahan: nilai('np-arahan').trim(),
       hubungan: { mode: nilai('np-hubungan') || 'baru', acuan_id: nilai('np-acuan') }, benih: bacaBenih(), peran_uang: nilai('np-uang') || 'lapisan', arah_rasa: nilai('np-arah').trim(),
-      sentuhan: nilai('np-sentuhan') || undefined,
+      sentuhan: cek('np-dewasa') ? 'manis' : (nilai('np-sentuhan') || undefined), romansa_dewasa: cek('np-dewasa') || undefined,
       lokasi: { jenis: nilai('np-lokasi') || 'indonesia', negara: nilai('np-lokasi') === 'luar_negeri' ? nilai('np-negara') : '' }
     };
     if (![setelan.genre_utama, setelan.genre_sekunder].includes('romance_realistis')) setelan.benih.dinamika = '';
