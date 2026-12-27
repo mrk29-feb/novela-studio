@@ -1,5 +1,9 @@
 # Changelog — Novela Studio byLia
 
+## v1.12.2 (2026-12-27)
+- PDF: halaman "Karya Lain" selalu utuh. Ukuran sampul menyesuaikan jumlah judul dan panjang teks; lebih dari enam judul dibagi rata ke beberapa halaman, dan baris yang ganjil berada di tengah.
+- EPUB: kartu karya lain tidak terpotong antarhalaman.
+
 ## v1.12.1 (2026-12-27)
 - Harga buka kunci disebut "makanan kucing", sama dengan nama unit di Trakteer.
 - Halaman novel di laman memakai tampilan ajakan buka kunci yang baru.

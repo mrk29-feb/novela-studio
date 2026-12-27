@@ -74,7 +74,7 @@ p.adegan{text-indent:0;text-align:center;margin:1.2em 0;} p.adegan img{width:5em
 .judulbuku{text-align:center;margin-top:30%;} .judulbuku h1{font-size:2em;margin:0;} .judulbuku p{text-align:center;text-indent:0;margin-top:1em;letter-spacing:.15em;}
 .hakcipta p{text-indent:0;font-size:.8em;margin-bottom:.8em;text-align:left;}
 .sampul{margin:0;padding:0;text-align:center;} .sampul img{max-width:100%;max-height:100%;}
-.daftarkarya{text-align:center;margin-top:1em;} .karya{display:inline-block;width:42%;margin:0 3% 1.4em;vertical-align:top;text-align:center;} .karya.tunggal{width:70%;} .karya img{width:100%;height:auto;box-shadow:0 2px 6px rgba(0,0,0,.25);} .karya p{text-indent:0;text-align:center;} .karya .kj{font-weight:bold;margin-top:.5em;} .karya .kt{font-style:italic;font-size:.85em;color:#555;}
+.daftarkarya{text-align:center;margin-top:1em;} .karya{display:inline-block;width:42%;margin:0 3% 1.4em;vertical-align:top;text-align:center;page-break-inside:avoid;break-inside:avoid;} .karya.tunggal{width:70%;} .karya img{width:100%;height:auto;box-shadow:0 2px 6px rgba(0,0,0,.25);} .karya p{text-indent:0;text-align:center;} .karya .kj{font-weight:bold;margin-top:.5em;} .karya .kt{font-style:italic;font-size:.85em;color:#555;}
 .penutupkarya{margin-top:1.5em;font-style:italic;}`;
   const xhtml = (judul, body, lang) => `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="${lang}" lang="${lang}"><head><meta charset="UTF-8"/><title>${escX(judul)}</title><link rel="stylesheet" type="text/css" href="style.css"/></head><body>${body}</body></html>`;
   const htmlBab = (bg) => {
@@ -227,10 +227,11 @@ ${gaya('Kecil', 'Teks Kecil', '<w:spacing w:after="160"/><w:ind w:firstLine="0"/
       });
     });
     // 7. bagian belakang (karya lain: kartu bergambar)
-    for (const bg of B.belakang) if (bg.id === 'karya') bg._pdf = await E.kartuKaryaPDF(p, bg);
+    const kepalaBelakang = (bg) => ({ id: 'bel_' + bg.id, text: bg.label, font: 'DMSerif', fontSize: 17, alignment: 'center', margin: [0, bg.id === 'karya' ? 26 : 46, 0, 16] });
+    for (const bg of B.belakang) if (bg.id === 'karya') bg._pdf = await E.kartuKaryaPDF(p, bg, kepalaBelakang(bg));
     B.belakang.forEach((bg) => {
       isi.push({ text: '', pageBreak: 'before' });
-      isi.push({ id: 'bel_' + bg.id, text: bg.label, font: 'DMSerif', fontSize: 17, alignment: 'center', margin: [0, 46, 0, 16] });
+      isi.push(kepalaBelakang(bg));
       if (bg.id === 'tentang') isi.push({ image: mono, width: 40, alignment: 'center', margin: [0, 0, 0, 14] });
       if (bg.id === 'karya') { isi.push(...bg._pdf); return; }
       paragrafDari(bg.isi).forEach((x) => isi.push({ text: segmenPDF(x), alignment: 'justify', margin: [0, 0, 0, 6] }));
@@ -252,12 +253,30 @@ ${gaya('Kecil', 'Teks Kecil', '<w:spacing w:after="160"/><w:ind w:firstLine="0"/
     };
   };
 
-  E.kartuKaryaPDF = async (p, bg) => {
-    const tunggal = bg.karya.length === 1; const lebar = tunggal ? 150 : 104; const out = [];
-    const kartu = async (x) => ({ stack: [{ image: (await E.sampulMiniKarya(p, x, 520)).toDataURL('image/jpeg', 0.88), width: lebar, alignment: 'center', margin: [0, 0, 0, 7] }, { text: x.judul, font: 'DMSerif', fontSize: tunggal ? 14 : 11, alignment: 'center', margin: [0, 0, 0, 3] }, x.tagline ? { text: x.tagline, italics: true, fontSize: tunggal ? 9.5 : 8.5, alignment: 'center', color: '#555' } : { text: '' }], margin: [0, 0, 0, 16] });
-    if (tunggal) out.push(Object.assign(await kartu(bg.karya[0]), { margin: [30, 6, 30, 16] }));
-    else { const sel = []; for (const x of bg.karya) sel.push(await kartu(x)); for (let i = 0; i < sel.length; i += 2) out.push({ columns: [sel[i], sel[i + 1] || { text: '' }], columnGap: 18 }); }
-    out.push({ text: bg.penutup, italics: true, alignment: 'center', fontSize: 9.5, color: '#444', margin: [0, 10, 0, 0] });
+  // Halaman "Karya lain": ukuran sampul menyesuaikan jumlah judul dan panjang teks, sehingga satu halaman selalu utuh.
+  // 1 judul: satu kartu besar; 2-4: dua kolom; 5-6: tiga kolom; lebih dari 6: dibagi rata ke beberapa halaman.
+  E.bagiKarya = (n) => { const hal = Math.max(1, Math.ceil(n / 6)); const dasar = Math.floor(n / hal), sisa = n % hal; return Array.from({ length: hal }, (_, i) => dasar + (i < sisa ? 1 : 0)); };
+  const A5_ISI = 419.53 - 92, CELAH = 16;
+  // Muat atau tidaknya diukur dengan mesin PDF yang sama, bukan perkiraan
+  const muatSehalaman = (pm, isi) => new Promise((res, rej) => {
+    let maks = 1; const dd = { pageSize: 'A5', pageMargins: [46, 58, 46, 58], defaultStyle: { font: 'Lora', fontSize: 10.5, lineHeight: 1.32 }, content: JSON.parse(JSON.stringify(isi)), pageBreakBefore: (node) => { (node.pageNumbers || []).forEach((h) => { if (h > maks) maks = h; }); return false; } };
+    try { pm.createPdf(dd).getBlob(() => res(maks === 1)); } catch (e) { rej(e); }
+  });
+  E.kartuKaryaPDF = async (p, bg, kepala) => {
+    const pm = await E.muatPdfMake(); const out = []; const gambar = []; for (const x of bg.karya) gambar.push((await E.sampulMiniKarya(p, x, 520)).toDataURL('image/jpeg', 0.88));
+    let awal = 0; const bagi = E.bagiKarya(bg.karya.length);
+    for (let h = 0; h < bagi.length; h++) {
+      const n = bagi[h]; const kolom = n === 1 ? 1 : n <= 4 ? 2 : 3; const lebarKolom = kolom === 1 ? A5_ISI - 60 : (A5_ISI - CELAH * (kolom - 1)) / kolom; const uj = n === 1 ? 14 : kolom === 2 ? 11 : 9.5, ut = n === 1 ? 9.5 : kolom === 2 ? 8.5 : 7.5; const mulai = awal;
+      const susun = (lebar) => {
+        const kartu = (k) => { const x = bg.karya[k]; return { width: lebarKolom, stack: [{ image: gambar[k], width: lebar, alignment: 'center', margin: [0, 0, 0, 7] }, { text: x.judul, font: 'DMSerif', fontSize: uj, lineHeight: 1.12, alignment: 'center', margin: [0, 0, 0, 3] }, ...(x.tagline ? [{ text: x.tagline, italics: true, fontSize: ut, lineHeight: 1.22, alignment: 'center', color: '#555' }] : [])] }; };
+        const baris = []; for (let i = 0; i < n; i += kolom) { const isi = []; for (let k = i; k < Math.min(n, i + kolom); k++) isi.push(kartu(mulai + k)); baris.push({ columns: [{ width: '*', text: '' }, ...isi, { width: '*', text: '' }], columnGap: 0, unbreakable: true, margin: [0, 0, 0, 14] }); if (isi.length > 1) { const c = baris[baris.length - 1].columns; for (let k = c.length - 3; k >= 1; k--) c.splice(k + 1, 0, { width: CELAH, text: '' }); } }
+        if (h === bagi.length - 1) baris.push({ text: bg.penutup, italics: true, alignment: 'center', fontSize: 9.5, color: '#444', margin: [0, 6, 0, 0] });
+        else baris[baris.length - 1].margin = [0, 0, 0, 0];
+        return baris;
+      };
+      let lebar = n === 1 ? 170 : n === 2 ? 140 : kolom === 2 ? 118 : 92; while (lebar > 44 && !(await muatSehalaman(pm, [...(h === 0 && kepala ? [kepala] : [{ text: '', margin: [0, 20, 0, 0] }]), ...susun(lebar), { text: ' ', fontSize: 8 }]))) lebar -= 4;
+      if (h) out.push({ text: '', pageBreak: 'before', margin: [0, 20, 0, 0] }); out.push(...susun(lebar)); awal += n;
+    }
     return out;
   };
   const keBlob = (pm, dd) => new Promise((res, rej) => { try { pm.createPdf(dd).getBlob((b) => res(b)); } catch (e) { rej(e); } });
