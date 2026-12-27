@@ -509,7 +509,7 @@
   // Rak novel di littlefindsbylia.my.id/novel (js/laman.js)
   function panelLaman(p) {
     const o = LM.setelan(p); const ada = LM.token(); const m = p.laman || {}; const alamat = m.slug ? `${LM.SITUS}novel/${m.slug}/` : '';
-    return `<div class="panel" id="panel-laman"><h2>Ekspor ke laman byLia</h2><p class="kecil">Menaruh novel ini di rak littlefindsbylia.my.id/novel: sampul, sinopsis, bab gratis yang bisa dibalik seperti buku, dan tombol beli. Naskah bab berbayar tidak ikut; hanya judul dan cuplikannya. Tekan lagi setiap kali status, sampul, atau jumlah bab gratis berubah.</p>
+    return `<div class="panel" id="panel-laman"><h2>Ekspor ke laman byLia</h2><p class="kecil">Menaruh novel ini di rak littlefindsbylia.my.id/novel: sampul, sinopsis, bab gratis yang bisa dibalik seperti buku, dan tombol beli. Naskah bab berbayar tidak pernah ikut dalam bentuk terbaca. Tekan lagi setiap kali status, sampul, atau jumlah bab gratis berubah.</p>
     ${m.terkirim ? `<p class="ok">Terakhir dikirim ${h(m.terkirim)}: <a href="${h(alamat)}" target="_blank" rel="noopener">${h(alamat)}</a></p>` : ''}
     <div class="baris"><label>Status<select id="lm-status">${LM.STATUS.map(([v, t]) => `<option value="${v}" ${o.status === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label><label>Perkiraan rilis (untuk coming soon)<input id="lm-estimasi" value="${h(o.estimasi)}" placeholder="Februari 2027"></label></div>
     <p class="kecil">Bab gratis: ${NV.babGratis(p)} bab (ubah di tab Rilis). Sinopsis diambil dari blurb panjang, bukan dari sinopsis lengkap yang memuat akhir cerita. Coming soon boleh berapa pun judulnya, tampil dari rilis terdekat; kalau bulan rilisnya belum pasti, kosongkan dan labelnya menjadi "Segera".</p>
@@ -519,16 +519,34 @@
     <label class="cek"><input type="checkbox" id="lm-laraya" ${o.laraya ? 'checked' : ''}> Diterbitkan oleh LARAYA</label><label>Halaman buku di LARAYA (opsional)<input id="lm-tlaraya" value="${h(o.tautan_laraya)}" placeholder="https://larayabooks.com/buku/..."></label>
     <label class="cek"><input type="checkbox" id="lm-ai" ${o.pernyataan ? 'checked' : ''}> Cantumkan pernyataan AI singkat</label>
     <label class="cek"><input type="checkbox" id="lm-yakin"> Khusus status Gratis: saya setuju seluruh bab dibuka untuk umum</label>
+    ${kotakKunci(p, o)}
     <div class="aksi"><button class="utama" data-aksi="lamanKirim" ${ada ? '' : 'disabled'}>Kirim ke laman</button><button data-aksi="lamanZip">Unduh ZIP (unggah sendiri)</button>${m.terkirim ? '<button data-aksi="lamanTurun">Turunkan dari laman</button>' : ''}</div>
     <details ${ada ? '' : 'open'}><summary>${ada ? 'Token GitHub tersimpan di perangkat ini' : 'Sekali saja: pasang token GitHub untuk tombol Kirim'}</summary><p class="kecil">GitHub → Settings → Developer settings → Fine-grained tokens → Generate. Resource owner: littlefindsbylia. Repository access: hanya beranda. Permissions: Contents = Read and write. Token disimpan di browser ini saja dan tidak ikut cadangan. Tanpa token pun bisa: unduh ZIP, ekstrak, lalu unggah isinya ke repo beranda.</p><label>Token<input type="password" id="lm-token" autocomplete="off" placeholder="${ada ? 'Tersimpan. Isi hanya untuk mengganti.' : 'github_pat_…'}"></label><button data-aksi="lamanToken">Simpan token</button>${ada ? ' <button data-aksi="lamanTokenHapus">Hapus token</button>' : ''}</details></div>`;
   }
+  // Buka kunci di rak dengan kode yang dijual lewat Trakteer
+  function kotakKunci(p, o) {
+    if (o.status === 'gratis') return ''; const k = LM.kunciBawaan(p); const r = LM.babTeracak(p, o.status); const siap = r.bab.length > 0; const T = k.kode && siap ? LM.teksTrakteer(p) : null; const tk = LM.tautanKarya(k.tautan);
+    const isi = siap ? `Bab ${r.dari} sampai ${r.sampai} dari ${r.total}${r.epilog ? ', ditambah epilog' : ''}` : '';
+    const ket = !siap ? `<p class="peringatan">Belum ada bab yang bisa dijual: Bab ${r.dari} belum dikunci di studio.</p>` : `<p class="kecil">Yang terbuka: <b>${isi}</b>.${r.sampai < r.total ? ` Bab ${r.sampai + 1} belum dikunci di studio; pembaca diberi tahu bahwa sisanya menyusul. Kirim lagi setelah babnya bertambah, pembeli lama tidak perlu kode baru.` : ''}</p>`;
+    const salin = (id, judul, t, b) => `<label>${judul}<textarea readonly rows="${b}" id="${id}">${h(t)}</textarea></label><button class="kecil" data-aksi="salinId" data-id="${id}">Salin</button>`;
+    return `<fieldset id="lm-kunci" style="margin:14px 0;padding:12px 16px;border:1px solid #cbbfae;border-radius:10px"><legend><b>Buka kunci lewat Trakteer</b></legend>
+      ${ket}<label class="cek"><input type="checkbox" id="lk-aktif" ${k.aktif ? 'checked' : ''}> Jual kode buka kunci untuk novel ini</label>
+      <div class="baris"><label>Harga (mangkuk, 1 = Rp5.000)<input type="number" id="lk-mangkuk" min="1" max="100" value="${k.mangkuk}"></label><label>Kode<input id="lk-kode" readonly value="${h(k.kode)}" placeholder="Belum dibuat"></label></div>
+      ${p.bonus && p.bonus.final ? `<label class="cek"><input type="checkbox" id="lk-epilog" ${k.epilog ? 'checked' : ''}> Sertakan epilog setelah bab terakhir</label>` : ''}
+      <div class="aksi"><button data-aksi="${k.kode ? 'kunciGanti' : 'kunciBuat'}" ${siap ? '' : 'disabled'}>${k.kode ? 'Ganti kode' : 'Buat kode'}</button></div>
+      ${T ? `<details ${tk ? '' : 'open'}><summary>Teks untuk karya di Trakteer</summary>${salin('lk-tj', 'Judul karya', T.judul, 1)}${salin('lk-td', 'Keterangan yang terlihat semua orang', T.deskripsi, 3)}${salin('lk-ti', 'Isi yang terkunci (jumlah mangkuknya samakan dengan harga di atas)', T.isi, 9)}</details>
+      <label>Tautan karya di Trakteer<input id="lk-tautan" value="${h(k.tautan)}" placeholder="https://trakteer.id/littlefindsbylia/..."></label>
+      <p class="kecil">${tk ? 'Siap. Tekan <b>Kirim ke laman</b> untuk memasang gembok dan kode terbaru di rak.' : k.tautan ? 'Tautannya harus halaman karyanya di trakteer.id, bukan halaman profil.' : 'Tempel tautannya setelah karya dibuat, lalu tekan Kirim ke laman. Selama kosong, rak tetap seperti biasa.'}</p>
+      <p class="kecil">Setelah mengganti kode: perbarui isi karya di Trakteer dan kirim ke laman. Pembaca yang sudah membuka tetap bisa membaca.</p>` : ''}</fieldset>`;
+  }
+  const isianKunci = (p) => { const k = LM.kunciBawaan(p); if (!document.getElementById('lm-kunci')) return p.laman && p.laman.kunci; k.aktif = cek('lk-aktif'); k.mangkuk = Math.min(100, Math.max(1, Math.round(+nilai('lk-mangkuk')) || k.mangkuk)); if (document.getElementById('lk-epilog')) k.epilog = cek('lk-epilog'); if (document.getElementById('lk-tautan')) k.tautan = nilai('lk-tautan').trim(); return k; };
   const isianLaman = () => ({ status: nilai('lm-status'), estimasi: nilai('lm-estimasi').trim(), hook: nilai('lm-hook').trim(), lynk: nilai('lm-lynk').trim(), karyakarsa: nilai('lm-kk').trim(), unggulan: cek('lm-unggulan'), laraya: cek('lm-laraya'), tautan_laraya: nilai('lm-tlaraya').trim(), pernyataan: cek('lm-ai') });
   async function jalankanLaman(p, a, el) {
     if (a === 'lamanTurun' && !confirm(`Turunkan "${NV.judulBuku(p)}" dari rak laman? Halamannya akan hilang dari situs, data di studio tetap ada.`)) return;
     const label = el.textContent; el.disabled = true; const lapor = (t) => { el.textContent = t; };
     try {
       if (a === 'lamanTurun') { await LM.turunkan(p.laman.slug, lapor); delete p.laman.terkirim; NV.catatLog(p, 'Laman', 'turunkan', p.laman.slug); await simpan(p); render(); toast('Novel diturunkan dari rak. Laman berubah dalam 1-2 menit.', 'ok'); return; }
-      p.laman = Object.assign({}, p.laman, isianLaman()); await simpan(p); const o = Object.assign({}, p.laman, { yakin_gratis: cek('lm-yakin') }); lapor('Menyiapkan…');
+      const kk = isianKunci(p); p.laman = Object.assign({}, p.laman, isianLaman(), kk ? { kunci: kk } : {}); await simpan(p); if (kk && kk.aktif && kk.kode && kk.tautan && !LM.tautanKarya(kk.tautan) && p.laman.status !== 'gratis') throw new Error('Tautan karya Trakteer belum benar. Buka karyanya di trakteer.id, lalu salin alamatnya, bukan halaman profil.'); const o = Object.assign({}, p.laman, { yakin_gratis: cek('lm-yakin') }); lapor('Menyiapkan…');
       if (a === 'lamanZip') { const z = await LM.zip(p, o); p.laman.slug = z.meta.slug; await simpan(p); EX.unduhBlob(z.blob, `laman-${z.meta.slug}.zip`); toast('ZIP siap. Ekstrak, lalu unggah isinya ke repo beranda.', 'ok'); return; }
       const m = await LM.kirim(p, o, lapor); p.laman.slug = m.slug; p.laman.terkirim = new Date().toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }); NV.catatLog(p, 'Laman', 'kirim', `${m.slug} (${m.status}, ${m.bab_gratis} bab gratis)`); await simpan(p); render(); toast('Terkirim. Laman berubah dalam 1-2 menit.', 'ok');
     } catch (e) { toast(e.message, 'gagal'); } finally { if (el.isConnected) { el.disabled = false; el.textContent = label; } }
@@ -822,6 +840,9 @@
         case 'pratinjauPromo': case 'unduhPromo': { const [w, hh] = nilai('promo-ukuran').split('x').map(Number); const c = await EX.kartuPromo(p, w, hh, nilai('promo-kutipan')); if (a === 'unduhPromo') await EX.unduhKanvas(c, `promo-${w}x${hh}.png`); else document.getElementById('pratinjau-promo').src = c.toDataURL('image/jpeg', 0.85); break; }
         case 'ekspor': return ekspor(p, el.dataset.f, el);
         case 'lamanKirim': case 'lamanZip': case 'lamanTurun': return jalankanLaman(p, a, el);
+        case 'kunciBuat': case 'kunciGanti': {
+          if (a === 'kunciGanti' && !confirm('Ganti kode? Kode lama tidak berlaku lagi untuk pembaca baru setelah Anda memperbarui karya di Trakteer dan menekan Kirim ke laman.')) break;
+          const kk = isianKunci(p); p.laman = Object.assign({}, p.laman, isianLaman(), { kunci: kk }); LM.pasangKode(p); await simpan(p); render(); toast('Kode siap. Salin teksnya ke karya di Trakteer.', 'ok'); break; }
         case 'lamanToken': { const t = nilai('lm-token').trim(); if (!t) { toast('Tempel tokennya dulu.', 'peringatan'); break; } LM.simpanToken(t); p.laman = Object.assign({}, p.laman, isianLaman()); await simpan(p); render(); toast('Token tersimpan di perangkat ini.', 'ok'); break; }
         case 'lamanTokenHapus': LM.simpanToken(''); render(); toast('Token dihapus.', 'ok'); break;
         case 'simpanRilis': { p.rilis.mulai = nilai('rl-mulai'); p.rilis.pola = nilai('rl-pola'); p.rilis.gratis = Math.max(1, Math.min(p.setelan.target_bab - 1, Math.round(+nilai('rl-gratis')) || 1)); p.rilis.tautan_lengkap = nilai('rl-tautan'); p.rilis.jadwal_teks = {}; hitungJadwal(p.rilis, p.setelan.target_bab).forEach((j) => (p.rilis.jadwal_teks[j.no] = j.tanggal)); await simpan(p); render(); break; }

@@ -1,5 +1,13 @@
 # Changelog — Novela Studio byLia
 
+## v1.12.0 (2026-12-27)
+Buka kunci novel di rak byLia dengan kode yang dijual lewat Trakteer.
+- Panel Ekspor ke laman byLia punya kotak **Buka kunci lewat Trakteer**: harga dalam mangkuk (1 = Rp5.000), Buat kode, Ganti kode, teks siap salin untuk karya di Trakteer, dan tautan karyanya.
+- Bab berbayar yang sudah dikunci ikut terkirim dalam bentuk teracak (`terkunci.json`, AES-GCM). Kodenya tidak pernah dikirim; pengiriman dibatalkan bila kode terbawa.
+- Bab susulan otomatis terbuka di perangkat pembaca yang sudah membeli. Mengganti kode tidak mengunci mereka lagi.
+- Tanpa kode atau tanpa tautan karya, novel di rak tetap seperti sebelumnya. Novel Gratis tidak punya kotak ini.
+- Skill Gemini tidak berubah.
+
 ## v1.11.0 (2026-12-26)
 Coming soon tanpa batas jumlah di laman byLia.
 - Batas dua judul coming soon dihapus. Rak menampilkan semuanya sebagai deretan sampul di bagian paling bawah, dari rilis terdekat; tanpa perkiraan rilis labelnya "Segera".

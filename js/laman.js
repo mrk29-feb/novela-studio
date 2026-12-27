@@ -2,11 +2,12 @@
    NOVELA STUDIO: EKSPOR KE LAMAN byLia (littlefindsbylia.my.id/novel)
    Menyiapkan satu folder novel (index.html, buku.json, sampul.jpg) dan daftar rak,
    lalu mengirimnya ke repo littlefindsbylia/beranda atau mengunduhnya sebagai ZIP.
-   Naskah bab terkunci TIDAK PERNAH ikut: hanya judul, cuplikan, dan jadwalnya.
+   Naskah bab terkunci tidak pernah ikut dalam bentuk terbaca. Bila "Buka kunci lewat Trakteer" aktif,
+   naskah itu ikut sebagai terkunci.json yang teracak (AES-GCM) dan hanya terbuka dengan kode dari studio.
    ========================================================================== */
 (function (root, buat) { if (typeof module === 'object' && module.exports) module.exports = buat(require('./core.js'), null); else root.NVLaman = buat(root.NV, root.NVEkspor); })(typeof window !== 'undefined' ? window : globalThis, function (NV, E) {
   'use strict';
-  const L = { REPO: 'littlefindsbylia/beranda', SITUS: 'https://littlefindsbylia.my.id/', KUNCI: 'rahasia_token_beranda', IG: 'https://www.instagram.com/littlefindsbylia', VERSI_BERKAS: 3 }; // VERSI_BERKAS = ?v= untuk novel.css dan pembaca.js di laman
+  const L = { REPO: 'littlefindsbylia/beranda', SITUS: 'https://littlefindsbylia.my.id/', KUNCI: 'rahasia_token_beranda', IG: 'https://www.instagram.com/littlefindsbylia', VERSI_BERKAS: 4 }; // VERSI_BERKAS = ?v= untuk novel.css dan pembaca.js di laman
   const hx = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   L.STATUS = [['tamat', 'Tamat (bab awal gratis, sisanya beli)'], ['ongoing', 'Ongoing (bab awal gratis, lanjut di KaryaKarsa)'], ['segera', 'Coming soon (sampul dan sinopsis saja)'], ['gratis', 'Gratis (seluruh bab dibuka)']];
   L.slug = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 70) || 'novel';
@@ -71,6 +72,53 @@
     return true;
   };
 
+  // ---------------- Buka kunci lewat Trakteer ----------------
+  // p.laman.kunci = { aktif, mangkuk, tautan, epilog, kode, isi }. "isi" = kunci naskah (acak, tetap sama selama novel ini ada,
+  // jadi bab susulan otomatis terbuka di perangkat pembeli). "kode" hanya membungkus kunci itu, jadi boleh diganti kapan saja.
+  L.HARGA_MANGKUK = 5000; L.ITERASI = 600000;
+  const HURUF = '23456789ABCDEFGHJKMNPQRSTUVWXYZ'; // tanpa 0 O 1 I L
+  const acak = (n) => crypto.getRandomValues(new Uint8Array(n));
+  const keB64 = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+  const dariB = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  L.kodeInti = (k) => String(k || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(-8); // awalan nama novel hanya hiasan
+  L.buatKode = (judul) => {
+    const kata = String(judul || '').normalize('NFKD').toUpperCase().replace(/[^A-Z\s]/g, '').split(/\s+/).filter((x) => x.length >= 4 && x.length <= 6 && !/^(YANG|DARI|PADA|UNTUK|DENGAN)$/.test(x))[0] || 'BYLIA';
+    let s = ''; while (s.length < 8) { const b = acak(1)[0]; if (b < 248) s += HURUF[b % 31]; } return `${kata}-${s.slice(0, 4)}-${s.slice(4)}`;
+  };
+  L.kunciBawaan = (p) => { const j = NV.judulBuku(p).toLowerCase(); const o = L.setelan(p); return Object.assign({ aktif: true, mangkuk: /jadwal jaga sore|surat hujan/.test(j) ? 5 : /pacar pinjaman/.test(j) ? 3 : /kotabaru/.test(j) ? 6 : o.status === 'segera' ? 5 : 3, tautan: '', epilog: true, kode: '', isi: '' }, (p.laman || {}).kunci || {}); };
+  L.pasangKode = (p) => { const k = L.kunciBawaan(p); k.kode = L.buatKode(E ? E.judulTampil(p) : NV.judulBuku(p)); if (!k.isi) k.isi = keB64(acak(32)); p.laman = Object.assign({}, p.laman, { kunci: k }); return k; };
+  // Halaman karya, bukan halaman profil
+  L.tautanKarya = (u) => { try { const x = new URL(String(u || '').trim()); return x.protocol === 'https:' && /^(www\.)?trakteer\.id$/.test(x.hostname) && x.pathname.split('/').filter(Boolean).length >= 2 ? x.href : ''; } catch (e) { return ''; } };
+  L.kunciAktif = (p, status) => { const k = (p.laman || {}).kunci; return !!(k && k.aktif && k.kode && k.isi && L.tautanKarya(k.tautan) && status !== 'gratis'); };
+  // Bab yang ikut teracak: berurutan sejak bab berbayar pertama, berhenti di bab pertama yang belum dikunci di studio
+  L.babTeracak = (p, status) => {
+    const N = p.setelan.target_bab; const babs = NV.pastikanBab(p); const dari = status === 'segera' ? 1 : Math.min(NV.babGratis(p), N - 1) + 1; const bab = [];
+    for (let n = dari; n <= N; n++) { const b = babs[n - 1]; if (!b || b.status !== 'terkunci' || !b.final) break; bab.push({ no: n, judul: publik(NV.judulBab(p, n)), isi: L.paragraf(b.final.naskah) }); }
+    const sampai = dari + bab.length - 1; const epilog = !!(sampai === N && L.kunciBawaan(p).epilog && p.bonus && p.bonus.status === 'terkunci' && p.bonus.final);
+    if (epilog) bab.push({ no: N + 1, judul: 'Epilog', isi: L.paragraf(p.bonus.final.naskah) });
+    return { dari, sampai, total: N, epilog, bab };
+  };
+  const turunan = async (kode, garam, iterasi) => crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: garam, iterations: iterasi }, await crypto.subtle.importKey('raw', new TextEncoder().encode(L.kodeInti(kode)), 'PBKDF2', false, ['deriveKey']), { name: 'AES-GCM', length: 256 }, false, ['encrypt']);
+  // Hasil: { publik } masuk ke buku.json, { berkas } menjadi terkunci.json
+  L.racik = async (p, meta) => {
+    const k = L.kunciBawaan(p); const r = L.babTeracak(p, meta.status); const kurang = `Bab ${r.sampai + 1} belum dikunci di studio`;
+    if (!r.bab.length) throw new Error(`Buka kunci belum bisa dikirim: ${kurang}. Matikan dulu "Buka kunci lewat Trakteer", atau kunci babnya.`);
+    if (meta.status === 'tamat' && r.sampai < r.total) throw new Error(`Buka kunci belum bisa dikirim: ${kurang}, padahal statusnya Tamat.`);
+    const slug = new TextEncoder().encode(meta.slug); const garam = acak(16), iv1 = acak(12), iv2 = acak(12);
+    const bungkus = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv1, additionalData: slug }, await turunan(k.kode, garam, L.ITERASI), dariB(k.isi)));
+    const kunciIsi = await crypto.subtle.importKey('raw', dariB(k.isi), 'AES-GCM', false, ['encrypt']);
+    const data = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv2, additionalData: slug }, kunciIsi, new TextEncoder().encode(JSON.stringify(r.bab))));
+    return { publik: { v: 1, mangkuk: k.mangkuk, harga: k.mangkuk * L.HARGA_MANGKUK, tautan: L.tautanKarya(k.tautan), dari: r.dari, sampai: r.sampai, total: r.total, epilog: r.epilog, garam: keB64(garam), iterasi: L.ITERASI, iv: keB64(iv1), bungkus: keB64(bungkus) }, berkas: JSON.stringify({ v: 1, iv: keB64(iv2), data: keB64(data) }) };
+  };
+  // Teks siap salin untuk formulir karya di Trakteer
+  L.teksTrakteer = (p, slug) => {
+    const k = L.kunciBawaan(p); const o = L.setelan(p); const r = L.babTeracak(p, o.status); const j = publik(E ? E.judulTampil(p) : NV.judulBuku(p)); const u = `${L.SITUS}novel/${slug || (p.laman || {}).slug || L.slug(j)}/#buka`;
+    const utuh = r.sampai === r.total; const isi = `bab ${r.dari} sampai ${utuh ? 'tamat' : r.sampai}${r.epilog ? ' dan epilog' : ''}`;
+    return { judul: o.status === 'segera' ? `Baca duluan: ${j}` : `Buka kunci: ${j}`,
+      deskripsi: `${o.status === 'segera' ? 'Baca novel ini sebelum rilis' : 'Lanjutkan novelnya'}: ${isi}, langsung di rak novel littlefindsbylia.${utuh ? '' : ' Bab berikutnya terbuka sendiri begitu selesai.'} Setelah mentraktir, kode pembukanya muncul di sini.`,
+      isi: `Terima kasih sudah mentraktir Pak RT!\n\nKode buka kunci "${j}":\n${k.kode}\n\nCara membacanya:\n1. Buka ${u}\n2. Ketik kodenya, lalu tekan Buka.\n3. Selamat membaca.\n\nSimpan kode ini. Kalau ganti HP atau browser, cukup ketik lagi.` };
+  };
+
   // Isi awal halaman coming soon; novel/pembaca.js di laman menggambar ulang dengan novel gratis terbaru
   L.ajakanSegera = (n, daftar) => {
     if (n.status !== 'segera') return ''; const g = ((daftar && daftar.novel) || []).find((x) => x.status === 'gratis' && x.slug !== n.slug); const f = g ? `../${hx(g.slug)}/` : '../';
@@ -119,9 +167,14 @@
 
   // Semua berkas untuk satu novel. daftarLama dibaca dari repo.
   L.berkas = async (p, o, daftarLama) => {
-    const { meta, buku } = L.data(p, o); const daftar = L.gabung(daftarLama, meta); const s = await E.gambarSampul(p, 800, 1200); const f = `novel/${meta.slug}/`;
-    return { meta, daftar, files: { [f + 'index.html']: L.halaman(meta, daftar), [f + 'buku.json']: JSON.stringify(buku), [f + 'sampul.jpg']: await E.kanvasKeBlob(s, 'image/jpeg', 0.86), [f + 'bagikan.jpg']: await E.kanvasKeBlob(await L.kartuBagikan(s, meta), 'image/jpeg', 0.86), 'novel/daftar.json': JSON.stringify(daftar, null, 1) + '\n', 'sitemap.xml': L.petaSitus(daftar) } };
+    const { meta, buku } = L.data(p, o); const racikan = L.kunciAktif(p, meta.status) ? await L.racik(p, meta) : null; if (racikan) { meta.buka = racikan.publik.mangkuk; buku.kunci = racikan.publik; }
+    const daftar = L.gabung(daftarLama, meta); const s = await E.gambarSampul(p, 800, 1200); const f = `novel/${meta.slug}/`;
+    const hasil = { meta, daftar, files: { [f + 'index.html']: L.halaman(meta, daftar), [f + 'buku.json']: JSON.stringify(buku), [f + 'sampul.jpg']: await E.kanvasKeBlob(s, 'image/jpeg', 0.86), [f + 'bagikan.jpg']: await E.kanvasKeBlob(await L.kartuBagikan(s, meta), 'image/jpeg', 0.86), 'novel/daftar.json': JSON.stringify(daftar, null, 1) + '\n', 'sitemap.xml': L.petaSitus(daftar) } };
+    if (racikan) { hasil.files[f + 'terkunci.json'] = racikan.berkas; L.periksaKode(p, hasil.files); }
+    return hasil;
   };
+  // Pengaman: kode dan kunci naskah tidak boleh ada di berkas mana pun yang dikirim
+  L.periksaKode = (p, files) => { const k = p.laman.kunci; Object.keys(files).forEach((n) => { const v = files[n]; if (typeof v === 'string' && (v.includes(k.kode) || v.includes(k.isi) || (n.endsWith('terkunci.json') ? false : v.toUpperCase().includes(L.kodeInti(k.kode))))) throw new Error('Pengaman: kode buka kunci ikut terbawa. Pengiriman dibatalkan.'); }); return true; };
 
   // ---------------- GitHub ----------------
   L.token = () => { try { return localStorage.getItem(L.KUNCI) || ''; } catch (e) { return ''; } };
@@ -145,7 +198,7 @@
     (hapus || []).forEach((h) => isi.push({ path: h, mode: '100644', type: 'blob', sha: null }));
     const t = await minta('/git/trees', 'POST', { base_tree: induk.tree.sha, tree: isi }); const k = await minta('/git/commits', 'POST', { message: pesan, tree: t.sha, parents: [ref.object.sha] }); await minta('/git/refs/heads/main', 'PATCH', { sha: k.sha, force: false }); return hasil;
   };
-  L.kirim = (p, o, lapor) => komit(async (lama) => { const h = await L.berkas(p, o, lama); return { files: h.files, hasil: h.meta }; }, `Novel: ${NV.judulBuku(p)}`, lapor || (() => {}));
+  L.kirim = (p, o, lapor) => komit(async (lama, jalur) => { const h = await L.berkas(p, o, lama); const t = `novel/${h.meta.slug}/terkunci.json`; return { files: h.files, hapus: !h.files[t] && jalur.includes(t) ? [t] : [], hasil: h.meta }; }, `Novel: ${NV.judulBuku(p)}`, lapor || (() => {}));
   L.turunkan = (slug, lapor) => komit(async (lama, jalur) => {
     if (!lama || !lama.novel.some((n) => n.slug === slug)) throw new Error('Novel ini tidak ada di rak laman.'); lama.novel = lama.novel.filter((n) => n.slug !== slug);
     return { files: { 'novel/daftar.json': JSON.stringify(lama, null, 1) + '\n', 'sitemap.xml': L.petaSitus(lama) }, hapus: jalur.filter((j) => j.startsWith(`novel/${slug}/`)), hasil: slug };
