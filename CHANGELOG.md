@@ -1,5 +1,13 @@
 # Changelog — Novela Studio byLia
 
+## v1.13.0 (2026-12-27)
+Cara membuka bab terkunci di rak byLia dipilih per novel.
+- Panel Ekspor ke laman byLia: **Cara buka** berisi Gratis, Traktir seikhlasnya, Lewat DM Instagram, atau Tetap terkunci. Bawaan: Coming soon lewat DM, novel yang sudah rilis lewat traktir.
+- Traktir: tanpa harga, unit, atau kode. Pembaca membuka Trakteer, lalu semua bab yang siap terbuka saat kembali. Studio meminta persetujuan sekali sebelum pengiriman pertama, karena isinya menjadi bisa dibaca siapa pun.
+- DM: kode yang sudah ada tetap berlaku. Studio menyiapkan balasan DM berisi kode dan cara membacanya. Novel yang pernah dibuka lewat traktir mendapat kunci baru saat kembali ke DM.
+- Coming soon tidak bisa memakai traktir; pengiriman dibatalkan bila kode atau kunci naskahnya terbawa.
+- Kotak harga, teks karya, dan tautan karya Trakteer dihapus.
+
 ## v1.12.2 (2026-12-27)
 - PDF: halaman "Karya Lain" selalu utuh. Ukuran sampul menyesuaikan jumlah judul dan panjang teks; lebih dari enam judul dibagi rata ke beberapa halaman, dan baris yang ganjil berada di tengah.
 - EPUB: kartu karya lain tidak terpotong antarhalaman.

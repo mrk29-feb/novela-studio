@@ -26,7 +26,7 @@ def gh(r):
 isi = lambda n: base64.b64decode(blob[next(x['sha'] for x in pohon if x['path'].endswith(n))])
 try:
     with sync_playwright() as pw:
-        b = pw.chromium.launch(executable_path=os.environ.get('CHROME') or None, args=['--no-sandbox'] if os.environ.get('CHROME') else []); pg = b.new_page(viewport={'width': 1280, 'height': 900}, accept_downloads=True); pg.on('pageerror', lambda e: galat.append(str(e))); pg.on('dialog', lambda d: d.accept())
+        b = pw.chromium.launch(executable_path=os.environ.get('CHROME') or None, args=['--no-sandbox'] if os.environ.get('CHROME') else []); pg = b.new_page(viewport={'width': 1280, 'height': 900}, accept_downloads=True); pg.on('pageerror', lambda e: galat.append(str(e))); tolak = []; pg.on('dialog', lambda d: d.dismiss() if tolak and tolak.pop() else d.accept())
         pg.route('**/fonts.g*/**', lambda r: r.abort()); pg.route('**/js/kunci.js', lambda r: r.fulfill(status=200, content_type='application/javascript', body='window.NV_GERBANG=Promise.resolve(true);'))
         pg.route('https://api.github.com/**', gh); pg.route('https://raw.githubusercontent.com/**', lambda r: r.fulfill(status=200, headers={'Access-Control-Allow-Origin': '*'}, content_type='application/json', body=json.dumps(RAK)))
         pg.goto('http://localhost:8766/index.html'); pg.wait_for_selector('#np-judul'); pg.evaluate('p => NVStore.simpanProyek(p)', P); pg.reload(); pg.wait_for_selector('#np-judul')
@@ -36,9 +36,10 @@ try:
         buka(); assert pg.locator('[data-aksi=lamanKirim]').is_disabled(); assert pg.input_value('#lm-status') == 'ongoing' and pg.input_value('#lm-lynk') == 'https://lynk.id/kap29/uji'
         pg.fill('#lm-token', 'github_pat_uji'); pg.click('[data-aksi=lamanToken]'); pg.wait_for_selector('[data-aksi=lamanKirim]:not([disabled])'); pg.locator('#panel-laman').screenshot(path=OUT + '/panel.png')
         def kirim(status, **k):
-            pohon.clear(); pg.select_option('#lm-status', status)
+            pohon.clear(); pg.select_option('#lm-status', status); pg.wait_for_timeout(500)
             for a, v in k.items(): pg.check('#' + a.replace('_', '-')) if v is True else pg.fill('#' + a.replace('_', '-'), v)
             pg.click('[data-aksi=lamanKirim]'); pg.wait_for_function("document.querySelector('.toast,#toast')?.textContent.length>0"); pg.wait_for_timeout(1500)
+        tolak.append(1); kirim('ongoing'); assert not pohon and pg.input_value('#lk-cara') == 'traktir'; print('traktir pertama kali menunggu persetujuan')
         kirim('ongoing', lm_laraya=True); B = json.loads(isi('buku.json')); D = json.loads(isi('daftar.json')); T = json.dumps(B) + json.dumps(D) + isi('index.html').decode()
         assert [bool(x.get('isi')) for x in B['bab'][:5]] == [True] * 3 + [False] * 2 and 'Penanda3' in T and 'Penanda4' not in T and 'RAHASIAAKHIR' not in T
         assert B['bab'][3]['tanggal'] == 'Di KaryaKarsa' and B['bab'][4]['tanggal'].startswith('Terbit '), B['bab'][3:5]
@@ -55,7 +56,7 @@ try:
             assert len(punya) == 1 and punya[0]['status'] == st and punya[0]['estimasi'] == '' and len(D['novel']) == 11 and 'Sambil menunggu' not in isi('index.html').decode()
         blob['d'] = lama; print('segera tanpa batas dan pindah status ok')
         n = len(pohon); kirim('gratis'); assert not pohon, 'gratis harus ditolak tanpa persetujuan'; kirim('gratis', lm_yakin=True); assert all(x.get('isi') for x in json.loads(isi('buku.json'))['bab']); print('gratis ok (hanya setelah dicentang)')
-        with pg.expect_download() as d: pg.select_option('#lm-status', 'tamat'); pg.click('[data-aksi=lamanZip]')
+        with pg.expect_download() as d: pg.select_option('#lm-status', 'tamat'); pg.wait_for_timeout(500); pg.click('[data-aksi=lamanZip]')
         z = zipfile.ZipFile(d.value.path()); assert 'novel/daftar.json' in z.namelist() and 'Penanda4' not in z.read(f'novel/{slug}/buku.json').decode(); print('zip ok:', z.namelist())
         assert 'melempar' == pg.evaluate("""async()=>{const p=(await NVStore.semuaProyek())[0];p.blurb.final.blurb_panjang=NV.kalimat(p.bab[7].final.naskah).slice(0,8).join(' ');try{NVLaman.data(p,{status:'tamat'});return 'lolos'}catch(e){return /Pengaman/.test(e.message)?'melempar':e.message}}"""); print('pengaman kebocoran ok')
         cad = pg.evaluate('JSON.stringify(NVStore)+JSON.stringify(0)') ; pg.reload(); pg.wait_for_selector('#np-judul'); buka(); blob['d'] = base64.b64encode(json.dumps({'novel': [{'slug': slug}, {'slug': 'novel-lain'}]}).encode()).decode()

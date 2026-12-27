@@ -523,30 +523,32 @@
     <div class="aksi"><button class="utama" data-aksi="lamanKirim" ${ada ? '' : 'disabled'}>Kirim ke laman</button><button data-aksi="lamanZip">Unduh ZIP (unggah sendiri)</button>${m.terkirim ? '<button data-aksi="lamanTurun">Turunkan dari laman</button>' : ''}</div>
     <details ${ada ? '' : 'open'}><summary>${ada ? 'Token GitHub tersimpan di perangkat ini' : 'Sekali saja: pasang token GitHub untuk tombol Kirim'}</summary><p class="kecil">GitHub → Settings → Developer settings → Fine-grained tokens → Generate. Resource owner: littlefindsbylia. Repository access: hanya beranda. Permissions: Contents = Read and write. Token disimpan di browser ini saja dan tidak ikut cadangan. Tanpa token pun bisa: unduh ZIP, ekstrak, lalu unggah isinya ke repo beranda.</p><label>Token<input type="password" id="lm-token" autocomplete="off" placeholder="${ada ? 'Tersimpan. Isi hanya untuk mengganti.' : 'github_pat_…'}"></label><button data-aksi="lamanToken">Simpan token</button>${ada ? ' <button data-aksi="lamanTokenHapus">Hapus token</button>' : ''}</details></div>`;
   }
-  // Buka kunci di rak dengan kode yang dijual lewat Trakteer
+  // Cara buka bab terkunci di rak: traktir seikhlasnya, atau kode lewat DM Instagram
   function kotakKunci(p, o) {
-    if (o.status === 'gratis') return ''; const k = LM.kunciBawaan(p); const r = LM.babTeracak(p, o.status); const siap = r.bab.length > 0; const T = k.kode && siap ? LM.teksTrakteer(p) : null; const tk = LM.tautanKarya(k.tautan);
+    const k = LM.kunciBawaan(p), c = LM.caraBuka(p, o.status), segera = o.status === 'segera'; const r = LM.babTeracak(p, segera ? 'segera' : 'tamat'); const siap = r.bab.length > 0; const T = c === 'dm' && k.kode && siap ? LM.teksDM(p) : '';
+    const pilih = [['gratis', 'Gratis, semua bab langsung terbuka', segera], ['traktir', segera ? 'Traktir seikhlasnya (bisa dipilih setelah rilis)' : 'Traktir seikhlasnya, lalu semua bab terbuka', segera], ['dm', 'Lewat DM Instagram, pakai kode', false], ['tutup', 'Tetap terkunci, tanpa cara buka di rak', false]];
     const isi = siap ? `Bab ${r.dari} sampai ${r.sampai} dari ${r.total}${r.epilog ? ', ditambah epilog' : ''}` : '';
-    const ket = !siap ? `<p class="peringatan">Belum ada bab yang bisa dijual: Bab ${r.dari} belum dikunci di studio.</p>` : `<p class="kecil">Yang terbuka: <b>${isi}</b>.${r.sampai < r.total ? ` Bab ${r.sampai + 1} belum dikunci di studio; pembaca diberi tahu bahwa sisanya menyusul. Kirim lagi setelah babnya bertambah, pembeli lama tidak perlu kode baru.` : ''}</p>`;
-    const salin = (id, judul, t, b) => `<label>${judul}<textarea readonly rows="${b}" id="${id}">${h(t)}</textarea></label><button class="kecil" data-aksi="salinId" data-id="${id}">Salin</button>`;
-    return `<fieldset id="lm-kunci" style="margin:14px 0;padding:12px 16px;border:1px solid #cbbfae;border-radius:10px"><legend><b>Buka kunci lewat Trakteer</b></legend>
-      ${ket}<label class="cek"><input type="checkbox" id="lk-aktif" ${k.aktif ? 'checked' : ''}> Jual kode buka kunci untuk novel ini</label>
-      <div class="baris"><label>Harga (makanan kucing, 1 = Rp5.000)<input type="number" id="lk-mangkuk" min="1" max="100" value="${k.mangkuk}"></label><label>Kode<input id="lk-kode" readonly value="${h(k.kode)}" placeholder="Belum dibuat"></label></div>
-      ${p.bonus && p.bonus.final ? `<label class="cek"><input type="checkbox" id="lk-epilog" ${k.epilog ? 'checked' : ''}> Sertakan epilog setelah bab terakhir</label>` : ''}
+    const ket = c === 'gratis' ? '<p class="kecil">Semua bab tampil langsung di rak. Centang persetujuannya di atas sebelum mengirim.</p>' : c === 'tutup' ? '<p class="kecil">Bab berbayar hanya tampil judulnya, dan pembaca diarahkan ke tautan beli di atas.</p>'
+      : !siap ? `<p class="peringatan">Belum ada bab yang bisa dibuka: Bab ${r.dari} belum dikunci di studio.</p>` : `<p class="kecil">Yang terbuka: <b>${isi}</b>.${r.sampai < r.total ? ` Bab ${r.sampai + 1} belum dikunci di studio; pembaca diberi tahu bahwa sisanya menyusul. Kirim lagi setelah babnya bertambah, dan bab barunya terbuka sendiri untuk pembaca lama.` : ''}</p>`;
+    const traktir = c === 'traktir' && siap ? `<p class="kecil">Pembaca menekan "Traktir seikhlasnya, lalu baca", halaman Trakteer Bapak terbuka, dan saat ia kembali semua bab di atas bisa dibaca di website. Rak tidak bisa tahu apakah ia benar-benar mentraktir. Bab yang juga dijual di KaryaKarsa ikut terbuka.</p>${k.kode ? '<p class="kecil">Kode lama novel ini tersimpan dan berlaku lagi kalau Bapak kembali ke DM.</p>' : ''}` : '';
+    const dm = c === 'dm' ? `${k.umum ? '<p class="peringatan">Novel ini pernah dibuka lewat traktir. Pengiriman berikutnya memakai kunci baru, tetapi yang sudah sempat membaca atau menyimpan isinya tidak bisa ditarik kembali.</p>' : ''}<div class="baris"><label>Kode<input id="lk-kode" readonly value="${h(k.kode)}" placeholder="Belum dibuat"></label></div>
       <div class="aksi"><button data-aksi="${k.kode ? 'kunciGanti' : 'kunciBuat'}" ${siap ? '' : 'disabled'}>${k.kode ? 'Ganti kode' : 'Buat kode'}</button></div>
-      ${T ? `<details ${tk ? '' : 'open'}><summary>Teks untuk karya di Trakteer</summary>${salin('lk-tj', 'Judul karya', T.judul, 1)}${salin('lk-td', 'Keterangan yang terlihat semua orang', T.deskripsi, 3)}${salin('lk-ti', 'Isi yang terkunci (jumlah unitnya samakan dengan harga di atas)', T.isi, 9)}</details>
-      <label>Tautan karya di Trakteer<input id="lk-tautan" value="${h(k.tautan)}" placeholder="https://trakteer.id/littlefindsbylia/..."></label>
-      <p class="kecil">${tk ? 'Siap. Tekan <b>Kirim ke laman</b> untuk memasang gembok dan kode terbaru di rak.' : k.tautan ? 'Tautannya harus halaman karyanya di trakteer.id, bukan halaman profil.' : 'Tempel tautannya setelah karya dibuat, lalu tekan Kirim ke laman. Selama kosong, rak tetap seperti biasa.'}</p>
-      <p class="kecil">Setelah mengganti kode: perbarui isi karya di Trakteer dan kirim ke laman. Pembaca yang sudah membuka tetap bisa membaca.</p>` : ''}</fieldset>`;
+      ${T ? `<label>Balasan DM, kirim setelah pembayarannya masuk<textarea readonly rows="11" id="lk-dm">${h(T)}</textarea></label><button class="kecil" data-aksi="salinId" data-id="lk-dm">Salin balasan DM</button><p class="kecil">Setelah mengganti kode, tekan Kirim ke laman supaya kode barunya berlaku. Pembaca yang sudah membuka tetap bisa membaca.</p>` : siap ? '<p class="kecil">Buat kodenya dulu. Selama belum ada kode, tombol DM belum muncul di rak.</p>' : ''}` : '';
+    return `<fieldset id="lm-kunci" style="margin:14px 0;padding:12px 16px;border:1px solid #cbbfae;border-radius:10px"><legend><b>Cara membuka bab terkunci</b></legend>
+      <label>Cara buka<select id="lk-cara">${pilih.map(([v, t, mati]) => `<option value="${v}" ${c === v ? 'selected' : ''} ${mati ? 'disabled' : ''}>${t}</option>`).join('')}</select></label>
+      ${ket}${(c === 'traktir' || c === 'dm') && p.bonus && p.bonus.final ? `<label class="cek"><input type="checkbox" id="lk-epilog" ${k.epilog ? 'checked' : ''}> Sertakan epilog setelah bab terakhir</label>` : ''}${traktir}${dm}</fieldset>`;
   }
-  const isianKunci = (p) => { const k = LM.kunciBawaan(p); if (!document.getElementById('lm-kunci')) return p.laman && p.laman.kunci; k.aktif = cek('lk-aktif'); k.mangkuk = Math.min(100, Math.max(1, Math.round(+nilai('lk-mangkuk')) || k.mangkuk)); if (document.getElementById('lk-epilog')) k.epilog = cek('lk-epilog'); if (document.getElementById('lk-tautan')) k.tautan = nilai('lk-tautan').trim(); return k; };
+  // Pilihan "gratis" adalah status novelnya, jadi tidak disimpan sebagai cara. Coming soon selalu DM, dan tidak mengubah pilihan untuk nanti.
+  const isianKunci = (p) => { const k = LM.kunciBawaan(p); if (!document.getElementById('lm-kunci')) return p.laman && p.laman.kunci; const c = nilai('lk-cara'); if (c !== 'gratis') { k.aktif = c !== 'tutup'; if (k.aktif && LM.setelan(p).status !== 'segera') k.cara = c; } if (document.getElementById('lk-epilog')) k.epilog = cek('lk-epilog'); return k; };
   const isianLaman = () => ({ status: nilai('lm-status'), estimasi: nilai('lm-estimasi').trim(), hook: nilai('lm-hook').trim(), lynk: nilai('lm-lynk').trim(), karyakarsa: nilai('lm-kk').trim(), unggulan: cek('lm-unggulan'), laraya: cek('lm-laraya'), tautan_laraya: nilai('lm-tlaraya').trim(), pernyataan: cek('lm-ai') });
   async function jalankanLaman(p, a, el) {
     if (a === 'lamanTurun' && !confirm(`Turunkan "${NV.judulBuku(p)}" dari rak laman? Halamannya akan hilang dari situs, data di studio tetap ada.`)) return;
     const label = el.textContent; el.disabled = true; const lapor = (t) => { el.textContent = t; };
     try {
       if (a === 'lamanTurun') { await LM.turunkan(p.laman.slug, lapor); delete p.laman.terkirim; NV.catatLog(p, 'Laman', 'turunkan', p.laman.slug); await simpan(p); render(); toast('Novel diturunkan dari rak. Laman berubah dalam 1-2 menit.', 'ok'); return; }
-      const kk = isianKunci(p); p.laman = Object.assign({}, p.laman, isianLaman(), kk ? { kunci: kk } : {}); await simpan(p); if (kk && kk.aktif && kk.kode && kk.tautan && !LM.tautanKarya(kk.tautan) && p.laman.status !== 'gratis') throw new Error('Tautan karya Trakteer belum benar. Buka karyanya di trakteer.id, lalu salin alamatnya, bukan halaman profil.'); const o = Object.assign({}, p.laman, { yakin_gratis: cek('lm-yakin') }); lapor('Menyiapkan…');
+      const kk = isianKunci(p); p.laman = Object.assign({}, p.laman, isianLaman(), kk ? { kunci: kk } : {}); const st = p.laman.status;
+      if (LM.kunciAktif(p, st) && LM.caraBuka(p, st) === 'traktir' && !(kk && kk.umum) && !confirm(`Buka "${NV.judulBuku(p)}" lewat traktir seikhlasnya?\n\nSemua bab yang sudah dikunci di studio akan bisa dibaca siapa pun yang menekan tombol traktir, dan ini tidak bisa ditarik sepenuhnya. Kalau tidak jadi, tekan Batal, lalu pilih cara buka lain.`)) { await simpan(p); return; }
+      LM.siapkanKunci(p, st); await simpan(p); const o = Object.assign({}, p.laman, { yakin_gratis: cek('lm-yakin') }); lapor('Menyiapkan…');
       if (a === 'lamanZip') { const z = await LM.zip(p, o); p.laman.slug = z.meta.slug; await simpan(p); EX.unduhBlob(z.blob, `laman-${z.meta.slug}.zip`); toast('ZIP siap. Ekstrak, lalu unggah isinya ke repo beranda.', 'ok'); return; }
       const m = await LM.kirim(p, o, lapor); p.laman.slug = m.slug; p.laman.terkirim = new Date().toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }); NV.catatLog(p, 'Laman', 'kirim', `${m.slug} (${m.status}, ${m.bab_gratis} bab gratis)`); await simpan(p); render(); toast('Terkirim. Laman berubah dalam 1-2 menit.', 'ok');
     } catch (e) { toast(e.message, 'gagal'); } finally { if (el.isConnected) { el.disabled = false; el.textContent = label; } }
@@ -841,8 +843,8 @@
         case 'ekspor': return ekspor(p, el.dataset.f, el);
         case 'lamanKirim': case 'lamanZip': case 'lamanTurun': return jalankanLaman(p, a, el);
         case 'kunciBuat': case 'kunciGanti': {
-          if (a === 'kunciGanti' && !confirm('Ganti kode? Kode lama tidak berlaku lagi untuk pembaca baru setelah Anda memperbarui karya di Trakteer dan menekan Kirim ke laman.')) break;
-          const kk = isianKunci(p); p.laman = Object.assign({}, p.laman, isianLaman(), { kunci: kk }); LM.pasangKode(p); await simpan(p); render(); toast('Kode siap. Salin teksnya ke karya di Trakteer.', 'ok'); break; }
+          if (a === 'kunciGanti' && !confirm('Ganti kode? Setelah Bapak menekan Kirim ke laman, kode lama tidak berlaku lagi untuk pembaca baru.')) break;
+          const kk = isianKunci(p); p.laman = Object.assign({}, p.laman, isianLaman(), { kunci: kk }); LM.pasangKode(p); await simpan(p); render(); toast('Kode siap. Tekan Kirim ke laman supaya berlaku di rak.', 'ok'); break; }
         case 'lamanToken': { const t = nilai('lm-token').trim(); if (!t) { toast('Tempel tokennya dulu.', 'peringatan'); break; } LM.simpanToken(t); p.laman = Object.assign({}, p.laman, isianLaman()); await simpan(p); render(); toast('Token tersimpan di perangkat ini.', 'ok'); break; }
         case 'lamanTokenHapus': LM.simpanToken(''); render(); toast('Token dihapus.', 'ok'); break;
         case 'simpanRilis': { p.rilis.mulai = nilai('rl-mulai'); p.rilis.pola = nilai('rl-pola'); p.rilis.gratis = Math.max(1, Math.min(p.setelan.target_bab - 1, Math.round(+nilai('rl-gratis')) || 1)); p.rilis.tautan_lengkap = nilai('rl-tautan'); p.rilis.jadwal_teks = {}; hitungJadwal(p.rilis, p.setelan.target_bab).forEach((j) => (p.rilis.jadwal_teks[j.no] = j.tanggal)); await simpan(p); render(); break; }
@@ -879,6 +881,11 @@
     const el = e.target; const p = proyekAktif();
     try {
       if (el.id === 'pulihkan' && el.files[0]) return pulihkan(el.files[0]);
+      if ((el.id === 'lm-status' || el.id === 'lk-cara') && p) { // kotak cara buka mengikuti status, jadi panelnya digambar ulang
+        const kk = isianKunci(p); const isi = isianLaman(); if (el.id === 'lk-cara') { if (el.value === 'gratis') isi.status = 'gratis'; else if (isi.status === 'gratis') isi.status = LM.setelan(Object.assign({}, p, { laman: {} })).status; }
+        if (el.id === 'lk-cara' && isi.status === 'segera' && el.value === 'traktir') { kk.aktif = true; kk.cara = 'traktir'; }
+        const y = scrollY; p.laman = Object.assign({}, p.laman, isi, kk ? { kunci: kk } : {}); await simpan(p); render(); scrollTo(0, y); return;
+      }
       if (el.dataset.brKutipan || el.dataset.brTrailer || el.dataset.brPost || el.dataset.brLapor) {
         const r = briefAktif(); if (!r) return; const pp = S.proyek.find((q) => q.id === r.proyek_id);
         if (el.dataset.brKutipan) { const ps = r.posting.find((x) => x.kunci === el.dataset.brKutipan); const kand = BR.kandidatKutipan(pp, r.brief, ps.platform, BR.kutipanDipakai(S.brief, r.id), 5); r.pilihan = r.pilihan || {}; r.pilihan[ps.kunci] = kand[+el.dataset.i]; if (!r.pilihan.trailer) r.pilihan.trailer = kand[+el.dataset.i]; }

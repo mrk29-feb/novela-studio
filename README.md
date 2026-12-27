@@ -1,4 +1,4 @@
-# Novela Studio · byLia (v1.12.2)
+# Novela Studio · byLia (v1.13.0)
 
 Dashboard penulisan novela **tanpa AI** untuk GitHub Pages. Prinsipnya: **AI menulis, dashboard mengatur.** Gemini (skill **/penulis-bylia**) menulis kalimat; dashboard menyusun paket prompt yang ketat, memeriksa setiap jawaban baris demi baris, menjaga Story Bible, lalu memproduksi buku siap jual.
 
@@ -59,6 +59,10 @@ python3 tests/laman_smoke.py   # uji Ekspor ke laman byLia dengan GitHub tiruan
 Tab Ekspor, panel **Ekspor ke laman byLia**, menaruh novel di rak littlefindsbylia.my.id/novel (repo `littlefindsbylia/beranda`).
 - Pilih status: Tamat, Ongoing, Coming soon (berapa pun judulnya, tampil dari rilis terdekat), atau Gratis.
 - Tombol **Kirim ke laman** butuh token GitHub sekali saja (hanya repo beranda, izin Contents: Read and write). Tanpa token: **Unduh ZIP**, ekstrak, unggah isinya ke repo.
-- **Buka kunci lewat Trakteer**: Buat kode → salin teksnya ke karya terkunci di Trakteer → tempel tautan karyanya → Kirim ke laman. Bab berbayar ikut sebagai naskah teracak; kode dan kuncinya hanya ada di studio (dan di cadangan proyek), jadi jangan unggah cadangan ke repo.
+- **Cara membuka bab terkunci**, dipilih per novel:
+  - *Gratis*: sama dengan status Gratis, semua bab tampil langsung.
+  - *Traktir seikhlasnya*: pembaca membuka halaman Trakteer, lalu semua bab yang siap terbuka saat ia kembali. Pembayarannya tidak bisa diperiksa, dan kunci naskahnya ikut terbit. Tidak bisa dipakai untuk Coming soon.
+  - *Lewat DM Instagram*: Buat kode → Kirim ke laman → kirim balasan DM siap salin setelah pembayaran masuk. Naskahnya teracak; kode dan kuncinya hanya ada di studio (dan di cadangan proyek), jadi jangan unggah cadangan ke repo.
+  - *Tetap terkunci*: hanya judul bab yang tampil.
 - Naskah bab berbayar tidak pernah ikut dalam bentuk terbaca. Sebelum mengirim, `js/laman.js` memeriksa hasilnya dan membatalkan bila ada kalimat dari bab berbayar yang terbawa.
 - Kirim ulang setiap kali status, sampul, harga tautan, atau jumlah bab gratis berubah. Alamat novel tidak berubah walau judulnya diganti.
