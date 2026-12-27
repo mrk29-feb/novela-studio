@@ -1276,28 +1276,78 @@ ${NV.blokAturanJawaban({ blokKode: true, awal: `===BAB ${n}===` })}
     return aspek;
   };
 
+  // v1.14: isian kritikus yang kepanjangan dipangkas (bukan ditolak); kutipan tetap berupa awalan yang utuh
+  NV.pangkasKritik = (nilai, isu) => {
+    const pangkas = (o, k, maks, lbl) => { if (o && typeof o[k] === 'string' && NV.kata(o[k]).length > maks) { o[k] = NV.kata(o[k]).length > maks ? o[k].split(/\s+/).slice(0, maks).join(' ') : o[k]; isu.push(NV.isu('INFO', 'dipangkas', `${lbl} dipangkas menjadi ${maks} kata.`)); } };
+    pangkas(nilai, 'catatan_editor', 80, 'catatan_editor');
+    if (nilai.bukti && typeof nilai.bukti === 'object') Object.keys(nilai.bukti).forEach((k) => pangkas(nilai.bukti, k, 40, 'bukti ' + k));
+    if (Array.isArray(nilai.masalah)) nilai.masalah.forEach((m, i) => { pangkas(m, 'kutipan', 40, `masalah ${i + 1} kutipan`); pangkas(m, 'masalah', 40, `masalah ${i + 1}`); pangkas(m, 'saran', 50, `saran ${i + 1}`); });
+  };
+  NV.cocokKutipan = (sumberNorm, k) => {
+    const nk = NV.untukBanding(k); if (!nk) return 'persis'; if (sumberNorm.includes(nk)) return 'persis';
+    const ada = (frag) => { const f = NV.untukBanding(frag); return !f || NV.kata(f).length < 2 || sumberNorm.includes(f); };
+    const pot = String(k).split(/\s*(?:…|\.{3,})\s*|(?<=[.!?])\s+|\s*;\s*/).filter((x) => x && x.trim());
+    if (pot.length > 1 && pot.every(ada) && pot.some((x) => NV.kata(NV.untukBanding(x)).length >= 3)) return 'potongan';
+    const w = nk.split(' '); if (w.length >= 6) {
+      const sb = ` ${sumberNorm} `;
+      for (let i = 0; i < w.length; i++) {
+        const L = w.slice(0, i).join(' '), R = w.slice(i + 1).join(' ');
+        if (sb.includes(` ${[L, R].filter(Boolean).join(' ')} `)) return 'mirip';
+        if (new RegExp(`(?:^| )${NV.escRe(L)}${L ? ' ' : ''}\\S+${R ? ' ' : ''}${NV.escRe(R)}(?: |$)`).test(sb)) return 'mirip';
+      }
+    }
+    return 'palsu';
+  };
+  // Prompt pendek untuk percakapan kritikus yang SAMA: perbaiki format saja, tidak menilai ulang dari nol
+  NV.promptPerbaikiKritik = (p, key) => {
+    const d = NV.drafTerakhir(NV.tahap(p, key)); const k = d && d.kritik; if (!k) return '';
+    const masalah = (k.isu || []).filter((x) => x.tingkat === 'GAGAL' || (x.tingkat === 'PERINGATAN' && ['kutipan_palsu', 'kritik_tanpa_alasan'].includes(x.kode)));
+    return `PERBAIKI FORMAT PENILAIANMU (jangan menilai ulang dari nol). Mesin menemukan masalah berikut:
+${masalah.map((x, i) => `${i + 1}. ${x.pesan}${x.kutipan ? `\n   Teks yang bermasalah: "${NV.potong(x.kutipan, 40)}"` : ''}`).join('\n') || '1. Format jawaban tidak terbaca.'}
+
+Cara memperbaiki:
+- Kutipan yang tidak ada di naskah: ganti dengan SATU kalimat (atau 4-40 kata berurutan dari satu kalimat) yang disalin huruf demi huruf dari naskah. Jangan menggabung kalimat, jangan memakai "…".
+- Aspek bernilai di bawah 8 tanpa butir masalah: tambahkan butir masalah untuk aspek itu.
+- Skor tetap sama kecuali perbaikan di atas memang mengubah penilaianmu.
+
+${NV.blokAturanJawaban({ blokKode: true, awal: '===NILAI===' })}
+
+[FORMAT JAWABAN: WAJIB PERSIS]
+===NILAI===
+(JSON penilaian lengkap yang sudah diperbaiki, dengan kunci yang sama: skor, bukti, masalah, catatan_editor)
+===SELESAI===`;
+  };
   NV.validasiKritik = (p, jenis, mentah, teksSumber, nBab) => {
     const u = NV.uraiJawaban(mentah, ['NILAI']);
     let isu = [...u.isu]; let nilai = null; let lulus = false; const gagalAspek = [];
     if (u.bagian.NILAI) {
       const j = NV.uraiJSON(u.bagian.NILAI.isi, 'NILAI'); isu = isu.concat(j.isu); nilai = j.nilai;
       if (nilai) {
+        NV.pangkasKritik(nilai, isu);
         const aspek = NV.aspekKritik(p, jenis, nBab);
         const props = {}; aspek.forEach((a) => (props[a.id] = { t: 'int', min: 1, max: 10 }));
         const propsB = {}; aspek.forEach((a) => (propsB[a.id] = { t: 'str', minK: 4, maxK: 40 }));
         NV.cekSkema(nilai, { t: 'obj', props: {
           skor: { t: 'obj', props }, bukti: { t: 'obj', props: propsB },
-          masalah: { t: 'arr', max: 12, item: { t: 'obj', props: { aspek: { t: 'str', enum: aspek.map((a) => a.id) }, kutipan: { t: 'str', minK: 3, maxK: 40 }, masalah: { t: 'str', minK: 3, maxK: 40 }, saran: { t: 'str', minK: 3, maxK: 50 } } } },
+          masalah: { t: 'arr', max: 12, item: { t: 'obj', props: { aspek: { t: 'str', enum: aspek.map((a) => a.id) }, kutipan: { t: 'str', minK: 2, maxK: 40 }, masalah: { t: 'str', minK: 1, maxK: 40 }, saran: { t: 'str', minK: 1, maxK: 50 } } } },
           catatan_editor: { t: 'str', maxK: 80 }
         } }, 'nilai', isu);
-        const sumber = NV.untukBanding(teksSumber);
-        const cekKutip = (k, lbl) => { if (typeof k === 'string' && k.trim() && !sumber.includes(NV.untukBanding(k))) isu.push(NV.isu('GAGAL', 'kutipan_palsu', `Kritikus mengutip teks yang TIDAK ADA di naskah (${lbl}). Jalankan ulang kritikus di percakapan baru.`, k)); };
+        // Kutipan: persis / gabungan potongan yang semuanya ada / beda satu kata = diterima (peringatan); karangan = ditandai.
+        // Penilaian baru dibatalkan bila kutipan karangan lebih dari 2 (kritikus tidak membaca naskah dengan sungguh-sungguh).
+        const sumber = NV.untukBanding(teksSumber); const palsu = [];
+        const cekKutip = (k, lbl) => {
+          if (typeof k !== 'string' || !k.trim()) return; const c = NV.cocokKutipan(sumber, k);
+          if (c === 'potongan') isu.push(NV.isu('INFO', 'kutipan_gabungan', `Kutipan ${lbl} digabung dari beberapa bagian naskah; semua bagiannya ada, jadi diterima.`, k));
+          else if (c === 'mirip') isu.push(NV.isu('PERINGATAN', 'kutipan_mirip', `Kutipan ${lbl} berbeda satu kata dari naskah; diterima.`, k));
+          else if (c === 'palsu') palsu.push({ k, lbl });
+        };
         if (nilai.bukti) Object.keys(nilai.bukti).forEach((k) => cekKutip(nilai.bukti[k], 'bukti ' + k));
         if (Array.isArray(nilai.masalah)) nilai.masalah.forEach((m, i) => m && cekKutip(m.kutipan, 'masalah ' + (i + 1)));
+        palsu.forEach((x) => isu.push(NV.isu(palsu.length > 2 ? 'GAGAL' : 'PERINGATAN', 'kutipan_palsu', palsu.length > 2 ? `Kritikus mengutip teks yang TIDAK ADA di naskah (${x.lbl}). Terlalu banyak kutipan karangan (${palsu.length}); pakai "Minta kritikus memperbaiki format".` : `Kutipan ${x.lbl} tidak ditemukan di naskah; bagian ini diabaikan, penilaian tetap sah.`, x.k)));
         if (nilai.skor) aspek.forEach((a) => {
           const s = nilai.skor[a.id];
           if (Number.isInteger(s) && s < a.min) gagalAspek.push({ id: a.id, label: a.label, skor: s, min: a.min, lunak: a.lunak || null });
-          if (Number.isInteger(s) && s < 8 && !(nilai.masalah || []).some((m) => m && m.aspek === a.id)) isu.push(NV.isu('GAGAL', 'kritik_tanpa_alasan', `Aspek "${a.id}" diberi ${s} tetapi tidak ada butir masalah untuknya.`));
+          if (Number.isInteger(s) && s < 8 && !(nilai.masalah || []).some((m) => m && m.aspek === a.id)) isu.push(NV.isu('PERINGATAN', 'kritik_tanpa_alasan', `Aspek "${a.id}" diberi ${s} tetapi tidak ada butir masalah untuknya.`));
         });
         lulus = !NV.adaGagal(isu) && gagalAspek.length === 0;
       }
@@ -1965,6 +2015,8 @@ ${NV.blokKonten(p)}
 ${aspek.map((a) => `- ${a.id}: ${a.label} (ambang ${a.min})`).join('\n')}
 
 [ATURAN PENILAIAN]
+- Cara mengutip: salin SATU kalimat utuh (atau sebagian dari SATU kalimat) dari SATU tempat, huruf demi huruf. JANGAN menggabung kalimat dari tempat berbeda, JANGAN memakai "..." atau "…" untuk memendekkan, JANGAN memperbaiki ejaan atau tanda baca. Kalimat terlalu panjang? Ambil 4-40 kata berurutan dari kalimat itu.
+- Panjang isian: masalah maks 40 kata, saran maks 50 kata, catatan_editor maks 80 kata.
 - "bukti" berisi KUTIPAN PERSIS (4-40 kata, disalin tanpa diubah) dari teks konsep yang mendasari skor tiap aspek. Mesin akan memeriksa bahwa kutipan benar-benar ada.
 - Setiap aspek dengan skor < 8 WAJIB punya minimal satu butir di "masalah" (kutipan persis, masalahnya, saran konkret).
 - batas_konten = 10 hanya jika tidak ada pelanggaran sama sekali.
@@ -1972,7 +2024,7 @@ ${aspek.map((a) => `- ${a.id}: ${a.label} (ambang ${a.min})`).join('\n')}
 [KONSEP YANG DINILAI]
 ${JSON.stringify(konsep || p.konsep.final, null, 1)}
 
-${NV.blokAturanJawaban()}
+${NV.blokAturanJawaban({ blokKode: true, awal: '===NILAI===' })}
 
 [FORMAT JAWABAN: WAJIB PERSIS]
 ===NILAI===
@@ -2172,6 +2224,8 @@ ${NV.blokKonten(p)}
 ${aspek.map((a) => `- ${a.id}: ${a.label} (ambang ${a.min})`).join('\n')}
 
 [ATURAN PENILAIAN]
+- Cara mengutip: salin SATU kalimat utuh (atau sebagian dari SATU kalimat) dari SATU tempat, huruf demi huruf. JANGAN menggabung kalimat dari tempat berbeda, JANGAN memakai "..." atau "…" untuk memendekkan, JANGAN memperbaiki ejaan atau tanda baca. Kalimat terlalu panjang? Ambil 4-40 kata berurutan dari kalimat itu.
+- Panjang isian: masalah maks 40 kata, saran maks 50 kata, catatan_editor maks 80 kata.
 - "bukti": untuk SETIAP aspek, KUTIPAN PERSIS 4-40 kata dari HASIL ADAPTASI (bukan dari sumber). Mesin memeriksa kutipan.
 - Setiap aspek dengan skor < 8 WAJIB punya minimal satu butir "masalah" (kutipan persis dari hasil adaptasi, masalah, saran konkret).
 - kesetiaan rendah jika ada kalimat, detail, atau makna sumber yang hilang, ditambah, atau berubah.
@@ -2184,7 +2238,7 @@ ${s.naskah}
 [HASIL ADAPTASI YANG DINILAI (${bhs.nama})]
 ${naskah}
 
-${NV.blokAturanJawaban()}
+${NV.blokAturanJawaban({ blokKode: true, awal: '===NILAI===' })}
 
 [FORMAT JAWABAN: WAJIB PERSIS]
 ===NILAI===
@@ -2220,6 +2274,8 @@ ${NV.blokKonten(p)}
 ${aspek.map((a) => `- ${a.id}: ${a.label} (ambang ${a.min})`).join('\n')}
 
 [ATURAN PENILAIAN]
+- Cara mengutip: salin SATU kalimat utuh (atau sebagian dari SATU kalimat) dari SATU tempat, huruf demi huruf. JANGAN menggabung kalimat dari tempat berbeda, JANGAN memakai "..." atau "…" untuk memendekkan, JANGAN memperbaiki ejaan atau tanda baca. Kalimat terlalu panjang? Ambil 4-40 kata berurutan dari kalimat itu.
+- Panjang isian: masalah maks 40 kata, saran maks 50 kata, catatan_editor maks 80 kata.
 - "bukti": untuk SETIAP aspek, KUTIPAN PERSIS 4-40 kata dari naskah (salin tanpa mengubah satu huruf pun). Mesin memeriksa kutipan; kutipan karangan = penilaianmu ditolak.
 - Setiap aspek dengan skor < 8 WAJIB punya minimal satu butir "masalah" (kutipan persis, masalah, saran konkret yang bisa dikerjakan penulis).
 - batas_konten = 10 hanya jika tidak ada pelanggaran sama sekali, termasuk yang tersirat.
@@ -2228,7 +2284,7 @@ ${aspek.map((a) => `- ${a.id}: ${a.label} (ambang ${a.min})`).join('\n')}
 [NASKAH YANG DINILAI]
 ${naskah}
 
-${NV.blokAturanJawaban()}
+${NV.blokAturanJawaban({ blokKode: true, awal: '===NILAI===' })}
 
 [FORMAT JAWABAN: WAJIB PERSIS]
 ===NILAI===

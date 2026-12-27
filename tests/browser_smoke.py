@@ -42,6 +42,7 @@ try:
         # kunci pembeda disesuaikan dengan konsep tiruan
         pg.fill('#nb-profesi', 'pegawai bank'); pg.select_option('#nb-mekanisme', 'sertifikat_digadai'); pg.select_option('#nb-latar', 'gang padat di kota besar'); pg.select_option('#nb-teka', '')
         pg.fill('#np-latar', '')
+        pg.fill('#np-gratis', '3')  # cocok dengan fixtures (bab gratis 3)
         pg.click('[data-aksi=buatProyek]'); pg.wait_for_selector('#prompt-konsep')
         assert 'KUNCI PEMBEDA' in pg.input_value('#prompt-konsep') and '"mekanisme_uang"' in pg.input_value('#prompt-konsep')
         pg.screenshot(path=OUT + '/01-konsep.png', full_page=True)
@@ -65,7 +66,9 @@ try:
             pg.fill(f'#tempel-{n}', FX['bab'][n - 1]); pg.click(f'[data-aksi=tempel][data-key="{n}"]')
             pg.wait_for_selector('.kotak-prompt.kritik', timeout=5000)
             pg.fill(f'#tempel-{n}', FX['kritikBab'][n - 1]); pg.click(f'[data-aksi=tempelKritik][data-key="{n}"]')
-            pg.wait_for_selector(f'[data-aksi=kunci][data-key="{n}"]', timeout=5000)
+            try: pg.wait_for_selector(f'[data-aksi=kunci][data-key="{n}"]', timeout=5000)
+            except Exception:
+                pg.screenshot(path=OUT + f'/gagal-bab{n}.png', full_page=True); print(pg.inner_text('body')[-3000:]); raise
             if n == N: pg.check(f'#gerbang-{n}')
             pg.click(f'[data-aksi=kunci][data-key="{n}"]'); time.sleep(.15)
         # KELENGKAPAN

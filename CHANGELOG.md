@@ -1,5 +1,14 @@
 # Changelog — Novela Studio byLia
 
+## v1.14.0 (2026-12-27)
+Kritikus tidak lagi "tidak sah" berulang-ulang karena hal kecil.
+- **Jawaban kritikus di dalam kotak kode** dengan tombol salin (konsep, bab, adaptasi), seperti jawaban naskah.
+- **Kutipan lebih toleran tanpa membuka celah**: kutipan yang digabung dari beberapa bagian naskah atau memakai "…" diterima bila setiap potongannya ada; kutipan yang beda satu kata diterima dengan peringatan. Kutipan karangan 1-2 buah cukup ditandai; penilaian baru batal bila lebih dari 2.
+- **Aspek di bawah 8 tanpa butir masalah** kini peringatan, bukan pembatal.
+- **Isian kepanjangan dipangkas otomatis** (catatan editor 80 kata, saran 50, masalah 40, kutipan 40), tidak ditolak.
+- **Tombol "Perbaiki format penilaian"**: prompt pendek berisi kesalahan persisnya, ditempel di percakapan kritikus yang SAMA sehingga hanya bagian yang salah yang dibetulkan.
+- Prompt kritikus melarang menggabung kalimat dan memakai "…" saat mengutip.
+
 ## v1.13.0 (2026-12-27)
 Cara membuka bab terkunci di rak byLia dipilih per novel.
 - Panel Ekspor ke laman byLia: **Cara buka** berisi Gratis, Traktir seikhlasnya, Lewat DM Instagram, atau Tetap terkunci. Bawaan: Coming soon lewat DM, novel yang sudah rilis lewat traktir.
