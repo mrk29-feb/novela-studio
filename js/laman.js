@@ -7,7 +7,7 @@
    ========================================================================== */
 (function (root, buat) { if (typeof module === 'object' && module.exports) module.exports = buat(require('./core.js'), null); else root.NVLaman = buat(root.NV, root.NVEkspor); })(typeof window !== 'undefined' ? window : globalThis, function (NV, E) {
   'use strict';
-  const L = { REPO: 'littlefindsbylia/beranda', SITUS: 'https://littlefindsbylia.my.id/', KUNCI: 'rahasia_token_beranda', IG: 'https://www.instagram.com/littlefindsbylia', VERSI_BERKAS: 4 }; // VERSI_BERKAS = ?v= untuk novel.css dan pembaca.js di laman
+  const L = { REPO: 'littlefindsbylia/beranda', SITUS: 'https://littlefindsbylia.my.id/', KUNCI: 'rahasia_token_beranda', IG: 'https://www.instagram.com/littlefindsbylia', VERSI_BERKAS: 5 }; // VERSI_BERKAS = ?v= untuk novel.css dan pembaca.js di laman
   const hx = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   L.STATUS = [['tamat', 'Tamat (bab awal gratis, sisanya beli)'], ['ongoing', 'Ongoing (bab awal gratis, lanjut di KaryaKarsa)'], ['segera', 'Coming soon (sampul dan sinopsis saja)'], ['gratis', 'Gratis (seluruh bab dibuka)']];
   L.slug = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 70) || 'novel';

@@ -1,5 +1,9 @@
 # Changelog — Novela Studio byLia
 
+## v1.12.1 (2026-12-27)
+- Harga buka kunci disebut "makanan kucing", sama dengan nama unit di Trakteer.
+- Halaman novel di laman memakai tampilan ajakan buka kunci yang baru.
+
 ## v1.12.0 (2026-12-27)
 Buka kunci novel di rak byLia dengan kode yang dijual lewat Trakteer.
 - Panel Ekspor ke laman byLia punya kotak **Buka kunci lewat Trakteer**: harga dalam mangkuk (1 = Rp5.000), Buat kode, Ganti kode, teks siap salin untuk karya di Trakteer, dan tautan karyanya.
