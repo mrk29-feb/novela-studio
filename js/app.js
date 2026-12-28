@@ -239,7 +239,7 @@
     let out = `<div class="panel"><div class="judul-tahap"><h2>${NV.labelTahap(key)}</h2>${badge(t.status)}<span class="kecil">Percobaan ${aktif}/${batas}${t.draf.length > aktif ? ` · total draf ${t.draf.length}` : ''}</span></div>`;
     if (pr.pesan) out += `<p class="info">${h(pr.pesan)}</p>`;
     if (pr.teks) {
-      out += `<div class="kotak-prompt ${pr.jenis}"><div class="baris-atas"><b>${labelPrompt}</b><span class="kecil">${NV.jumlahKata(pr.teks)} kata</span>
+      out += `<div class="kotak-prompt ${pr.jenis}"><div class="baris-atas"><b>${labelPrompt}</b><span class="kecil">${NV.jumlahKata(pr.teks)} kata · ${pr.teks.length.toLocaleString('id-ID')} karakter</span>${pr.teks.length > NV.BATAS_TEMPEL ? '<span class="badge st-gagal" title="Kotak ketik Gemini memotong teks sekitar 32.000 karakter">Terlalu panjang untuk ditempel: pakai Unduh .txt lalu lampirkan di Gemini</span>' : ''}
       <button class="utama" data-aksi="salinPrompt" data-key="${key}" data-jenis="${pr.jenis}">Salin prompt</button><button class="sekunder" data-aksi="unduhPrompt" data-key="${key}">Unduh .txt</button></div>
       <textarea readonly rows="7" id="prompt-${key}">${h(pr.teks)}</textarea></div>`;
       const untukKritik = pr.jenis === 'kritik';
@@ -377,7 +377,7 @@
       <label class="cek"><input type="radio" name="mode-sampul" value="ilustrasi" data-aksi="modeSampul" ${s.mode !== 'tipografi' ? 'checked' : ''}> Pakai ilustrasi</label>
       <label class="cek"><input type="radio" name="mode-sampul" value="tipografi" data-aksi="modeSampul" ${s.mode === 'tipografi' ? 'checked' : ''}> Sampul tipografi (tanpa ilustrasi)</label>
       <label>Unggah ilustrasi<input type="file" id="unggah-ilustrasi" accept="image/*"></label>${s.ilustrasi ? '<p class="kecil hijau">✓ Ilustrasi tersimpan.</p>' : ''}
-      <label class="cek"><input type="checkbox" id="ilustrasi-ai" ${s.ilustrasi_ai !== false ? 'checked' : ''} data-aksi="ilustrasiAI"> Ilustrasi dibuat dengan AI (dicatat untuk pengungkapan)</label>
+      <label class="cek"><input type="checkbox" id="ilustrasi-ai" ${s.ilustrasi_ai === true ? 'checked' : ''} data-aksi="ilustrasiAI"> Ilustrasi dibuat dengan AI (dicatat untuk pengungkapan)</label>
       <label>Judul di sampul (tekan Enter untuk pindah baris sendiri)<textarea id="sampul-judul" rows="2">${h(s.teks.judul || NV.judulBuku(p))}</textarea></label>
       ${formTata(p)}
       <label>Tagline di sampul (kosongkan untuk tanpa tagline)<input id="sampul-tagline" value="${h(tag)}"></label>

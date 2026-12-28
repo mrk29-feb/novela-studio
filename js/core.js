@@ -2232,6 +2232,8 @@ ${NV.blokAturanJawaban({ blokKode: true, awal: '===KERANGKA===' })}
 (JSON valid; array "bab" berisi tepat ${N} objek.)${perbaikan || ''}`;
   };
 
+  // Batas praktis kotak ketik Gemini (web) sekitar 32.000 karakter.
+  NV.BATAS_TEMPEL = 30000;
   NV.blokStoryBible = (p, n) => {
     const k = p.konsep.final; const r = NV.rencanaBab(p, n);
     const ids = new Set([...(r.tokoh_hadir || []), r.pov]);
@@ -2241,13 +2243,14 @@ ${NV.blokAturanJawaban({ blokKode: true, awal: '===KERANGKA===' })}
       Object.assign(emosi, b.final.ringkasan.kondisi_emosi || {});
       (b.final.ringkasan.pengetahuan_baru || []).forEach((x) => { (tahu[x.tokoh] = tahu[x.tokoh] || []).push(`(bab ${b.no}) ${x.fakta}`); });
     });
+    Object.keys(tahu).forEach((id) => { if (tahu[id].length > 6) tahu[id] = tahu[id].slice(-6); });
     const fakta = []; terkunci.forEach((b) => (b.final.ringkasan.fakta_baru || []).forEach((f) => fakta.push(`(bab ${b.no}) ${f}`)));
     if (NV.v17(p) && fakta.length) fakta.unshift('(WAJIB COCOK: detail benda, tulisan, angka, dan tempat di bawah ini tidak boleh berubah)');
     const hadir = k.tokoh.filter((t) => ids.has(t.id)).map((t) => `- ${t.nama} [id: ${t.id}], ${t.peran}, ${t.usia} th.${t.sapaan && t.sapaan.length ? ' Sapaan: ' + t.sapaan.join(', ') + '.' : ''}\n  Keinginan: ${t.keinginan} | Kebutuhan: ${t.kebutuhan} | Luka: ${t.luka}\n  Rahasia (JANGAN diungkap kecuali rencana bab ini memintanya): ${t.rahasia}\n  Penanda suara: ${t.penanda_suara.join('; ')} | Fisik: ${t.deskripsi_fisik}\n  Kondisi emosi terakhir: ${emosi[t.id] || '(awal cerita)'}\n  Yang SUDAH diketahui tokoh ini: ${(tahu[t.id] || ['(belum ada catatan)']).join(' / ')}`).join('\n');
     const lain = k.tokoh.filter((t) => !ids.has(t.id)).map((t) => `${t.nama} (${t.peran})`).join(', ');
     const janji = NV.bukuJanji(p).filter((s) => s.ditanam && !s.dibayar).map((s) => `- ${s.id}: ${s.deskripsi} (ditanam bab ${s.bab_tanam}, dilunasi bab ${s.bab_bayar})`).join('\n');
     // ringkasan bertingkat
-    const jauh = terkunci.slice(0, Math.max(0, terkunci.length - 2)).map((b) => `- Bab ${b.no}: ${NV.potong(b.final.ringkasan.ringkasan, 30)}`).join('\n');
+    const jauhB = terkunci.slice(0, Math.max(0, terkunci.length - 2)); const jauh = jauhB.map((b, i) => `- Bab ${b.no}: ${NV.potong(b.final.ringkasan.ringkasan, i < jauhB.length - 6 ? 12 : 30)}`).join('\n');
     const dekat = terkunci.slice(-2).map((b) => `- Bab ${b.no} (${p.kerangka.final.bab[b.no - 1].judul}): ${b.final.ringkasan.ringkasan}\n  Peristiwa kunci: ${b.final.ringkasan.peristiwa_kunci.join('; ')}`).join('\n');
     const terakhir = terkunci[terkunci.length - 1];
     const ac = p.acuan && NV.modeHubungan(p) !== 'baru' ? p.acuan : null;
@@ -2589,7 +2592,7 @@ Jawab HANYA dengan format berikut, tanpa teks lain, tanpa \`\`\`.
   // 13. PENGUNGKAPAN AI
   // ======================================================================
   NV.pernyataanAI = (p, gaya) => {
-    const adaSampulAI = !!(p.sampul && p.sampul.ilustrasi && p.sampul.mode !== 'tipografi' && p.sampul.ilustrasi_ai !== false);
+    const adaSampulAI = !!(p.sampul && p.sampul.ilustrasi && p.sampul.mode !== 'tipografi' && p.sampul.ilustrasi_ai === true);
     if (gaya === 'singkat') return `Karya ini disusun dengan bantuan AI generatif (Gemini) di bawah arahan, parameter, dan kurasi penulis.${adaSampulAI ? ' Ilustrasi sampul dibuat dengan AI.' : ''}`;
     const nBab = p.bab.filter((b) => b && b.status === 'terkunci').length;
     const nDraf = p.bab.reduce((s, b) => s + (b ? b.draf.length : 0), 0);

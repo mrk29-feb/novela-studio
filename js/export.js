@@ -35,7 +35,7 @@
   // Karya lain: string lama ("Judul") atau objek { judul, tagline, sampul (dataURL) }
   E.karyaLain = (daftar) => (daftar || []).map((x) => (typeof x === 'string' ? { judul: x.replace(/^•\s*/, ''), tagline: '' } : x)).filter((x) => x && x.judul);
   E.susunBuku = (p, opsi) => {
-    opsi = Object.assign({ bonus: true, pernyataan_ai: true, rentang: null }, opsi || {});
+    opsi = Object.assign({ bonus: true, pernyataan_ai: false, rentang: null }, opsi || {});
     const k = p.konsep.final; const dna = p.snap.dna; const b = p.blurb.final || {}; const L = E.label(p);
     const judul = (p.sampul && p.sampul.teks && p.sampul.teks.judul) || NV.judulBuku(p);
     const bagian = [];
