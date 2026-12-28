@@ -1,5 +1,11 @@
 # Changelog — Novela Studio byLia
 
+## v1.15.1 (2026-12-28)
+Catatan internal dirapikan otomatis; penolakan hanya untuk masalah yang merusak naskah.
+- **Kritikus tidak lagi "TIDAK SAH" karena bukti batas_konten kosong**: null, kosong, atau "tidak ada pelanggaran" diterima (batas konten tetap diperiksa mesin baris demi baris); bukti berupa daftar digabung otomatis; prompt kritikus memberi aturan tegas.
+- **Panjang naskah**: kelebihan sampai 10% di atas batas atas cukup peringatan; lebih dari itu, atau kurang dari batas bawah, tetap ditolak. Prompt menyebut target dan batas atas dengan tegas.
+- **Ringkasan bab**: batas 150 kata dan fakta_baru 10 butir; kelebihan dipangkas otomatis (di akhir kalimat) dengan catatan, tidak ditolak.
+
 ## v1.15.0 (2026-12-28)
 Naskah ditulis dengan standar yang sama ketatnya dengan kritikus, dan pelajaran dari penolakan lama dipakai ulang. Prompt P1.7.
 - **Kotak kode di semua tahap**: konsep, kerangka, blurb, promosi, dan glosarium kini meminta jawaban di satu blok kode dengan tombol salin.

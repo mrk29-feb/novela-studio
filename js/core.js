@@ -1376,6 +1376,21 @@ ${NV.blokAturanJawaban({ blokKode: true, awal: `===BAB ${n}===` })}
     if (nilai.bukti && typeof nilai.bukti === 'object') Object.keys(nilai.bukti).forEach((k) => pangkas(nilai.bukti, k, 40, 'bukti ' + k));
     if (Array.isArray(nilai.masalah)) nilai.masalah.forEach((m, i) => { pangkas(m, 'kutipan', 40, `masalah ${i + 1} kutipan`); pangkas(m, 'masalah', 40, `masalah ${i + 1}`); pangkas(m, 'saran', 50, `saran ${i + 1}`); });
   };
+  // Bukti kritikus: daftar digabung, batas_konten tanpa pelanggaran boleh kosong.
+  NV.TANPA_PELANGGARAN = 'tidak ada pelanggaran';
+  NV.rapikanBukti = (nilai, aspek, isu) => {
+    if (!nilai || typeof nilai !== 'object') return;
+    if (!nilai.bukti || typeof nilai.bukti !== 'object' || Array.isArray(nilai.bukti)) return;
+    const b = nilai.bukti;
+    Object.keys(b).forEach((k) => {
+      if (Array.isArray(b[k])) { b[k] = b[k].filter((x) => typeof x === 'string' && x.trim()).join(' '); isu.push(NV.isu('INFO', 'dirapikan', `Bukti ${k} berupa daftar, digabung menjadi satu teks.`)); }
+      else if (typeof b[k] === 'number') b[k] = String(b[k]);
+    });
+    if (aspek.some((a) => a.id === 'batas_konten')) {
+      const v = b.batas_konten;
+      if (v == null || (typeof v === 'string' && (!v.trim() || /^(tidak ada|tak ada|none|n\/a|-|aman|bersih|no violation)/i.test(v.trim()))) || (typeof v === 'object')) b.batas_konten = NV.TANPA_PELANGGARAN;
+    }
+  };
   NV.cocokKutipan = (sumberNorm, k) => {
     const nk = NV.untukBanding(k); if (!nk) return 'persis'; if (sumberNorm.includes(nk)) return 'persis';
     const ada = (frag) => { const f = NV.untukBanding(frag); return !f || NV.kata(f).length < 2 || sumberNorm.includes(f); };
@@ -1418,8 +1433,9 @@ ${NV.blokAturanJawaban({ blokKode: true, awal: '===NILAI===' })}
       if (nilai) {
         NV.pangkasKritik(nilai, isu);
         const aspek = NV.aspekKritik(p, jenis, nBab);
+        NV.rapikanBukti(nilai, aspek, isu);
         const props = {}; aspek.forEach((a) => (props[a.id] = { t: 'int', min: 1, max: 10 }));
-        const propsB = {}; aspek.forEach((a) => (propsB[a.id] = { t: 'str', minK: 4, maxK: 40 }));
+        const propsB = {}; aspek.forEach((a) => (propsB[a.id] = a.id === 'batas_konten' ? { t: 'str', maxK: 40 } : { t: 'str', minK: 4, maxK: 40 }));
         NV.cekSkema(nilai, { t: 'obj', props: {
           skor: { t: 'obj', props }, bukti: { t: 'obj', props: propsB },
           masalah: { t: 'arr', max: 12, item: { t: 'obj', props: { aspek: { t: 'str', enum: aspek.map((a) => a.id) }, kutipan: { t: 'str', minK: 2, maxK: 40 }, masalah: { t: 'str', minK: 1, maxK: 40 }, saran: { t: 'str', minK: 1, maxK: 50 } } } },
@@ -1434,7 +1450,7 @@ ${NV.blokAturanJawaban({ blokKode: true, awal: '===NILAI===' })}
           else if (c === 'mirip') isu.push(NV.isu('PERINGATAN', 'kutipan_mirip', `Kutipan ${lbl} berbeda satu kata dari naskah; diterima.`, k));
           else if (c === 'palsu') palsu.push({ k, lbl });
         };
-        if (nilai.bukti) Object.keys(nilai.bukti).forEach((k) => cekKutip(nilai.bukti[k], 'bukti ' + k));
+        if (nilai.bukti) Object.keys(nilai.bukti).forEach((k) => { if (!(k === 'batas_konten' && nilai.bukti[k] === NV.TANPA_PELANGGARAN)) cekKutip(nilai.bukti[k], 'bukti ' + k); });
         if (Array.isArray(nilai.masalah)) nilai.masalah.forEach((m, i) => m && cekKutip(m.kutipan, 'masalah ' + (i + 1)));
         palsu.forEach((x) => isu.push(NV.isu(palsu.length > 2 ? 'GAGAL' : 'PERINGATAN', 'kutipan_palsu', palsu.length > 2 ? `Kritikus mengutip teks yang TIDAK ADA di naskah (${x.lbl}). Terlalu banyak kutipan karangan (${palsu.length}); pakai "Minta kritikus memperbaiki format".` : `Kutipan ${x.lbl} tidak ditemukan di naskah; bagian ini diabaikan, penilaian tetap sah.`, x.k)));
         if (nilai.skor) aspek.forEach((a) => {
@@ -1650,15 +1666,28 @@ ${gratis ? `- Paragraf terakhir: berhenti tepat di titik paling menegangkan atau
   };
   NV.rentangKataBab = (p, n) => (n === 'BONUS' ? [600, 1200] : NV.genreEfektif(p).kata);
 
+  // Catatan internal (bukan naskah) dirapikan otomatis, tidak ditolak.
+  NV.potongKalimat = (t, maks) => { const w = String(t).trim().split(/\s+/); if (w.length <= maks) return String(t).trim(); const pot = w.slice(0, maks).join(' '); const i = Math.max(pot.lastIndexOf('. '), pot.lastIndexOf('! '), pot.lastIndexOf('? ')); return i > pot.length * 0.5 ? pot.slice(0, i + 1) : pot.replace(/[,;:]?$/, '.'); };
+  NV.rapikanRingkasan = (r, isu) => {
+    if (!r || typeof r !== 'object') return;
+    if (typeof r.ringkasan === 'string' && NV.kata(r.ringkasan).length > 150) { const n0 = NV.kata(r.ringkasan).length; r.ringkasan = NV.potongKalimat(r.ringkasan, 150); isu.push(NV.isu('INFO', 'dirapikan', `Ringkasan ${n0} kata dipangkas otomatis menjadi ${NV.kata(r.ringkasan).length} kata.`)); }
+    const lim = { fakta_baru: [10, 25], peristiwa_kunci: [6, 25], pengetahuan_baru: [8, 0], setup_ditanam: [3, 0], bayaran_dilunasi: [3, 0] };
+    Object.entries(lim).forEach(([k, [maks, kw]]) => {
+      if (!Array.isArray(r[k])) return;
+      if (r[k].length > maks) { isu.push(NV.isu('INFO', 'dirapikan', `${k}: ${r[k].length} butir, disimpan ${maks} butir pertama.`)); r[k] = r[k].slice(0, maks); }
+      if (kw) r[k] = r[k].map((x) => (typeof x === 'string' && NV.kata(x).length > kw ? NV.potongKalimat(x, kw) : x));
+    });
+    if (typeof r.kalimat_penutup === 'string' && NV.kata(r.kalimat_penutup).length > 60) r.kalimat_penutup = NV.potongKalimat(r.kalimat_penutup, 60);
+  };
   NV.skemaRingkasan = (p, n) => {
     const ge = NV.genreEfektif(p); const ids = p.konsep.final.tokoh.map((t) => t.id);
     return { t: 'obj', props: {
-      ringkasan: { t: 'str', minK: 40, maxK: 120 },
+      ringkasan: { t: 'str', minK: 40, maxK: 150 },
       peristiwa_kunci: { t: 'arr', min: 2, max: 6, item: { t: 'str', maxK: 25 } },
       pengetahuan_baru: { t: 'arr', max: 8, item: { t: 'obj', props: { tokoh: { t: 'str', enum: ids }, fakta: { t: 'str', minK: 3, maxK: 30 } } } },
       kondisi_emosi: { t: 'obj', nilai: { t: 'str', maxK: 8 } },
       setup_ditanam: { t: 'arr', max: 3, item: { t: 'str' } }, bayaran_dilunasi: { t: 'arr', max: 3, item: { t: 'str' } },
-      fakta_baru: { t: 'arr', max: 6, item: { t: 'str', maxK: 25 } },
+      fakta_baru: { t: 'arr', max: 10, item: { t: 'str', maxK: 25 } },
       jenis_cliffhanger: { t: 'str', enum: [...ge.cliffhanger.map((c) => c.id), 'penutup'] },
       kalimat_penutup: { t: 'str', maxK: 60 }
     } };
@@ -1746,7 +1775,8 @@ ${gratis ? `- Paragraf terakhir: berhenti tepat di titik paling menegangkan atau
     if (naskah) {
       an = NV.analisisNaskah(naskah, bhs);
       const [kMin, kMax] = NV.rentangKataBab(p, n);
-      if (an.kata < kMin || an.kata > kMax) isu.push(NV.isu('GAGAL', 'panjang', `Panjang naskah ${an.kata} kata; harus ${kMin}-${kMax}.`));
+      if (an.kata < kMin || an.kata > Math.round(kMax * 1.1)) isu.push(NV.isu('GAGAL', 'panjang', `Panjang naskah ${an.kata} kata; harus ${kMin}-${kMax}${an.kata > kMax ? ` (toleransi sampai ${Math.round(kMax * 1.1)})` : ''}.`));
+      else if (an.kata > kMax) isu.push(NV.isu('PERINGATAN', 'panjang_lebih', `Naskah ${an.kata} kata, sedikit melebihi ${kMax} (masih dalam toleransi 10%).`));
       if (n !== 'BONUS') {
         if (Array.isArray(rencana.adegan) && rencana.adegan.length) { if (an.adegan !== rencana.adegan.length) isu.push(NV.isu('GAGAL', 'adegan', `Jumlah adegan ${an.adegan}; rencana bab ini ${rencana.adegan.length} adegan. Pisahkan adegan dengan baris "* * *" (harus ada ${rencana.adegan.length - 1} pemisah).`)); }
         else if (an.adegan < ge.adegan[0] || an.adegan > ge.adegan[1]) isu.push(NV.isu('GAGAL', 'adegan', `Jumlah adegan ${an.adegan} (dipisah "* * *"); harus ${ge.adegan[0]}-${ge.adegan[1]}.`));
@@ -1823,6 +1853,7 @@ ${gratis ? `- Paragraf terakhir: berhenti tepat di titik paling menegangkan atau
     if (u.bagian.RINGKASAN) {
       const j = NV.uraiJSON(u.bagian.RINGKASAN.isi, 'RINGKASAN'); isu.push(...j.isu); ringkasan = j.nilai;
       if (ringkasan) {
+        NV.rapikanRingkasan(ringkasan, isu);
         NV.cekSkema(ringkasan, NV.skemaRingkasan(p, n), 'ringkasan', isu);
         const ids = p.konsep.final.tokoh.map((t) => t.id);
         if (ringkasan.kondisi_emosi && typeof ringkasan.kondisi_emosi === 'object') {
@@ -2135,7 +2166,7 @@ ${NV.v17(p) ? NV.blokRubrik(aspek) + '\n' + aspek.filter((a) => a.id === 'batas_
 [ATURAN PENILAIAN]
 - Cara mengutip: salin SATU kalimat utuh (atau sebagian dari SATU kalimat) dari SATU tempat, huruf demi huruf. JANGAN menggabung kalimat dari tempat berbeda, JANGAN memakai "..." atau "…" untuk memendekkan, JANGAN memperbaiki ejaan atau tanda baca. Kalimat terlalu panjang? Ambil 4-40 kata berurutan dari kalimat itu.
 - Panjang isian: masalah maks 40 kata, saran maks 50 kata, catatan_editor maks 80 kata.
-- "bukti" berisi KUTIPAN PERSIS (4-40 kata, disalin tanpa diubah) dari teks konsep yang mendasari skor tiap aspek. Mesin akan memeriksa bahwa kutipan benar-benar ada.
+- "bukti" berisi KUTIPAN PERSIS (4-40 kata, disalin tanpa diubah) dari teks konsep yang mendasari skor tiap aspek (untuk batas_konten boleh "tidak ada pelanggaran"; selalu teks, bukan null atau daftar). Mesin akan memeriksa bahwa kutipan benar-benar ada.
 - Setiap aspek dengan skor < 8 WAJIB punya minimal satu butir di "masalah" (kutipan persis, masalahnya, saran konkret).
 - batas_konten = 10 hanya jika tidak ada pelanggaran sama sekali.
 
@@ -2279,7 +2310,7 @@ Lunasi setup (buat pembaca merasakan "oh, itu dia!"): ${bayarTxt}
 Akhir bab: ${ch}
 ${NV.v16(p) && !isBonus ? NV.blokTargetBab(p, n) + '\n' : ''}${NV.v17(p) && isBonus ? '\n' + NV.blokDaftarPeriksa(p, 'BONUS') + '\n' : ''}
 [ATURAN TEKNIS: DIPERIKSA MESIN, SATU PELANGGARAN = DITOLAK]
-1. Panjang naskah ${kMin}-${kMax} kata.
+1. Panjang naskah ${kMin}-${kMax} kata: targetkan sekitar ${Math.round((kMin + kMax) / 2 / 100) * 100} kata dan JANGAN melebihi ${kMax}.
 2. ${isBonus ? 'Boleh 1-2 adegan.' : `${ge.adegan[0]}-${ge.adegan[1]} adegan.`} Pisahkan adegan dengan satu baris berisi tepat: * * *
 3. Kalimat pertama TIDAK boleh diawali: ${bhs.pembuka_lemah.join(', ')}. Buka dengan aksi, dialog, atau detail yang mengusik.
 4. Paragraf pertama maks ${bhs.statistik.paragraf_pertama_maks_kata} kata. Paragraf narasi maks ${bhs.statistik.paragraf_narasi_maks_kata} kata. Kalimat maks ${bhs.statistik.kalimat_maks_kata} kata. Rerata panjang kalimat ${bhs.statistik.rerata_kalimat[0]}-${bhs.statistik.rerata_kalimat[1]} kata, dengan variasi pendek–panjang.
@@ -2292,7 +2323,7 @@ ${NV.v16(p) && !isBonus ? NV.blokTargetBab(p, n) + '\n' : ''}${NV.v17(p) && isBo
 11. Tidak ada frasa 4 kata yang diulang 4 kali atau lebih. Jangan menyalin kalimat dari bab sebelumnya.
 
 [RINGKASAN UNTUK MESIN: diisi setelah naskah]
-- ringkasan: 40-120 kata, apa yang terjadi di bab ini.
+- ringkasan: 40-150 kata, apa yang terjadi di bab ini.
 - peristiwa_kunci: 2-6 butir.
 - pengetahuan_baru: siapa (id tokoh) mengetahui fakta apa di bab ini.
 - kondisi_emosi: {id_tokoh: emosi singkat} untuk tokoh yang hadir; WAJIB memuat "${r.pov}".
@@ -2301,7 +2332,7 @@ ${NV.v16(p) && !isBonus ? NV.blokTargetBab(p, n) + '\n' : ''}${NV.v17(p) && isBo
 - bayaran_dilunasi: TEPAT ${JSON.stringify(r.bayaran || [])}
 - jenis_cliffhanger: TEPAT "${r.cliffhanger}"
 - kalimat_penutup: salin PERSIS kalimat terakhir naskahmu.
-Batas panjang: ringkasan 40-120 kata; tiap peristiwa_kunci dan fakta_baru maks 25 kata; tiap fakta pengetahuan maks 30 kata; tiap kondisi emosi maks 8 kata; kalimat_penutup maks 60 kata (jadi kalimat terakhir naskah jangan terlalu panjang).
+Batas panjang: ringkasan 40-150 kata; fakta_baru maksimal 10 butir; tiap peristiwa_kunci dan fakta_baru maks 25 kata; tiap fakta pengetahuan maks 30 kata; tiap kondisi emosi maks 8 kata; kalimat_penutup maks 60 kata (jadi kalimat terakhir naskah jangan terlalu panjang).
 
 [DAFTAR PERIKSA SEBELUM MENJAWAB: periksa sendiri, JANGAN tulis daftar ini di jawaban]
 □ Jumlah kata naskah ${kMin}-${kMax} (hitung kira-kira; jika lebih, padatkan narasi).
@@ -2350,7 +2381,7 @@ ${NV.v17(p) ? NV.blokRubrik(aspek) + '\n' + aspek.filter((a) => a.id === 'batas_
 [ATURAN PENILAIAN]
 - Cara mengutip: salin SATU kalimat utuh (atau sebagian dari SATU kalimat) dari SATU tempat, huruf demi huruf. JANGAN menggabung kalimat dari tempat berbeda, JANGAN memakai "..." atau "…" untuk memendekkan, JANGAN memperbaiki ejaan atau tanda baca. Kalimat terlalu panjang? Ambil 4-40 kata berurutan dari kalimat itu.
 - Panjang isian: masalah maks 40 kata, saran maks 50 kata, catatan_editor maks 80 kata.
-- "bukti": untuk SETIAP aspek, KUTIPAN PERSIS 4-40 kata dari HASIL ADAPTASI (bukan dari sumber). Mesin memeriksa kutipan.
+- "bukti": untuk SETIAP aspek, KUTIPAN PERSIS 4-40 kata dari HASIL ADAPTASI (bukan dari sumber); untuk batas_konten boleh "tidak ada pelanggaran". Mesin memeriksa kutipan.
 - Setiap aspek dengan skor < 8 WAJIB punya minimal satu butir "masalah" (kutipan persis dari hasil adaptasi, masalah, saran konkret).
 - kesetiaan rendah jika ada kalimat, detail, atau makna sumber yang hilang, ditambah, atau berubah.
 - kefasihan rendah jika terasa seperti terjemahan kata per kata, kaku, atau tidak idiomatis.
@@ -2400,7 +2431,7 @@ ${NV.v17(p) ? NV.blokRubrik(aspek) + '\n' + aspek.filter((a) => a.id === 'batas_
 [ATURAN PENILAIAN]
 - Cara mengutip: salin SATU kalimat utuh (atau sebagian dari SATU kalimat) dari SATU tempat, huruf demi huruf. JANGAN menggabung kalimat dari tempat berbeda, JANGAN memakai "..." atau "…" untuk memendekkan, JANGAN memperbaiki ejaan atau tanda baca. Kalimat terlalu panjang? Ambil 4-40 kata berurutan dari kalimat itu.
 - Panjang isian: masalah maks 40 kata, saran maks 50 kata, catatan_editor maks 80 kata.
-- "bukti": untuk SETIAP aspek, KUTIPAN PERSIS 4-40 kata dari naskah (salin tanpa mengubah satu huruf pun). Mesin memeriksa kutipan; kutipan karangan = penilaianmu ditolak.
+- "bukti": untuk SETIAP aspek, KUTIPAN PERSIS 4-40 kata dari naskah (salin tanpa mengubah satu huruf pun). Untuk batas_konten: kutip kalimat pelanggarannya, atau tulis persis "tidak ada pelanggaran" bila aman. Selalu berupa teks, bukan null atau daftar. Mesin memeriksa kutipan; kutipan karangan = penilaianmu ditolak.
 - Setiap aspek dengan skor < 8 WAJIB punya minimal satu butir "masalah" (kutipan persis, masalah, saran konkret yang bisa dikerjakan penulis).
 - batas_konten = 10 hanya jika tidak ada pelanggaran sama sekali, termasuk yang tersirat.
 - Nilai "dramatisasi" rendah jika ada reaksi berlebihan, kebetulan, atau melodrama.
